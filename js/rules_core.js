@@ -25,7 +25,7 @@
 (() => {
   if (typeof G === 'undefined' || typeof applySpell !== 'function') return;
 
-  const VERSION = 'rules-core 3';
+  const VERSION = 'rules-core 3.1';
   const low = s => String(s == null ? '' : s).toLowerCase();
   const T = (k, v) => { try { return typeof t === 'function' ? t(k, v) : k; } catch (e) { return k; } };
   const log = (txt, who) => { try { logLine(txt, who); } catch (e) {} };
@@ -121,6 +121,15 @@
   const tOf = x => { try { return typeof thOf === 'function' ? thOf(x) : (x.tou || 0) + (x.b || 0); } catch (e) { return (x.tou || 0) + (x.b || 0); } };
   const typeOf = x => low(x && x.card && x.card.type);
   const others = P => (P && P !== G.you ? G.you : G.ai);
+  /* piloto automatico: el jugador no decide nada, asi que ninguna ventana debe
+     quedarse esperando un clic (se pararia el turno). */
+  const autoPilot = () => {
+    /* `G` y `MP` son `let` de nivel superior: existen como global lexico pero no
+       como propiedad de `window`, asi que se comprueban con typeof. */
+    try { return !!(typeof G !== 'undefined' && G && G.auto) && !(typeof MP !== 'undefined' && MP && MP.live && MP.role === 'guest'); }
+    catch (e) { return false; }
+  };
+
 
   /* ---------- selector flotante propio ---------- */
   /* `art`: imagen de la carta que se está decidiendo (scry/surveil).
@@ -140,6 +149,16 @@
     box.querySelectorAll('[data-i]').forEach(b => { b.onclick = () => { const i = +b.dataset.i; box.remove(); cb(i); }; });
     const cl = box.querySelector('[data-close]');
     if (cl) cl.onclick = () => box.remove();
+    /* Con «Pilote : SÍ» no se espera: se marca la primera opcion disponible (la
+       que elegiria la IA) y se resuelve sola, para que el turno siga. */
+    if (autoPilot()) {
+      let k = opts.findIndex(o => o && !o.dis);
+      if (k < 0) k = 0;
+      const ab = box.querySelector('[data-i="' + k + '"]');
+      if (ab) { ab.classList.add('ai'); ab.style.outline = '2px solid #e8cf91'; ab.style.outlineOffset = '2px'; }
+      setTimeout(() => { if (box.parentNode) { box.remove(); cb(k); } }, 700);
+      return box;
+    }
     return box;
   }
 
@@ -190,7 +209,7 @@
     const pool = poolFor(P, spec);
     if (!pool.length) { log(T('r.sacNo', { c: srcName }), who(P)); return null; }
     const victim = pickVictim(P, spec);
-    if (allowChoice && P === G.you && pool.length > 1) {
+    if (allowChoice && P === G.you && !autoPilot() && pool.length > 1) {
       picker(T('r.sacPick'), T('r.sacPickSub', { c: srcName }),
         pool.map(x => ({ label: `${cardNameOf(x.card)} · ${pOf(x)}/${tOf(x)}`, tip: cardNameOf(x.card), img: (typeof cardImg === 'function' ? cardImg(x.card) : '') })),
         i => {
@@ -299,7 +318,7 @@
                   : T('r.scryDone', { n: cards.length, k: keep.length, b: rest.length }), who(P));
       try { renderBoard(); } catch (e) {}
     };
-    if (P === G.you && !quiet) {
+    if (P === G.you && !quiet && !autoPilot()) {
       const keep = [], rest = [];
       const step = i => {
         if (i >= cards.length) { finish(keep, rest); return; }
@@ -349,12 +368,112 @@
   /* ============================================================
      ENVOLTORIOS DEL MOTOR
      ============================================================ */
+  if (typeof bestTargets === 'function') {
+    const manualTargetBase = bestTargets;
+    bestTargets = function (P, role) {
+      const list = manualTargetBase.call(this, P, role) || [];
+      if (role === 'foe' && G._manualTarget) {
+        return [G._manualTarget, ...list.filter(x => x !== G._manualTarget)];
+      }
+      if(role==='foe'){
+        return list.filter(target=>{
+          if(!target||!target.card)return true;
+          const o=low(target.card.oracle||'');
+          const protection=/protection from ([a-z]+|artifact|instant|sorcery|planeswalker|creature)/i.exec(o);
+          if(protection){
+            const p=low(protection[1]);
+            const src=G._src;
+            const srcCard=src&&src.card;
+            const srcText=low(srcCard&&srcCard.oracle);
+            const srcType=low(srcCard&&srcCard.type);
+            const srcCi=(srcCard&&srcCard.ci||[]).join('').toLower();
+            const colorMap={white:'w',blue:'u',black:'b',red:'r',green:'g'};
+            if(p===srcType||srcText.includes(p)||srcType.includes(p)||(colorMap[p]&&srcCi.includes(colorMap[p])))return false;
+          }
+          const ward=o.match(/ward[—:\u2014 -]+(?:pay )?((?:\{[^}]+\})+|\d+ life)/i);
+          if(!ward)return true;
+          if(P===G.you){
+            const cost=ward[1];
+            if(/\blife\b/i.test(cost)){
+              const n=parseInt(cost,10)||0;
+              if(G.you.life<=n)return false;
+              G.you.life-=n;
+              log('Ward: '+n+' life paid.', 'you');
+            }else{
+              const c=costOf({mana:cost});
+              if(!canPay(G.you,c,0)){log('Ward: payment unavailable.', 'you');return false}
+              payMana(G.you,c,0);
+            }
+          }
+          return true;
+        });
+      }
+      return list;
+    };
+  }
   const aplBase = applySpell;
   applySpell = function (P, card, srcName, quiet) {
     if (!P || !card) return aplBase.apply(this, arguments);
     let oracle = String(card.oracle || '');
     if (!oracle) return aplBase.apply(this, arguments);
-    let changed = false;
+    let changed=false;
+    /* vida: variantes que el motor antiguo no resolvía. */
+    const lowOracle=low(oracle);
+    if (/you lose (\d+|one|two|three|four|five) life/i.test(lowOracle)) {
+      const m=lowOracle.match(/you lose (\d+|one|two|three|four|five) life/i);
+      const words={one:1,two:2,three:3,four:4,five:5};const n=/^\d+$/.test(m[1])?+m[1]:words[m[1]]||1;
+      P.life-=n;oracle=stripClause(oracle,/you lose (?:\d+|one|two|three|four|five) life[^.]*\.?/i);changed=true;
+      try{log(T('game.lifeLost',{p:P.name,n}),who(P));checkLife()}catch(e){}
+      if(!oracle.trim())return true;
+    }
+    if (/each player loses (\d+|one|two|three|four|five) life/i.test(lowOracle)) {
+      const m=lowOracle.match(/each player loses (\d+|one|two|three|four|five) life/i);
+      const words={one:1,two:2,three:3,four:4,five:5};const n=/^\d+$/.test(m[1])?+m[1]:words[m[1]]||1;
+      [G.you,G.ai].filter(Boolean).forEach(Q=>Q.life-=n);
+      oracle=stripClause(oracle,/each player loses (?:\d+|one|two|three|four|five) life[^.]*\.?/i);changed=true;
+      try{checkLife()}catch(e){}
+      if(!oracle.trim())return true;
+    }
+    if (/target opponent loses (\d+|one|two|three|four|five) life/i.test(lowOracle)) {
+      const m=lowOracle.match(/target opponent loses (\d+|one|two|three|four|five) life/i);
+      const words={one:1,two:2,three:3,four:4,five:5};const n=/^\d+$/.test(m[1])?+m[1]:words[m[1]]||1;
+      const foe=others(P);foe.life-=n;
+      oracle=stripClause(oracle,/target opponent loses (?:\d+|one|two|three|four|five) life[^.]*\.?/i);changed=true;
+      try{checkLife()}catch(e){}
+      if(!oracle.trim())return true;
+    }
+    if (/target player gains (\d+|one|two|three|four|five) life/i.test(lowOracle)) {
+      const m=lowOracle.match(/target player gains (\d+|one|two|three|four|five) life/i);
+      const words={one:1,two:2,three:3,four:4,five:5};const n=/^\d+$/.test(m[1])?+m[1]:words[m[1]]||1;
+      P.life+=n;
+      oracle=stripClause(oracle,/target player gains (?:\d+|one|two|three|four|five) life[^.]*\.?/i);changed=true;
+      if(!oracle.trim())return true;
+    }
+    if (/prevent (?:all )?(?:the next )?\d* ?damage that would be dealt|prevent all damage/i.test(low(oracle))) {
+      P._preventDamageNext = true;
+      log(T('r.prevent') || 'Daño preventivo preparado.', who(P));
+    }
+    if (/counter target (?:noncreature )?spell/i.test(lowOracle)) {
+      P._counterReady = true;
+      oracle=stripClause(oracle,/counter target (?:noncreature )?spell[^.]*\.?/i);changed=true;
+      log('Contrarresta preparada: '+(srcName||cardNameOf(card)),who(P));
+      if(!oracle.trim())return true;
+    }
+    if (P === G.you && !quiet && !autoPilot() && !G._manualTarget && /target creature|target permanent|destroy target|exile target|tap target|return target/.test(low(oracle))) {
+      const pool = (others(P).bf || []).filter(x => isCrea(x) || /artifact|enchantment|land|planeswalker|permanent/.test(typeOf(x)));
+      if (pool.length > 1) {
+        const pickTitle=(typeof LANG==='string'&&LANG==='fr')?'Choisir une cible':((typeof LANG==='string'&&LANG==='en')?'Choose a target':'Elegir objetivo');
+        picker(pickTitle, T('r.sacPickSub', { c: srcName || cardNameOf(card) }),
+          pool.map(x => ({ label:`${cardNameOf(x.card)} · ${pOf(x)}/${tOf(x)}`, tip:cardNameOf(x.card), img:(typeof cardImg==='function'?cardImg(x.card):'') })),
+          i => {
+            G._manualTarget = pool[i] || pool[0] || null;
+            try { aplBase.call(this, P, Object.assign({}, card, { oracle }), srcName, true); }
+            catch(e){}
+            finally { G._manualTarget=null; try{checkDeaths();renderBoard()}catch(e){} }
+          });
+        return true;
+      }
+    }
     try {
       if (/sacrific/i.test(oracle)) {
         const rest = handleSacrifice(P, card, srcName || cardNameOf(card), oracle, !!quiet);
@@ -474,6 +593,24 @@
     return true;
   }
 
+  function finishUse(P, perm, a, victim) {
+    let eff = a.eff;
+    /* Ayli: «You gain life equal to the sacrificed creature's toughness» */
+    if (victim && /gain life equal to (?:the sacrificed creature's|that creature's|its) toughness/i.test(eff)) {
+      const n = Math.max(0, typeof thOf === 'function' ? thOf(victim) : (victim.tou || 0));
+      eff = 'You gain ' + n + ' life.';
+    }
+    /* Vito: «Creatures you control gain lifelink until end of turn» */
+    if (/creatures you control gain lifelink until end of turn/i.test(eff) && P && P.bf) {
+      P.bf.filter(isCrea).forEach(x => { x._kwLifelinkTurn = G.turnNo; });
+      try { renderBoard(); } catch (e) {}
+      return true;
+    }
+    try { applySpell(P, Object.assign({}, perm.card, { oracle: eff }), cardNameOf(perm.card), true); } catch (e) {}
+    try { checkDeaths(); renderBoard(); } catch (e) {}
+    return true;
+  }
+
   function use(P, perm, a) {
     if (!canUse(P, perm, a)) {
       if (P === G.you && typeof toast === 'function') toast(T('r.needMana', { c: cardNameOf(perm.card) }));
@@ -492,25 +629,27 @@
     if (a.sac === 'self') {
       sacrifice(P, perm);
     } else if (a.sac === 'other') {
-      victim = poolFor(P, a.sacWhat || 'creature').filter(x => x !== perm).sort((x, y) => valOf(x) - valOf(y))[0] || null;
+      const pool = poolFor(P, a.sacWhat || 'creature').filter(x => x !== perm);
+      if (P === G.you && !autoPilot() && pool.length > 1) {
+        const costName = cardNameOf(perm.card);
+        picker(T('r.sacPick'), T('r.sacPickSub', { c: costName }),
+          pool.map(x => ({
+            label:`${cardNameOf(x.card)} · ${pOf(x)}/${tOf(x)}`,
+            tip:cardNameOf(x.card),
+            img:(typeof cardImg==='function'?cardImg(x.card):'')
+          })),
+          i => {
+            victim = pool[i] || null;
+            if (victim) sacrifice(P, victim);
+            try { finishUse(P, perm, a, victim); } catch(e){}
+          });
+        return true;
+      }
+      victim = pool.sort((x, y) => valOf(x) - valOf(y))[0] || null;
       if (victim) sacrifice(P, victim);
     }
     if (!a.sac || a.sac === 'none') perm.tapped = a.tap ? true : wasTapped;
-    let eff = a.eff;
-    /* Ayli: «You gain life equal to the sacrificed creature's toughness» */
-    if (victim && /gain life equal to (?:the sacrificed creature's|that creature's|its) toughness/i.test(eff)) {
-      const n = Math.max(0, typeof thOf === 'function' ? thOf(victim) : (victim.tou || 0));
-      eff = 'You gain ' + n + ' life.';
-    }
-    /* Vito: «Creatures you control gain lifelink until end of turn» */
-    if (/creatures you control gain lifelink until end of turn/i.test(eff) && P && P.bf) {
-      P.bf.filter(isCrea).forEach(x => { x._kwLifelinkTurn = G.turnNo; });
-      try { renderBoard(); } catch (e) {}
-      return true;
-    }
-    try { applySpell(P, Object.assign({}, perm.card, { oracle: eff }), cardNameOf(perm.card), true); } catch (e) {}
-    try { checkDeaths(); renderBoard(); } catch (e) {}
-    return true;
+    return finishUse(P, perm, a, victim);
   }
 
   /* insignia en las cartas propias que tienen habilidades de sacrificio */
@@ -568,9 +707,40 @@
     if (/\bintimidate\b/.test(o)) return 'intimidate';
     return '';
   }
+  /* Caminar por X (landwalk): la criatura no se puede bloquear si el jugador que
+     defiende controla una tierra de ese tipo. El defensor se deduce del bloqueador:
+     el bloqueador siempre está en el campo de quien defiende. */
+  const LANDWALK = ['plains', 'island', 'swamp', 'mountain', 'forest'];
+  function landwalkOf(x) {
+    const o = low(((x && x.card && x.card.oracle) || '') + ' ' + kwOf(x).join(' '));
+    for (let i = 0; i < LANDWALK.length; i++) {
+      if (new RegExp('\\b' + LANDWALK[i] + 'walk\\b').test(o)) return LANDWALK[i];
+    }
+    if (/\bdesertwalk\b/.test(o)) return 'desert';
+    return '';
+  }
+  function defenderOf(b) {
+    try {
+      if (typeof G === 'undefined' || !G) return null;
+      if (G.you && (G.you.bf || []).indexOf(b) >= 0) return G.you;
+      if (G.ai && (G.ai.bf || []).indexOf(b) >= 0) return G.ai;
+    } catch (e) {}
+    return null;
+  }
+  function landwalkBlocked(a, b) {
+    const t = landwalkOf(a);
+    if (!t) return false;
+    const def = defenderOf(b);
+    if (!def) return false;
+    return (def.bf || []).some(function (l) {
+      const ty = low((l && l.card && l.card.type) || '');
+      return /\bland\b/.test(ty) && new RegExp('\\b' + t + '\\b').test(ty);
+    });
+  }
   function canItBlock(a, b) {
     if (!a || !b || !a.card || !b.card) return true;
     if (unblockable(a)) return false;
+    if (landwalkBlocked(a, b)) return false;
     if (/can'?t block\b/.test(low(b.card.oracle))) return false;
     const ev = evasionOf(a);
     const bArt = /artifact/.test(low(b.card.type));
@@ -649,9 +819,17 @@
     m = o.match(/put (?:a|one|two|three|\d+) -1\/-1 counters? on (?:target|up to one target) creature/);
     if (m) {
       const n = numOf(m[1]);
-      const tg = bestTargets(P, 'foe')[0];
-      if (tg) put(tg, -n);
-      try { checkDeaths(); } catch (e) {}
+      const pool = (F.bf || []).filter(isCrea);
+      if (P === G.you && !autoPilot() && pool.length > 1) {
+        picker(T('r.counters', { n, t: 'criaturas rivales' }),
+          T('r.sacPickSub', { c: srcName }),
+          pool.map(x => ({ label: `${cardNameOf(x.card)} · ${pOf(x)}/${tOf(x)}`, tip:cardNameOf(x.card), img:(typeof cardImg==='function'?cardImg(x.card):'') })),
+          i => { const tg=pool[i]; if(tg)put(tg,-n); try{checkDeaths();renderBoard()}catch(e){} });
+      } else {
+        const tg = pool.sort((a,b)=>valOf(a)-valOf(b))[0] || null;
+        if (tg) put(tg, -n);
+        try { checkDeaths(); } catch (e) {}
+      }
       return stripClause(oracle, /put (?:a|one|two|three|\d+) -1\/-1 counters? on (?:target|up to one target) creature[^.]*\.?/i);
     }
     /* «reparte N contadores» entre tus criaturas */
@@ -675,7 +853,22 @@
     const want = (o.match(/exile target (artifact|enchantment|land|nonland permanent|creature or planeswalker)/) || [])[1] || 'permanent';
     const pool = (F.bf || []).filter(x => (want === 'permanent' || want === 'nonland permanent')
       ? (want === 'permanent' || !isLnd(x)) : typeOf(x).includes(want.split(' ')[0]));
-    const tg = pool.sort((a, b) => (valOf(a) - valOf(b)))[0] || (F.bf || []).filter(isCrea)[0];
+    let tg=null;
+    if (P === G.you && pool.length > 1) {
+      picker(T('r.exile', { c: srcName, t: want }),
+        T('r.sacPickSub', { c: srcName }),
+        pool.map(x => ({ label:`${cardNameOf(x.card)} · ${pOf(x)}/${tOf(x)}`, tip:cardNameOf(x.card), img:(typeof cardImg==='function'?cardImg(x.card):'') })),
+        i => {
+          const chosen=pool[i]; if(!chosen)return;
+          F.bf=F.bf.filter(x=>x!==chosen);
+          F.bf.forEach(y=>{if(y.equipTo===chosen.id)y.equipTo=null});
+          if(!chosen.token)F.exile.push(chosen.name);
+          log(T('r.exile',{c:srcName,t:cardNameOf(chosen.card)}),who(P));
+          try{checkDeaths();renderBoard()}catch(e){}
+        });
+      return stripClause(oracle, /exile target[^.]*\.?/i);
+    }
+    tg = pool.sort((a, b) => (valOf(a) - valOf(b)))[0] || (F.bf || []).filter(isCrea)[0];
     if (!tg) return stripClause(oracle, /exile target[^.]*\.?/i);
     F.bf = F.bf.filter(x => x !== tg);
     F.bf.forEach(y => { if (y.equipTo === tg.id) y.equipTo = null; });
@@ -708,7 +901,7 @@
     if (!perm || !perm.card) return;
     const nm = low((spec && spec.name) || perm.card.tok || perm.card.name);
     if (/treasure/.test(nm)) {
-      perm.card.oracle = 'Add {W}{U}{B}{R}{G}: one mana of any color.';
+      perm.card.oracle = 'Add one mana of any color.';
       perm.card.prod = ['W', 'U', 'B', 'R', 'G'];
       perm.card.ci = ['W', 'U', 'B', 'R', 'G'];
     } else if (/clue/.test(nm)) {
@@ -732,6 +925,22 @@
   if (typeof playFromHand === 'function') {
     const playBase = playFromHand;
     playFromHand = function (P, idx, asCommander) {
+      try {
+        const foe=P===G.you?G.ai:G.you;
+        if(P&&foe&&foe._counterReady&&!asCommander&&idx>=0){
+          const name=P.hand[idx];
+          const card=typeof cardOfSafe==='function'?cardOfSafe(name):null;
+          if(card&&!card.land){
+            foe._counterReady=false;
+            P.hand.splice(idx,1);
+            P.gy=P.gy||[];
+            P.gy.push(name);
+            log(((typeof LANG==='string'&&LANG==='fr')?'Sort contré : ':((typeof LANG==='string'&&LANG==='en')?'Spell countered: ':'Hechizo contrarrestado: '))+cardNameOf(card),who(P));
+            try{renderBoard()}catch(e){}
+            return false;
+          }
+        }
+      } catch(e){}
       try {
         if (P && !asCommander && idx >= 0) {
           const card = typeof cardOfSafe === 'function' ? cardOfSafe(P.hand[idx]) : null;
@@ -762,7 +971,18 @@
     applySpell = function (P, card, srcName, quiet) {
       const before = P ? (P.life || 0) : 0;
       const r = lifeBase.apply(this, arguments);
-      const gained = P ? (P.life || 0) - before : 0;
+      const lost = P ? before - (P.life || 0) : 0;
+      if (lost > 0) {
+        try { triggerLifeLost(P, lost); } catch (e) {}
+      }
+      let gained = P ? (P.life || 0) - before : 0;
+      if (gained > 0 && P && (P.bf || []).some(perm =>
+        /angel of vitality/i.test(cardNameOf(perm.card)) ||
+        /if you would gain life/i.test(low(perm.card && perm.card.oracle))
+      )) {
+        P.life += 1;
+        gained += 1;
+      }
       if (gained > 0) {
         try { triggerLifeGain(P, gained); } catch (e) {}
       }
@@ -773,6 +993,12 @@
       if (!foe) return;
       (P.bf || []).forEach(perm => {
         const oracle = String((perm.card && perm.card.oracle) || '').replace(/\n/g, ' ');
+        if (/whenever you gain life/i.test(oracle) &&
+            /put a \+1\/\+1 counter on (?:this creature|it)/i.test(oracle)) {
+          perm.a = (perm.a || 0) + 1;
+          perm.b = (perm.b || 0) + 1;
+          try { log(`${cardNameOf(perm.card)} gains a +1/+1 counter.`, who(P)); } catch (e) {}
+        }
         oracle.split(/\.\s+/).forEach(s => {
           const m = s.match(/^whenever you gain life,\s*(.+)$/i);
           if (!m) return;
@@ -788,6 +1014,112 @@
       });
       try { if (typeof checkDeaths === 'function') checkDeaths(); } catch (e) {}
     };
+    var triggerLifeLost = function(P,n){
+      if(!P||n<=0)return;
+      (P.bf||[]).forEach(perm=>{
+        const oracle=String((perm.card&&perm.card.oracle)||'').replace(/\n/g,' ');
+        oracle.split(/\.\s+/).forEach(s=>{
+          const m=s.match(/^whenever you lose life,\s*(.+)$/i);
+          if(!m)return;
+          const eff=m[1];
+          try{applySpell(P,Object.assign({},perm.card,{oracle:eff}),cardNameOf(perm.card),true)}catch(e){}
+        });
+      });
+      try{renderBoard()}catch(e){}
+    };
+  }
+
+  /* disparadores de entrada de criatura que faltaban en el motor antiguo:
+     Ajani's Welcome, Elas il-Kor y permanentes con «when another creature enters».
+     Solo cuenta si el disparo dice «you gain N life»: «whenever a creature you
+     control enters» también lo usan Impact Tremors, Season of Growth o Valor in
+     Akros, que antes ganaban 1 vida de más por cada criatura. */
+  const LIFE_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+  function etbLifeGain(oracle) {
+    let total = 0;
+    String(oracle || '').replace(/\n/g, ' ').split(/\.\s+/).forEach(s => {
+      if (!/whenever (?:a|another|one or more) creatures?\b/i.test(s)) return;
+      /* una criatura del rival no la ve este gancho: se dispara con el dueño */
+      if (/\b(?:an?|each) opponent controls\b/i.test(s)) return;
+      const eff = s.replace(/^[^,]*,\s*/, '');
+      const m = eff.match(/\byou gain (\d+|one|two|three|four|five|six|seven|eight|nine|ten) life\b/i);
+      if (!m) return;
+      total += /^\d+$/.test(m[1]) ? +m[1] : (LIFE_WORDS[m[1].toLowerCase()] || 0);
+    });
+    return total;
+  }
+  if (typeof applyTrigger === 'function') {
+    const etbBase = applyTrigger;
+    applyTrigger = function (P, perm, kind) {
+      const r = etbBase.apply(this, arguments);
+      if (P && perm && kind === 'etb' && isCrea(perm)) {
+        const triggerKey = 'etb:' + String(P.name || '') + ':' + String(perm.id || perm.name || '');
+        if (perm._lifeEtbKey === triggerKey) return r;
+        perm._lifeEtbKey = triggerKey;
+        try { setTimeout(() => { perm._lifeEtbKey = ''; }, 50); } catch (e) {}
+        (P.bf || []).forEach(src => {
+          if (!src || src === perm || !src.card) return;
+          const gain = etbLifeGain(low(src.card.oracle || ''));
+          if (!gain) return;
+          P.life += gain;
+          try { log(`${cardNameOf(src.card)}: you gain ${gain} life.`, who(P)); } catch (e) {}
+          try { triggerLifeGain(P, gain); } catch (e) {}
+        });
+      }
+      return r;
+    };
+  }
+
+  /* mantenimiento: Fountain of Renewal gana vida al comienzo de tu mantenimiento. */
+  if (typeof upkeepTriggers === 'function') {
+    const upkeepBase = upkeepTriggers;
+    upkeepTriggers = function (P) {
+      const r = upkeepBase.apply(this, arguments);
+      if (!P) return r;
+      (P.bf || []).forEach(src => {
+        if (!src || !src.card) return;
+        if (/fountain of renewal/i.test(cardNameOf(src.card)) ||
+            /at the beginning of (?:your|each) upkeep,? you gain 1 life/i.test(low(src.card.oracle || ''))) {
+          P.life += 1;
+          try { log(`${cardNameOf(src.card)}: you gain 1 life.`, who(P)); } catch (e) {}
+          try { triggerLifeGain(P, 1); } catch (e) {}
+        }
+      });
+      try { if (typeof renderBoard === 'function') renderBoard(); } catch (e) {}
+      try { if (typeof checkLife === 'function') checkLife(); } catch (e) {}
+      return r;
+    };
+  }
+
+  /* muertes globales: reaccionan aunque la criatura muerta pertenezca al rival.
+     Cubre Blood Artist, Massacre Wurm y efectos equivalentes del mazo. */
+  if (typeof killPermanent === 'function') {
+    const killBase = killPermanent;
+    killPermanent = function (P, perm) {
+      const r = killBase.apply(this, arguments);
+      if (!r || !perm) return r;
+      [G.you, G.ai].filter(Boolean).forEach(Q => {
+        (Q.bf || []).forEach(src => {
+          if (!src || !src.card) return;
+          const o = low(src.card.oracle || '').replace(/\n/g, ' ');
+          if (/blood artist|whenever (?:blood artist or )?(?:a|another) creature dies/i.test(o)) {
+            Q.life += 1;
+            const foe = Q === G.you ? G.ai : G.you;
+            if (foe) foe.life -= 1;
+            try { log(`${cardNameOf(src.card)}: gain 1 life and an opponent loses 1 life.`, who(Q)); } catch (e) {}
+            try { triggerLifeGain(Q, 1); } catch (e) {}
+            try { checkLife(); } catch (e) {}
+          }
+          if (/whenever a creature (?:an opponent controls|your opponents control) dies/i.test(o)) {
+            const foe = Q === G.you ? G.ai : G.you;
+            if (foe && foe === P) foe.life -= 2;
+            try { checkLife(); } catch (e) {}
+          }
+        });
+      });
+      try { if (typeof renderBoard === 'function') renderBoard(); } catch (e) {}
+      return r;
+    };
   }
 
   /* El lifelink de combate suma vida directamente en `resolveCombat`, sin pasar
@@ -799,11 +1131,52 @@
       const a0 = atkP ? (atkP.life || 0) : 0;
       const d0 = defP ? (defP.life || 0) : 0;
       const r = combatBase.apply(this, arguments);
+      if (atkP && atkP._preventDamageNext) {
+        atkP.life = Math.max(atkP.life, a0);
+        atkP._preventDamageNext = false;
+      }
+      if (defP && defP._preventDamageNext) {
+        defP.life = Math.max(defP.life, d0);
+        defP._preventDamageNext = false;
+      }
       try {
         if (atkP && atkP.life - a0 > 0) triggerLifeGain(atkP, atkP.life - a0);
         if (defP && defP.life - d0 > 0) triggerLifeGain(defP, defP.life - d0);
       } catch (e) {}
       return r;
+    };
+  }
+
+  /* Flash: permite lanzar cartas con esa palabra clave fuera de la fase principal,
+     incluyendo el combate y el turno del rival, cuando el motor ya tiene prioridad. */
+  if (typeof handOk === 'function') {
+    const flashHandBase = handOk;
+    handOk = function (card) {
+      if (card && /\bflash\b/i.test(String(card.oracle||''))) {
+        return G.turn==='you'&&typeof castable==='function'?castable(G.you,card,0):flashHandBase(card);
+      }
+      return flashHandBase(card);
+    };
+  }
+
+  /* Equipar: vuelve a pedir objetivo humano y conserva el coste real. */
+  if (typeof attachEquip === 'function') {
+    const equipBase=attachEquip;
+    attachEquip=function(P,perm,card){
+      if(P===G.you){
+        const pool=(P.bf||[]).filter(x=>isCrea(x)&&x!==perm);
+        if(pool.length>1){
+          const o=low(card&&card.oracle);
+          const m=o.match(/equip (?:\u2014|—|:)? ?((?:\{[^}]+\})+)/i);
+          const cost=m?costOf({mana:m[1]}):{generic:0,colors:{}};
+          if(!canPay(P,cost,0)){if(typeof toast==='function')toast(T('r.needMana',{c:cardNameOf(card)}));return false}
+          picker(T('r.equip')||'Equipar',T('r.sacPickSub',{c:cardNameOf(card)}),
+            pool.map(x=>({label:`${cardNameOf(x.card)} · ${pOf(x)}/${tOf(x)}`,tip:cardNameOf(x.card),img:(typeof cardImg==='function'?cardImg(x.card):'')})),
+            i=>{payMana(P,cost,0);perm.equipTo=pool[i].id;log(T('rm.equipDone',{c:cardNameOf(card),t:cardNameOf(pool[i].card)})||cardNameOf(card)+' equipped '+cardNameOf(pool[i].card),'you');try{renderBoard()}catch(e){}});
+          return true;
+        }
+      }
+      return equipBase.apply(this,arguments);
     };
   }
 
@@ -821,6 +1194,7 @@
     version: VERSION,
     sacrifice, sacrificeFor, pickVictim, poolFor,
     applyScry, sacAbilities, generalAbilities, allAbilities, canUse, use, prowessPump, prowessClear, handleSacrifice,
-    unblockable, canItBlock, handleCounters, handleExile, upgradeToken
+    unblockable, canItBlock, handleCounters, handleExile, upgradeToken,
+    landwalkOf, landwalkBlocked
   };
 })();

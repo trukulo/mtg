@@ -131,10 +131,12 @@ Lleva las mismas capas que brawl (`mull-arena`, `arena-mat`, `board-mix`) más u
   navegador: `searchCards('game:paper set:fdn',2)` devuelve 517 de 517, con las cartas de los
   tramos altos (Sire of Seven Deaths #292, Arahbo #294, Adamant Will #488, Dive Down #588,
   Cryptic Caves #771) y las cinco básicas.
-- **Pendiente**: el motor del constructor sigue siendo el de brawl y exige singleton (una copia)
-  en vez del límite oficial de 4 copias, y la descripción del generador dice «populares de
-  Scryfall» sin filtro de legalidad. Los ids y claves internas (`captain`, `#jCap`, `cm.*`) se
-  quedan como están: no se ven.
+- **Resuelto después**: el motor del constructor ya permite **cuatro copias**
+  (`const STD_COPIES=4` en `standard.html`, saneador y auditoría incluidos; ver «Standard: reglas
+  de construcción reales» y «Standard: playsets de verdad»). Esta nota se quedó escrita de la
+  primera pasada; ya no hay singleton en standard. Lo que sigue igual: la descripción del
+  generador virtual, que promete «las cartas más jugadas de Scryfall» sin filtro de legalidad, y
+  los ids internos (`captain`, `#jCap`, `cm.*`), que no se ven.
 - `index.html` tiene ya su tarjeta (clase `fmt`, claves `std.*`) con la imagen `img/standard.jpg`.
 
 ## Reglas de carta (capa `rules-core`)
@@ -282,9 +284,12 @@ Solo en `commander.html` y `brawl.html`: `<style id="board-mix-css">` + `<script
       chip y pilas de la mesa, portada de proxies) y a 20 vidas. Verificado con partida real
       (20/20 en `#jLifeYou` y `#jLifeAi`) y recorriendo las cinco secciones y las cuatro pestañas
       del constructor con `document.body.innerText`: cero menciones, consola sin errores nuevos.
-- [ ] `captain.html` no tiene la piel Arena del tablero (`#arena-v15-final`, `#arena-paint-js`,
-      `cm-ux-v2`, `#jrail`, `jplayer-piles`, `playmat`). Es la deuda grande pendiente:
-      su mesa sigue con el diseño anterior, y por eso tampoco tiene multijugador todavía.
+- [x] `captain.html` **sí tiene** la piel Arena (medido el 29 nov 2026 en partida real): `body`
+      con `arena-mat-on`, fondo `img/mesa-madera.jpg`, gema de vida redonda de 42 px, `#jTable`
+      con cartas y 7 en mano. La nota vieja («su mesa sigue con el diseño anterior») ya no era
+      cierta: la capa `arena-mat` se adaptó a su tablero (`css/arena_mat_captain.css`).
+      Lo que **sigue** sin ser igual que en los hermanos: no hay raíl lateral (`#jrail`/`.jrail`
+      no existen en su DOM, es otra generación) y no lleva la capa `mp-layer` (multijugador).
 
 ## Daño de comandante: solo en Commander (25 nov 2026)
 
@@ -3514,8 +3519,7 @@ Dos detalles del banco que conviene no repetir: las medidas de maná necesitan `
 
 ## Top 100 de FDN, M19, M20 y M21: qué ejecuta el motor (auditoría, 27 nov 2026)
 
-Petición: «analiza el top 100 de cartas de fdn, m19, m21 y m20». Auditoría de **solo lectura**: no
-se ha tocado el motor ni los tableros.
+Petición: «analiza el top 100 de cartas de fdn, m19, m21 y m20». Auditoría de **solo lectura** en su momento: no se tocó el motor ni los tableros durante la medición. El fallo del daño a la cara que detectó se arregló después y se re-auditó: los totales no cambian (173 / 77 / 140), pero `Boltwave` ya resta 3 vidas al rival en vez de matar una criatura.
 
 **Ranking**: EDHREC por set (`https://json.edhrec.com/pages/sets/<set>.json`), lista «Cards (<SET>)»
 filtrada por `set == code` y ordenada por `num_decks`; se descarta la lista «Reprints» (1273
@@ -3626,3 +3630,1647 @@ blessures à IA»; con el rival a 2 vidas, `G.over` y «Vous gagnez».
   Los caso raros verificados uno a uno están en los puntos 3-5 y en el fallo de la cara.
 - Los `num_decks` son de EDH (EDHREC), no de los cuatro tableros; aquí solo sirven como orden de
   popularidad.
+
+## Tierras y artefactos: qué hace el motor (auditoría, 27 nov 2026)
+
+Petición: «verifica que las tierras hagan lo que toca, y los artefactos». Es una auditoría de
+**solo lectura**: no se ha tocado el motor ni ningún tablero.
+
+**Método** (`tmp/lands_artifacts_probe.js`): 76 casos que llaman las funciones reales —`manaOf`,
+`landMana`, `payMana`, `playFromHand`, `instantiate`, `attachEquip`, `bonusOf`, `hasKw` y la capa
+`rules-core` (`RULES.allAbilities`, `canUse`, `use`)— sobre un estado sintético (`mkPlayer` +
+`instantiate`, maná base de dos básicas por color). Cada caso guarda `espera` (lo que dice la
+carta) y `real`; el banco se inyecta con `fetch`+`eval` en la pestaña de cada tablero. Resultados
+crudos: `tmp/lands_artifacts_results.json` (76 filas por tablero).
+
+**Resultado**: 45/76 en standard, brawl y commander; 44/76 en captain. Los 31 fallos son los
+mismos en los cuatro tableros; captain suma uno (`etb_tierra_vida`) porque **no tiene la capa de
+tierras**: `captain.html` no incluye `landfallTriggers` ni el `playFromHand` con etb, así que allí
+una tierra solo entra (girada si toca) y no dispara nada — Scoured Barrens deja la vida en 20
+frente a 21 en los otros tres.
+
+### Maná: cinco causas, quince casos
+
+1. `manaOf` exige el literal `add {` en el oráculo antes de mirar `produced_mana` (~línea 5369 de
+   `standard.html`). Las rocas con «Add one/three mana of any color» no son fuentes: Gilded Lotus,
+   Commander's Sphere, Dragon's Hoard, Heraldic Banner, Cultivator's Caravan, Goldvein Pick y
+   Three Tree Mascot.
+2. El mismo `manaOf` filtra `WUBRG` y descarta `'C'`, así que `prod:['C']` devuelve `[]`: Mind
+   Stone, Hedron Archive, Chromatic Orrery y **nueve tierras** (Cryptic Caves, Demolition Field,
+   Rogue's Passage, Maze's End, Soulstone Sanctuary, Crawling Barrens, Detection Tower, Field of the
+   Dead…) no pagan **nada**, ni genérico. En el catálogo cargado: 9 de 54 tierras no básicas y 11
+   de 14 artefactos con `prod` son fuentes muertas.
+3. `landMana` devuelve `['C']` para cualquier tierra sin `prod` ni `ci`: Evolving Wilds paga `{1}`
+   y hasta colores.
+4. Una fuente = un maná: `payMana` gira la fuente y la descarta, no acumula. Gilded Lotus da 1 (no
+   3), Hedron Archive 1 (no 2), Chromatic Orrery 1 (no 5).
+5. No se miran costes ni restricciones de la habilidad de maná (`{T}`, sacrificar, «solo si
+   controlas cinco o más tierras», tipos): Three Tree Mascot da 0 en vez de `{1}` una vez por
+   turno, Cavern of Souls da cualquier color y Spire of Industry no cobra vida.
+
+Punta a punta: con Cryptic Caves o Mind Stone más dos bosques **no** se lanza un `{3}`; en papel sí.
+
+| caso | espera | real | qué falla |
+|---|---|---|---|
+| `incolora_generico`, `mindstone_incolora` | paga `{1}` | no paga | causa 2 |
+| `gilded_cantidad`, `hedron_cantidad`, `orrery_cantidad` | 3 / 2 / 5 | 0 / 0 / 0 | causas 1 y 2 |
+| `gilded_un_color`, `sphere_cantidad`, `hoard_cantidad` | 1 maná de cualquier color | 0 | causa 1 |
+| `hoard_cualquier_color` | `WUBRG` | `''` | causa 1 |
+| `lotus_cantidad` | 3 | 1 | causa 4 |
+| `mascot_cantidad` | 1 (`{1}`, una vez por turno) | 0 | causas 1 y 5 |
+| `sin_habilidad_mana` | Evolving Wilds no da maná | da `{1}` | causa 3 |
+| `integracion_tierra_incolora`, `integracion_roca_incolora` | lanza un `{3}` | no lanza | causas 2 y 4 |
+| `treasure_se_sacrifica` | el Tesoro desaparece al usarlo | se queda girado | simplificación: es una roca de cinco colores reutilizable |
+
+La causa 2 es la misma que dejó «roto» a Sol Ring y a Arcane Signet en la auditoría del top 20
+(sección «Top 20 de EDHREC»); aquí se confirma a escala de catálogo.
+
+### Tierras: disparos y habilidades (ocho casos)
+
+| caso | espera | real | causa |
+|---|---|---|---|
+| `lotus_sacrifica_dos_tierras` | quedan 1 tierra de 3 | quedan 3 | el etb solo aplica «entra girada»; no hay rama para «sacrifice two lands» |
+| `field_of_the_dead_ficha` | 2/2 Zombie con 7 tierras | 0 fichas | `landfallTriggers` solo casa `^Landfall` o `whenever a land enters the battlefield under your control`; el texto es «Whenever this land or another land you control enters» |
+| `landfall_equipo_objetivo` | sube la equipada (+2/+2) | sube la criatura más grande (+2/+2) | `applySpell` engancha/da el bonus al «mejor» permanente, no al equipado |
+| `cryptic_pide_5_tierras` | cerrada con 3 tierras | se usa | no se lee la condición «Activate only if you control five or more lands» |
+| `animal_sanctuary_efecto` | solo Bird/Cat/Dog/Goat/Ox/Snake | contador a un Oso | no se filtra el tipo objetivo |
+| `soulstone_habilidad`, `detection_tower_habilidad`, `rogues_passage_habilidad` | botón ◈ con su efecto | sin habilidad | el efecto («becomes a 3/3», «can't be blocked», «hexproof») no está en la lista de `rules-core` |
+
+### Artefactos: entradas y estáticos (seis casos)
+
+| caso | espera | real | causa |
+|---|---|---|---|
+| `meteor_golem_etb` | destruye un permanente no tierra | no hace nada | `applySpell` solo reconoce «destroy target creature» |
+| `solemn_simulacrum_etb` | busca una básica | 0 tierras | «search your library for a basic land» no está implementado |
+| `colossus_quita_volar` | la criatura pierde volar | sigue volando | «and loses flying» no se aplica |
+| `equipo_cobra_equipar` | 7 tierras (4 + 3 de equipar) | 4 | el equipo se engancha al lanzarlo y no cobra el coste de equipar |
+| `icon_anthem` | +1/+1 a las del tipo elegido | +0 | `bonusOf` no lee «creatures you control of the chosen type get +1/+1» |
+| `banner_anthem_un_color` | +1/+0 solo al color elegido | +0 | ídem con «of the chosen color» |
+| `wand_efecto` | destruye y el rival crea un Buey 2/4 | destruye, 0 fichas | la rama de destrucción sale antes de la ficha |
+| `manifold_efecto` | endereza otro artefacto | no lo endereza | no hay rama para «untap another target artifact» |
+
+### Lo que sí funciona (45 casos)
+
+- Básicas de los cinco colores, una unidad de maná cada una, y rechazo del color que no producen.
+- Tierra de cinco colores y guildgate de dos; una tierra por turno; el límite se reinicia al
+  enderezar; la tierra recién jugada da maná el mismo turno.
+- «Entra girada» en Lotus Field, Field of the Dead, Temple of Epiphany y Scoured Barrens, y no en
+  una básica. El etb de ganar 1 vida funciona en standard, brawl y commander.
+- Artefacto incoloro de color fijo (Carnelian Orb: `{R}` sí, `{U}` no) y artefacto recién lanzado
+  que da maná ese mismo turno.
+- Equipos: Colossus Hammer (+10/+10), Leyline Axe (+1/+1, doble golpe, arrasar), Quick-Draw Katana
+  (+2/+0, primer golpe) y Celestial Armor (+2/+2, hexproof, indestructible); al morir el anfitrión
+  el equipo se suelta.
+- Ancestral Blade (ficha 1/1 + enganche), Skyscanner (roba al entrar), Tesoro de Gleaming Barrier
+  (se crea y paga cualquier color) y el landfall del equipo dispara (aunque elija mal el objetivo).
+- Habilidades activadas con coste de maná, giro o sacrificio: Arcane Encyclopedia roba, Cryptic
+  Caves roba y se sacrifica, Ravenous Amulet roba y se sacrifica (y no se puede usar sin criatura)
+  y Transmogrifying Wand destruye.
+
+### Lo que el banco no mide
+
+- La elección de la IA (qué tierra juega y con qué paga): se mide el motor, no el bot.
+- Mano inicial ni mulligan; tampoco una partida completa con estas cartas.
+- Scry, vigilancia y demás palabras clave de las tierras más allá del caso concreto medido.
+- Cartas que no están en el catálogo de estos tableros (Sol Ring y Arcane Signet se midieron en la
+  auditoría del top 20, con la misma causa 2).
+
+## Maná de tierras y rocas: arreglo de `manaOf`/`payMana` (27 nov 2026)
+
+La auditoría anterior dejó 31 fallos en el banco `tmp/lands_artifacts_probe.js` (32 en
+captain). Catorce eran la misma causa: el motor no sabía leer el maná de una fuente.
+
+**Lo que había** (idéntico en los cuatro tableros): `manaOf` exigía `/add \{/` literal en el
+oráculo, filtraba `'C'` de `prod` y devolvía una lista de colores como si cada fuente diera
+**un solo maná**; `payMana` gastaba fuentes enteras (`sources.find(!tapped)`) y por eso Gilded
+Lotus pagaba 1, no 3. `landMana` inventaba `['C']` para cualquier tierra sin `prod`, así que
+Evolving Wilds era una fuente falsa.
+
+**Lo que hay ahora** (`tmp/fix_mana.py`, copias `tmp/versions/<tablero>_before_mana.html`):
+
+- `manaPalette(c)` = `prod` de Scryfall y, si falta, la identidad de color (`ci`).
+- `manaUnits(x)` = **unidades de maná**, cada una con la lista de colores con la que se paga.
+  Se leen solo las líneas de habilidad `…: Add …` del oráculo, **quitando antes el texto
+  recordatorio entre paréntesis** (ahí es donde el Tesoro de Gleaming Barrier escondía su
+  habilidad y convertía a la criatura en fuente). Formas entendidas:
+  - `Add {G}` / `Add {C}{C}` / `Add {W}{U}{B}{R}{G}`: una unidad por símbolo, `{C}` incluido.
+  - `Add {G} or {W}`: **una** unidad con ambos colores (dual, guildgate).
+  - `Add one/two/three… mana of any color`: N unidades flexibles, con los colores de `prod`.
+  - Símbolos híbridos (`{W/U}`): una unidad con los dos colores.
+  - Fuente sin línea `Add`: solo tierras y básicas con `prod`/`ci` (Evolving Wilds deja de ser
+    fuente; un artefacto sin `Add` no produce).
+- `manaOf(x)` = colores distintos que puede pagar (para la UI y `manaSummary`); `manaUnits` es
+  lo que usa el pago. Caché por carta (`MANA_CACHE`, WeakMap) validada contra el oráculo y los
+  colores, para no re-parsear en cada llamada de la IA.
+- `payMana` gasta **unidades**: elige siempre la unidad menos flexible que sirva para el color
+  pedido (un Mox antes que un Gilded Lotus), gira la fuente la primera vez que se usa y solo
+  la vuelve a girar si le quedan unidades. Resultado: Gilded Lotus 3, Hedron Archive 2,
+  Chromatic Orrery 5, Lotus Field 3, Mind Stone 1, Three Tree Mascot 1.
+
+**Ficha de Tesoro**: `js/rules_core.js` le ponía un oráculo sintético
+`Add {W}{U}{B}{R}{G}: one mana of any color.` que con el nuevo lector habría dado **cinco**
+manás. Ahora dice `Add one mana of any color.` (fuente `tmp/rules_core.js`, publicada con
+`python tmp/sync_shared.py`; enlaces de los tableros a `?v=20261127i`). Ese texto no lleva
+`{T}` ni `Sacrifice`, así que la capa `rules-core` no le añade un botón ◈ inútil.
+
+**Banco** (`python` + `preview_evaluate`, mismas 76 filas en los cuatro):
+
+| tablero   | antes | ahora |
+|-----------|-------|-------|
+| standard  | 45/76 | **59/76** |
+| brawl     | 45/76 | **59/76** |
+| commander | 45/76 | **59/76** |
+| captain   | 44/76 | **58/76** |
+
+Pasan los 14 que fallaban: `incolora_generico`, `mindstone_incolora`, `gilded_cantidad`,
+`gilded_un_color`, `hedron_cantidad`, `orrery_cantidad`, `sphere_cantidad`, `hoard_cantidad`,
+`hoard_cualquier_color`, `lotus_cantidad`, `mascot_cantidad`, `sin_habilidad_mana`,
+`integracion_tierra_incolora` e `integracion_roca_incolora`. Los 17 que siguen fallando son
+exactamente los mismos que antes (subset estricto: no se rompió ninguno de los que pasaban):
+habilidad de sacrificio del Lotus Field, ficha de Field of the Dead, landfall de equipo,
+Cryptic Caves, Animal Sanctuary, Soulstone/Detection Tower/Rogues' Passage, Meteor Golem,
+Solemn Simulacrum, Colossus, Cobra equipada, Wand of Orcus, Manifold Key, Icon of Ancestry,
+Banner, y el sacrificio del Tesoro. En captain sigue además `etb_tierra_vida` (la capa de
+tierras de ese tablero). Sanidad de combate `tmp/dmg_probe.js`: 17/17 en brawl.
+
+**Desviaciones que quedan** (no se tocaron en esta tanda): «Add three mana of any one color»
+son tres unidades independientes, así que el Gilded Lotus puede pagar `{G}{W}{U}`; no se
+aplican restricciones de coste de la habilidad ni el sacrificio del Tesoro; y las habilidades
+activadas y los efectos de las tierras (los 17 fallos de arriba) siguen fuera del alcance.
+
+## Ideas de Moxfield llevadas a `deckbuilder.html` (27 nov 2026)
+
+Analisis de Moxfield (editor de mazos de MTG) y que se ha implementado aqui. Solo
+`deckbuilder.html`: los cuatro tableros no se tocan por este cambio.
+
+### Lo que se copio y por que
+
+1. **Mano inicial (sample hand) en un clic.** Boton `#deckHand` en las herramientas del
+   mazo. `drawHand()` aplana el mazo con sus cantidades (el comandante entra una vez),
+   baraja con Fisher-Yates y muestra 7 cartas en `#handBox` con su arte, boton
+   «Robar otra» y «Cerrar». Moxfield lo tiene como parte del playtest; aqui sirve para
+   ver de un vistazo si la curva y las tierras acompanan. No altera el mazo.
+2. **Ajustes persistentes.** `savePrefs()` / `applyPrefs()` guardan en
+   `localStorage` (`mtgb_prefs_v1`) los sets elegidos, el filtro de tipo, el coste
+   maximo (`#mvMax`), el orden (`#sortBy`), «solo cartas que tengo» (`#ownedOnly`) y el
+   presupuesto por carta (`#budget`). Se restauran al arrancar, incluidos los botones de
+   tipo y los valores de los `select`. Antes cada recarga volvia todo a cero.
+3. **Vista lista / vista cartas.** Boton `#deckView` alterna `S.deckView` entre `list` y
+   `grid`. En `grid`, `#deckList` recibe la clase `grid` y cada fila muestra un
+   `.dthumb` de 96x134 con el arte; el contador y la x siguen accesibles encima. Es el
+   `text view` / `image view` de Moxfield: la misma lista, otra forma de mirarla. La
+   eleccion se guarda en las preferencias.
+4. **Rehacer (redo) ademas de deshacer.** `REDO`, `redoDeck()`, boton `#deckRedo` y
+   atajos Ctrl+Y / Ctrl+Shift+Z. `pushUndo()` limpia la pila de rehacer, y los cambios
+   que no pasan por ahi (cargar mazo) la dejan como estaba.
+
+### Lo que ya existia y no se duplico
+
+- Validacion en vivo con motivos (`renderIssues`: tamano, copias, identidad de color,
+  legalidad por formato) — el equivalente a los avisos de legalidad de Moxfield.
+- Analitica junto a la lista: curva de mana, recuento por tipo, pips frente a fuentes,
+  coste medio y precio. Moxfield anade mas (manos de ejemplo, tokens), pero lo basico
+  ya estaba.
+- Importar/exportar: pegar lista, copiar lista y descargar `.txt`.
+
+### Lo que se descarto a proposito
+
+- **Maybeboard / sideboard como zonas separadas**: el tablero de juego no las usa
+  (`fmt.q4` lo dice en `standard.html`), asi que anadirlas al generador crearia mazos
+  que no se pueden probar.
+- **Coleccion por impresion (set + foil + condicion)**: la coleccion actual es por
+  nombre (`COLL.qty`); migrarla a impresiones es otro trabajo.
+- **Enlaces publicos y estadisticas de visitas**: esta pagina es local, sin backend.
+
+### Verificacion
+
+- `preview_evaluate` en `http://127.0.0.1:8124/deckbuilder.html`: `#deckHand`,
+  `#handBox`, `#deckView` y `#deckRedo` existen; `drawHand()` pinta 7 `.handcard`;
+  alternar vista deja `#deckList.grid` con `.dthumb` de 132 px de alto y guarda
+  `deckView:'grid'` en `mtgb_prefs_v1`; tras recargar, `sort`, `typeFilter` y
+  `#budget` vuelven con los valores guardados.
+- Consola del navegador: sin errores (solo los 404 de imagenes de Scryfall).
+- No se ha revisado el aspecto visual con captura; el alto del arte se comprobo por
+  `clientHeight`, no a ojo.
+
+## Revision a ojos frescos de `deckbuilder.html` (28 nov 2026)
+
+Repaso de lo anadido el 27 (mano inicial, vista lista/cartas, ajustes persistentes, rehacer)
+mirando la pagina en el navegador con capturas. Cuatro cosas se veian mal y una sobraba.
+
+### Lo que estaba roto y como queda
+
+1. **En vista lista la x caia a una linea aparte.** La fila `.drow` es una rejilla de cuatro
+   columnas y el `<div class="dthumb">` que se anadio para la vista cartas era un quinto hijo
+   que se comia la primera columna: el nombre se iba a la segunda, el coste a la tercera y la
+   `×` se partia a otra linea, dejando cada carta el doble de alta. Ahora el `dthumb` nace
+   oculto (`.dthumb{display:none}`) y solo se enciende en la vista cartas.
+2. **En vista cartas todas se apilaban en una columna.** `#deckList.grid` era flex, pero sus
+   hijos son los `.dgroup` (`flex:1 1 100%`) y el grupo era un bloque: las cartas se
+   encolumnaban y quedaba media pantalla vacia. Ahora el grupo tambien es flex
+   (`display:flex;flex-wrap:wrap;gap:8px`) con su `h4` a `flex:1 1 100%`, y las cartas van a
+   `flex:0 0 auto` en 96x134 (7 por fila en la columna del mazo).
+3. **Las cartas sin imagen (las basicas) eran un hueco negro.** `basicCard()` no tiene arte y
+   el `.dthumb` salia vacio. Si no hay imagen se pinta `.dthumb.noart`: recuadro discontinuo
+   con el nombre dentro. Igual en la mano (`.rimg.noart`).
+4. **La vista cartas ensenaba un recorte de arte, no la carta.** Se usa la imagen entera
+   pequena (`img`, o `big` como respaldo) en vez de `art`, y como el hueco ya es 96x134
+   (la proporcion real 745/1040) no se recorta nada: se lee el nombre y el texto.
+   `mini()` guarda ahora tambien `img`, asi que los mazos restaurados del borrador la tienen.
+5. **La mano inicial partia 7 cartas en dos filas y decia «(7)» aunque hubiera menos.**
+   `.handcards` pasa a rejilla elastica (`auto-fit,minmax(76px,1fr)`) y las cartas se estiran;
+   el titulo usa `hand.length`. Dos basicas sin imagen ya no son un nombre suelto.
+
+### Lo que se simplifico
+
+- **Undo/rehacer**: el mismo snapshot estaba copiado tres veces (push, undo y redo). Ahora hay
+  `snap()`, `applySnap(raw)`, `stepHistory(from,to,done)` y `pushUndo()`; `undoDeck()` y
+  `redoDeck()` son una linea cada uno. Mismo comportamiento (40 fotos, `REDO` se limpia al
+  cambiar algo, el filtro del mazo se limpia al restaurar).
+- **Mano inicial**: `alert('El mazo esta vacio')` pasa a `toast(...)`, como el resto de la
+  pagina. Ya no queda ningun `alert()` en el archivo.
+
+### Verificacion (navegador, `http://127.0.0.1:8124/deckbuilder.html`)
+
+- **Pulsable de verdad sobre el arte**: con `document.elementFromPoint` en el centro de cada
+  boton de la vista cartas devuelve el propio `BUTTON` (no `.dthumb` ni `.drow`), y
+  `preview_click` con raton real sobre la `+` de Walking Ballista la sube a 2 (39/40 → 40/40) y
+  sobre la `×` la borra entera (40/40 → 38/40). Deshacer y rehacer devuelven el mazo a 39/40 con
+  la carta a 1.
+- En vista lista la fila mide 47 px y sus cuatro piezas comparten `top` (nombre, coste y `×` en
+  la misma linea).
+- Capturas revisadas: vista cartas (7 por fila, cartas enteras, Forest con recuadro discontinuo)
+  y mano inicial (7 en una fila, dos basicas con «sin arte»). Consola sin errores nuevos.
+- Reversion: `tmp/versions/deckbuilder_before_dbfix.html`. Scripts: `tmp/db_fix.py`,
+  `tmp/db_fix2.py`, `tmp/db_fix3.py`, `tmp/db_fix4.py`, `tmp/db_fix5.py`.
+
+### Pendiente
+
+- La vista cartas no lleva el nombre debajo de la carta: se lee en la propia imagen y en el
+  `title` de la tarjeta, pero en ventanas estrechas (<1200 px) el panel de vista previa al
+  pasar el raton esta oculto por CSS, asi que ahi el nombre solo esta en el `title`.
+
+## Turnos de la IA colgados: `toLower()` en `js/ai_upgrade.js` (29 nov 2026)
+
+**Sintoma**: en el tablero el turno de la IA se quedaba en «Tour de l'IA» sin terminar, y con
+el piloto automatico encendido la partida tambien se paraba en tu turno sin hacer nada.
+
+**Causa**: la capa `js/ai_upgrade.js` (compartida por los cuatro tableros) reescribe `aiCast()`
+y, al ordenar las cartas de la mano, llamaba `String(c.oracle||'').toLower()`. `toLower` no
+existe en `String`: el comparador de `sort()` lanzaba `TypeError` en cuanto habia **dos o mas
+cartas pagables** en la mano. `aiCast` es `async`, asi que el error se convertia en una promesa
+rechazada (`window.onunhandledrejection` lo confirmaba: `String(...).toLower is not a function`),
+`aiTurn()` no llegaba nunca a `finishAiTurn()` y el turno quedaba congelado. En el turno del
+jugador `autoPlayYou()` moria en el mismo punto y el piloto se paraba.
+
+**Arreglo** (`tmp/fix_ai_upgrade.py`):
+
+- `toLower()` -> `toLowerCase()`.
+- El bucle de `aiCast` va dentro de `try/catch`: si una carta falla, se anota en consola y la
+  funcion devuelve igualmente (`return casts`), de modo que el turno siempre continua.
+- Fuera dos `const base = ...` que se capturaban y no se usaban.
+- Los cuatro tableros suben la version del `<script>` a `js/ai_upgrade.js?v=20261129b` para que
+  el navegador no sirva el fichero viejo de cache.
+
+**Comprobado** (standard, partida real de 60 cartas y 20 vidas, mazo de prueba con cartas reales):
+
+- Con piloto automatico: 1 -> 12 turnos seguidos en ~50 s, sin `unhandledrejection` y con la IA
+  lanzando hechizos de verdad («IA lance Guttersnipe ({2}{R})», «Scute Swarm cree 1 jeton»), no
+  solo tierras. Antes del arreglo el mismo escenario daba el rechazo y se paraba.
+- Sin piloto automatico: `endTurn()` -> la IA juega, ataca, bloquea y devuelve el turno
+  (turno 10 -> 12, cero errores en consola).
+- Con dos criaturas enfrentadas el panel de bloqueos sigue funcionando: `#jBlockWrap` pasa a
+  `flex`, `js/block_arena.js` pinta su mesa y «Aceptar bloqueos» resuelve el combate y cierra el
+  turno. Ojo: la capa esconde el `#jBlockOk` original, asi que el boton bueno es el `.ba-ok`.
+- `commander.html` carga `?v=20261129b` con `window.__aiUpgrade.active` y sin errores nuevos.
+  El fallo y el arreglo son del fichero compartido; solo se jugo en standard.
+- `python tmp/lint_boards.py --strict` en verde.
+
+Reversion: `tmp/versions/ai_upgrade_before_fix.js` (copiar sobre `js/ai_upgrade.js` y volver a
+`?v=20261129a`).
+
+## Importar listas en `deckbuilder.html`: una sola puerta (29 nov 2026)
+
+El cableado que se anadio para importar ficheros tenia el mismo `FileReader` copiado tres veces
+(selector de fichero, arrastre y pegado) y cada copia volvia a escribir el textarea y a llamar a
+`importDeck()`.
+
+Ahora todo pasa por dos funciones (`tmp/db_import_simplify.py`):
+
+    importText(txt)   // valida que no venga vacio, lo pone en #deckText y llama a importDeck()
+    importFile(file)  // FileReader -> importText()
+
+- `#deckImportGo` -> `importDeck`; `#deckImportFile` -> `importFile` (y limpia `value` para poder
+  elegir el mismo fichero otra vez); `#deckImportPaste` -> `importText(await clipboard.readText())`;
+  el `drop` del textarea -> `importFile` o `importText` segun traiga fichero o texto.
+- El resaltado al arrastrar es una clase (`.drop`, borde discontinuo dorado) en vez de dos
+  `style.outline` inline que habia que limpiar a mano.
+- El estado de la importacion cuenta **copias de la lista** (`sum qty`), no nombres distintos, y
+  el toast avisa de las cartas que no se han encontrado («Mazo importado · 1 sin encontrar»).
+  `deckCount()` no vale aqui: suma el comandante, que no forma parte de la lista importada.
+
+Comprobado en el navegador (con el portapapeles simulado y `File`/`DataTransfer`):
+
+| caso | resultado |
+|---|---|
+| Pegar «1 Sol Ring / 2 Forest» | mazo 3 cartas, «3 cartas», toast «Mazo importado» |
+| Pegar solo espacios | toast «No hay texto que importar», mazo intacto |
+| Importar texto vacio | toast «No encuentro cartas en la lista», mazo intacto |
+| Fichero `lista.txt` (1 Arcane Signet + 3 Forest) | 4 cartas, «4 cartas» |
+| Arrastrar texto «4 Forest» | se resalta el textarea, 4 cartas importadas |
+| Lista con «Carta Inexistente XYZ» | «2 cartas · 1 sin encontrar», el nombre se queda en el mazo |
+
+El comandante anterior se conserva si la lista no trae uno (util para exportaciones de Moxfield
+sin seccion de comandante), pero ya no se cuenta en el estado de la importacion.
+
+## Plan de mejoras · puntos 1-3 (29 nov 2026)
+
+Plan completo en `PLAN-mejoras.md` (13 puntos, con su criterio de prueba). Hechos los tres
+primeros. Los puntos 1, 2 y 9-10 viven en `js/ai_upgrade.js`, la capa compartida por los
+cuatro tableros (version `?v=20261129f`); el 3 en `deckbuilder.html`.
+
+### 1 · El turno de la IA ya no puede quedarse colgado
+
+`aiTurn()` es `async` y `endTurn()` la lanzaba sin `catch`: una promesa rechazada dejaba la
+partida en «turno de la IA» para siempre (es lo que paso con `toLower()`).
+
+- `aiTurn` y `autoPlayYou` van envueltos: al rechazar se anota en consola y el turno se cierra
+  (la IA llama a `finishAiTurn`, el piloto a `endTurn`).
+- `finishAiTurn` solo actua si `G.turn === 'ai'`, asi que la llamada tardia de un `aiTurn` zombi
+  no puede cerrar dos turnos (antes, cerrar a mano y que el turno viejo acabase subia el contador).
+- Vigilante: `setInterval` de 1 s **con marca de tiempo** (`since` se pone al arrancar `aiTurn`,
+  no al primer tick). Si el turno lleva 30 s sin avanzar y no hay ventana de bloqueos
+  (`G.pending`), lo cierra y lo anota. Se comprueba tambien en `visibilitychange`.
+- Se expone `window.__aiGuard = {limit, since, forced, tick}` para poder probarlo.
+
+**Ojo con las pruebas**: en una pestaña en segundo plano Chromium estrangula los `setTimeout`
+(hasta una vez por minuto tras 5 min oculta) y *parece* que la partida se cuelga. Todo lo que se
+pruebe con turnos y esperas hay que hacerlo con la pestaña visible (`preview_open` la activa).
+
+Comprobado en standard (partida real, pestaña visible):
+
+- `aiCast` sustituido por una funcion que rechaza -> `endTurn()` termina igualmente: vuelve el
+  turno al jugador (turno 1 -> 2) sin `unhandledrejection` y con el error en consola.
+- `G.turn='ai'` sin motor y `__aiGuard.limit=3` -> en 5 s `forced:1` y turno 6 -> 7.
+- Partida con piloto automatico: 1 -> 5 en 30 s, hechizos por los dos lados, 7 de dano, cero
+  errores. (El «cuelgue» que veia antes era el estrangulamiento de pestaña oculta.)
+
+### 2 · La dificultad cambia el juego de verdad
+
+`G.diff` solo se usaba en `aiAttack`; lanzar, bloquear y elegir tierra eran identicos en las tres.
+Ahora, en la capa (solo cuando decide la IA, el piloto del jugador juega siempre «normal»):
+
+| | facil | normal | dificil |
+|---|---|---|---|
+| lanzar | 40 % no lanza nada (deja mana) y elige al azar | puntuacion por texto oracle | igual + desempate por coste (gasta el mana) |
+| removal | lo lanza cuando puede | lo lanza cuando puede | **no lo gasta** si el rival no tiene fuerza 3+ |
+| tierra | al azar | por demanda de color | por demanda de color |
+| bloqueos | solo los del motor | los que salvan la criatura | + chump-block si la vida esta a 5 o menos |
+
+Comprobado en la misma posicion (IA con 3 Forest + Island + Mountain y `Beast Within` en mano):
+
+- facil: 6 intentos de lanzar `Llanowar Elves` -> 4 se queda sin lanzar y 2 lanza; con 3 tierras
+  distintas en mano elige indices distintos (al azar).
+- normal: sin amenaza en la mesa rival lanza el removal (1 lanzamiento).
+- dificil: sin amenaza lo guarda (0 lanzamientos, la carta sigue en la mano); con un 4/4 enfrente
+  lo lanza (1). Tierra: normal elige siempre la misma, facil varia.
+
+### 3 · Consistencia de mana con hipergeometrica
+
+En el panel **Curva** de `deckbuilder.html`, un bloque «Consistencia» con tres numeros reales
+(combinaciones exactas, sin dependencias: `nChoose`/`chancesAtLeast`/`chancesBetween`):
+
+- mano inicial con 2-4 tierras (7 cartas),
+- 3 tierras al turno 3 (9 cartas vistas, en juego),
+- ver al menos una fuente del color con mas pips al turno 3.
+
+La biblioteca es el mazo menos el comandante, y el bloque se marca en ambar cuando baja de
+60 % / 75 % / 80 %.
+
+Comprobado en el navegador contra el mismo calculo hecho aparte en Node:
+
+| mazo | mano 2-4 | 3 tierras T3 | fuente color |
+|---|---|---|---|
+| 60 cartas, 24 tierras | 77 % (77,5) | 79 % (78,9) | G 99 % (99,4) |
+| 60 cartas, 18 tierras | 66 % (66,4) | **55 % (54,7)**, marcado bajo | G 97 % |
+
+Los tres numeros cambian al cambiar las tierras. Reversion de este punto: quitar el bloque
+`+consist` y sus dos helpers; el resto del archivo no se toca.
+
+## Selectores de cartas con el piloto encendido (28 nov 2026)
+
+Con «Pilote : SÍ» las ventanas de `js/lib_gy.js` (`#lgPick`) ya se resolvían solas, pero las de
+las capas de reglas no: `js/rules_core.js` y `js/rules_more.js` dibujan su propio selector
+(`#rulesPick`) y **siempre** esperaban un clic. Resultado: con el piloto, un scry, un kicker, un
+«choose one» o un sacrificio se quedaban abiertos y el turno no avanzaba (y el vigilante lo
+cerraba a los 30 s, pero la carta se quedaba sin resolver).
+
+Cada capa tiene ahora `autoPilot()` y dos usos:
+
+- **Las decisiciones que ya tienen rama automática** (`applyScry` → `autoKeep`, objetivo de un
+  removal → el motor, sacrificio → `pickVictim`/más barata) se saltan la ventana cuando el piloto
+  está encendido: se ejecuta la misma rama que usa la IA.
+- **El resto** (modos, split, kicker, émeute, habilidades de las insignias ◈) pasan por `picker()`,
+  que con el piloto marca la primera opción disponible (`.ai`, borde dorado) y la resuelve sola a
+  los 700 ms, para que se vea qué ha elegido.
+
+**Trampa que costó una prueba**: `G` y `MP` son `let` de nivel superior, así que existen como
+global léxico pero **no** como `window.G`. Comprobar `window.G && G.auto` daba siempre falso y las
+ventanas seguían abriéndose. Hay que usar `typeof G !== 'undefined' && G.auto`.
+
+Comprobado en standard (`?v=20261128i`), alternando el piloto en la misma partida:
+
+| caso | piloto apagado | piloto encendido |
+|---|---|---|
+| `Option` (scry 1) | abre `#rulesPick` y espera; tras el clic: «Scry 1 : 1 au-dessus…» | sin ventana, resuelve solo y sigue |
+| `Éclair explosif` (kicker {4}) | abre con la opción «Payer le kick», sigue abierta a los 1,5 s | abre marcada (`.ai`) y se cierra sola: «lancé avec kick» y el daño aplicado |
+| `Boros Charm` (choose one) | — | resuelve el primer modo sin ventana |
+
+`lint_boards.py --strict` en verde. Reversión: quitar el bloque `autoPilot()` de cada capa y los
+cuatro `!autoPilot()` de las condiciones; el resto no cambia.
+
+## Goldfish del constructor y cartas partidas con el piloto (28 nov 2026)
+
+Punto 4 del plan (el panel de matchups pasa a medir de verdad) y un remate de la tanda
+anterior: con el piloto encendido, las cartas partidas usan la elección de la IA.
+
+### El panel «Matchups» ya no inventa: mide
+
+La pestaña se llama ahora **Goldfish** (el id del panel sigue siendo `#analysisMatchups`).
+La matriz 40-60 % que se pintaba antes salía de la curva y del número de removal; no medía
+nada. La sustituye `deckGoldfish(entries)` en `deckbuilder.html`:
+
+- **1.000 manos barajadas, cuatro turnos jugados contra nadie**: se baraja la biblioteca (el
+  comandante no entra: empieza en la zona de mando), mano de 7 sin mulligan, robo en los turnos
+  2-4, una tierra por turno y luego los hechizos de más barato a más caro mientras quepa el maná.
+- **Maná por colores**: cada tierra produce los colores de `landColors(card)`; un hechizo con
+  `{G}{G}` exige dos tierras que den verde, y el genérico se paga con cualquier tierra libre.
+- **Números que salen**: manos sin jugada al turno 3, *screw* (menos de 3 tierras al final del
+  turno 3), *flood* (6+ tierras entre las 10 primeras cartas), maná sin usar por turno y, si hay
+  comandante, su turno medio con el % de manos en que baja.
+- **Determinista**: la semilla se deriva del propio mazo, así que el mismo mazo da siempre los
+  mismos porcentajes (no bailan al repintar). `deckGoldfish(entries, semilla)` acepta otra para
+  probar; sin argumento usa la del mazo.
+
+Comprobado en el navegador (60 cartas, `Llanowar Elves` como relleno para aislar las tierras) y
+contrastado con la hipergeométrica exacta hecha aparte en Node:
+
+| tierras | screw (medido / exacto) | flood (medido / exacto) | maná sin usar |
+|---|---|---|---|
+| 20 | 37 % / 36,2 % | 6 % / 5,9 % | 0,6 |
+| 26 | 12-17 % / 15,4 % | 23 % / 20,7 % | 1,0 |
+
+Con cinco semillas distintas el 26 de tierras da screw 12/17/16/16/17 y flood 23/18/21/22/24: el
+simulador no está sesgado, la primera semilla del mazo cayó baja. Comandante: uno de coste 4 sale
+de media al turno 4,0 en el 75 % de las manos; uno de coste 7 no baja antes del turno 4 (0 %).
+
+**Trampa**: `landColors()` devuelve un **Set**, no un array (`Array.from(...)`; `.slice()` revienta
+y `renderAnalysis` se queda con el panel anterior sin avisar).
+
+### Cartas partidas: con el piloto decide la IA, no la primera cara
+
+El selector de mitad (`picker` de `rules_more`) tomaba la primera opción. Ahora la rama del
+jugador lleva `!autoPilot()`, así que con el piloto se cae en `castSplit(P, idx, aiSplitChoice(...))`,
+la misma elección que hace la IA (destruir/dañar 3 puntos, robar 2, fichas 1).
+
+Comprobado con una carta partida de prueba (`Lenta` = girar permanente / `Robo` = robar dos):
+
+- piloto apagado: `#rulesPick` con las dos caras y espera el clic.
+- piloto encendido: sin ventana y el registro dice «Robo : Joueur pioche 2» — la cara que puntúa
+  `aiSplitChoice`, no la primera.
+
+**Ojo con la caché al probar**: el primer intento «falló» porque la pestaña seguía con
+`rules_more.js?v=20261128i` (anterior al parche). Antes de dar por malo un cambio en una capa,
+mirar el `?v=` que tiene cargado la página.
+
+## Plan de mejoras · puntos 5, 9, 10 y 13 (la IA juega de verdad)
+
+Lo que comparten los cuatro tableros vive en `js/ai_upgrade.js` (`?v=20261129h`).
+
+- **Combate con cuentas (5)**: `fight()`, `blockValue()` y `planBlocks()` deciden;
+  el motor acepta `blocks[atacante] = [b1, b2]` y reparte el daño en orden con
+  lifelink, deathtouch y arrollar. Hay **dos** `resolveCombat` por tablero (una sola en
+  `captain.html`) y **las dos** están parcheadas: si vuelve a fallar un bloqueo doble,
+  mirar primero si el parche llegó a la copia que corre.
+- **Piloto completo (9)**: `planAttackers()` es única para la IA y el piloto, y
+  `playYouTurn()` juega el turno entero; `aiUseAbilities` queda expuesto en el tablero.
+- **Mulligan (10)**: `handScore()` decide por calidad de mano, no por número de tierras.
+- **Banco (13)**: `__aiTest()` con 11 posiciones.
+
+**Comprobado (29 nov 2026)**: `__aiTest()` da `11/11` en `standard.html`, `commander.html`,
+`brawl.html` y `captain.html`. El motor, con `Meteor Golem` 3/3 bloqueado por dos
+`Guttersnipe` 2/2, mata al atacante y deja 2 y 1 de daño sin tocar las vidas; arrollar
+pasa 1 al jugador; first strike mata sin recibir. Todo ello se probó **desde la consola
+del navegador** creando las cartas con `instantiate('…')`, no jugando a mano.
+
+**Cómo replicarlo**: cargar un tablero, elegir sobres y empezar partida (el banco
+necesita una partida en curso; si no, devuelve «partida en curso» como fallo), y en la
+consola: `__aiTest().filter(x => !x.ok)`.
+
+## Plan de mejoras · puntos 6, 7, 8, 11 y 12 (el constructor)
+
+Todo en `deckbuilder.html`, dentro del panel Resumen salvo la lista de la compra
+(`#buyBox`) y el botón de compartir (junto a «Probar en el tablero»).
+
+- **Roles (7)**: `deckRoleTargets(size)` escala los objetivos con el tamaño del mazo
+  (60 → 4 respuestas / 3 rampa / 3 robo / 1 barrido / 18 criaturas) y `roleAuditHtml()`
+  pinta recuentos y avisos. Se cuentan **solo hechizos**: las tierras llevan «Add {G}»
+  en el texto y se colaban como rampa.
+- **Cortes y añadidos (6)**: `deckCuts()` ordena por rol sobrante, coste y EDHREC;
+  `deckAdds()` busca en `COLL.cards` lo que cubre un rol que falta.
+- **Informe de importación (8)**: `renderImportReport()` con `closestName()`
+  (Levenshtein local) y `fuzzySuggestion()` (`/cards/named?fuzzy=`), botones para
+  renombrar la entrada o añadir a la colección, y marca «?» para cartas sin datos.
+- **Lista de la compra (11)**: precio unitario y subtotal, presupuesto en
+  `mtgb_budget_v1`, exportación `.txt`.
+- **Compartir (12)**: `shareDeck()`/`loadShare()` con base64url en el hash (`#d=…`).
+
+**Comprobado (29 nov 2026)**: con 4 `Doom Blade` el panel marca «4/4 respuestas» y sin
+ellas avisa «Falta respuestas (0 de 4)»; el informe sugiere «¿Lightning Bolt?» para
+«Lighting Bolt» y no inventa nada para «Cartulina Inexistente Zzq»; la lista de la compra
+suma subtotales y respeta el presupuesto; un enlace de 1.231 caracteres recarga el mazo
+completo. Lo visual (aspecto de los bloques nuevos) **no se ha revisado**.
+
+## Marca de versión: el meta va al <head> de verdad (29 nov 2026)
+
+`tmp/stamp_version.py` buscaba el primer `<head>` del archivo y metía ahí
+`<meta name="app-version">`. En los cuatro tableros el primer `<head>` **no es el del
+documento**: los tableros no escriben `<head>` (head implícito, `<meta charset>` directo
+tras `<html>`), así que el primero que aparece está dentro de la plantilla de impresión
+(`` const html=`<!DOCTYPE html>…<head>` ``). Efecto: la marca se colaba en la hoja de
+impresión y la página no tenía versión (`document.querySelector('meta[name="app-version"]')`
+devolvía `null`).
+
+Ahora el guion prueba primero `<head>` **anterior a `<body`** y, si no lo hay, inserta el
+meta justo tras el `<meta charset>` del documento (el primero del archivo, que es el del
+head implícito). Comprobado: `standard.html` y `commander.html` con el meta en la línea 4,
+`captain.html` en la 5, una sola aparición por archivo, ninguna dentro de la plantilla de
+impresión, y en el navegador `meta[name="app-version"].content` = «2026-11-29 01:18» en
+standard y captain. `python tmp/lint_boards.py --strict` en verde. Versión de hoy:
+`versions/<tablero>_2026-11-29_0118.html`.
+
+## Auditoría del PLAN.md y lo que ya estaba hecho (29 nov 2026)
+
+Antes de seguir añadiendo reglas se pasó revista a `PLAN.md` contra el código que corre hoy.
+Hay dos tipos de desfase: casillas sin marcar que **sí** están hechas y una casilla marcada que
+no está donde dice.
+
+- **Sagas**: hechas en `js/saga_pw.js` (contador de relato, capítulo por contador, sacrificio al
+  superar el último). `__sagaChapters({oracle:'I — a\nII, III — b'})` devuelve `[{1,a},{2,b},{3,b}]`
+  y `__sagaMax` = 3.
+- **Vehículos**: hechos en `js/rules_more.js` (`crewN`, `canCrew`, `doCrew`, `uncrewAll`).
+  En partida real, «Crew 3» con una 4/4: `canCrew` true, `doCrew` gira al tripulante y el
+  vehículo pasa a criatura, `uncrewAll` lo devuelve a artefacto.
+- **Protección**: `__setRules.protInfo` lee «protection from black» → colores `{B}` y
+  `protectsFrom` repele negro (true) / no blanco (false). Ward con costes alternativos, abierto.
+- **Vida a cero**: `P.life=0` + `checkLife()` termina la partida.
+- **Pila**: la LIFO de `PLAN.md` está en `js/forge_compat.js` (clase propia), **no** en `G`
+  (`G.pushStack`/`G.resolveTop`/`G.counterTop` son `undefined`). La partida usa el marcador
+  simple de «contrarresta el próximo hechizo». Eso hace que la casilla «pila LIFO» de la Fase 1
+  no describa el motor vivo.
+
+Banco reproducible: `tmp/plan_audit_test.js` → `__planAudit()` (necesita partida abierta; no
+deja basura, deshace los permanentes de prueba). Resultado del 29 nov 2026 en `standard.html`:
+**8/9**, y el único fallo es el de la pila, que es el hallazgo.
+
+También se corrigieron dos notas viejas de `AGENTS.md`:
+
+- `captain.html` **sí** tiene la piel Arena (mesa de madera, gema de 42 px, cartas en `#jTable`);
+  lo que le falta es el raíl `#jrail` (no existe en su generación) y la capa `mp-layer`.
+- El constructor de standard **ya no exige singleton**: `STD_COPIES=4`.
+
+## Los cuatro tableros, medidos con el mismo banco (29 nov 2026)
+
+`tmp/plan_audit_test.js` (`__planAudit()`) es independiente del tablero: se pega con la partida
+abierta y comprueba sagas, tripular, protección y vida a cero. Resultado de hoy, en partida real:
+
+| tablero | resultado | falla |
+|---|---|---|
+| `standard.html` | 8/9 | pila en `G` |
+| `commander.html` | 8/9 | pila en `G` |
+| `brawl.html` | 8/9 | pila en `G` |
+| `captain.html` | 6/9 | pila en `G` + las dos de protección |
+
+Las tres primeras filas fallan solo por lo ya sabido (la pila LIFO vive en `js/forge_compat.js`,
+no en el estado del tablero). La fila de captain aparece un hueco de verdad: **no tiene
+protección**. `grep -c 'protection from' captain.html` = 0, no expone `__setRules`, y su
+`bestTargets()` (línea ~4899) filtra hexproof y ward pero nada más. Está anotado como punto
+propio en `PLAN.md`, con lo que hay que tocar: portar `protInfo`/`protectsFrom`, pasar la carta
+del hechizo a `bestTargets` (hoy no la recibe) y aplicar la protección al daño.
+
+Ojo al copiar: `bestTargets(P, role)` se llama en más de treinta sitios de captain; cambiarle la
+firma es un refactor, no un parche de tres líneas. Por eso se dejó apuntado en vez de meterlo a
+medias.
+
+## Auditoría automática de cartas (29 nov 2026)
+
+`python tmp/audit_cards.py [--top N]` → `tmp/audit_cards_report.md`.
+
+Qué hace: recoge todos los regex de `js/rules_core.js`, `js/rules_more.js`, `js/saga_pw.js`,
+`js/lib_gy.js` y de dos tableros (se queda con los de 12 caracteres o más que hablan de
+mecánicas, **269 patrones**), y prueba el texto de cada carta de `data/cartas_reglas.json`
+(3.323 cartas, la base local).
+
+| clase | cartas | % |
+|---|---|---|
+| reconocida | 3.065 | 92,2 % |
+| solo palabras clave | 126 | 3,8 % |
+| sin texto | 123 | 3,7 % |
+| **sin ningún patrón** | **9** | **0,3 %** |
+
+Las nueve: Hushwing Gryff («las criaturas que entran no disparan habilidades»), Illusory Angel
+(restricción al lanzar), Trumpet Blast («las criaturas atacantes get +2/+0»), Enigma Drake (dos
+impresiones, F/R definida por el cementerio), Rule of Law (un hechizo por turno), Herald of
+Eternal Dawn («no puedes perder / tus rivales no pueden ganar»), Sphinx of the Guildpact («es de
+todos los colores») y Tarmogoyf (F/R definida por tipos en los cementerios).
+
+**Cómo leerlo**: mide *encaje con los patrones del código*, no corrección. Una carta puede
+encajar y estar mal resuelta (la auditoría no lo ve), y las 9 de la lista son las que **nadie
+toca**. La primera versión del script daba 0 pendientes porque aceptaba patrones cortos
+(`/\s+/`, `/\b/`): con el filtro de longitud y de palabras de mecánica la cifra es útil.
+
+Los patrones cortos también avisaban de `FutureWarning` de Python al compilar clases de
+caracteres raras; se silencian con `2>/dev/null` al lanzarlo.
+
+## Pruebas de pila y contrarrestar (29 nov 2026)
+
+`tmp/counter_test.js` → `__counterTest()`. Necesita partida abierta; usa el DOM de verdad
+(saca tierras y dos copias de un instant/sorcery de coste 1, hace clic en `#jYouHand`). Da 4/4:
+
+1. `G.stack` es `undefined` — el motor **no tiene pila**: el hechizo se resuelve al lanzarse.
+2. El clic en la mano lanza el hechizo.
+3. Con `P.counterBy` puesto, el hechizo **se contrarresta**: acaba en el cementerio sin efecto y
+   el marcador queda a `null`.
+4. El siguiente hechizo se resuelve con normalidad (dos hechizos en el mismo turno).
+
+Lo que fija no es «la pila funciona», sino **cómo funciona hoy**: marcador de contrahechizo y
+resolución inmediata. Sirve de red antes de meter una pila de verdad: si algún día se implementa,
+estas cuatro pruebas tienen que seguir en verde y cambiar solo la primera.
+
+El escenario se monta con `instantiate()` y se deshace al final (mano, campo y cementerio vuelven
+a su tamaño anterior), así que se puede lanzar en una partida real sin romperla.
+
+## Caminar por X (landwalk) y el espejo `tmp/` ↔ `js/` (29 nov 2026)
+
+**Landwalk** era el único `todo` de `REGLAS_CARTAS.md`. Ya está en la capa viva
+(`js/rules_core.js`, `rules-core 3.1`): `landwalkOf(x)` saca el tipo del texto o de las
+palabras clave (`islandwalk`, `forestwalk`, `swampwalk`, `mountainwalk`, `plainswalk`,
+`desertwalk`) y `landwalkBlocked(a, b)` mira si el defensor controla una tierra de ese tipo.
+El defensor se deduce del bloqueador (`defenderOf(b)`: el bloqueador está en su campo), así
+no hay que cambiar la firma de `canItBlock(a, b)`, que se usa en muchos sitios.
+
+Comprobado en `standard.html` el 29 nov 2026, con una criatura «Islandwalk» y un bloqueador:
+sin Isla en el campo del defensor `canItBlock` devuelve `true`; con una Isla, `false`.
+
+**El espejo estaba roto y era peligroso.** `tmp/rules_core.js`, `tmp/rules_more.js` y
+`tmp/ai_upgrade.js` se habían quedado **viejos** (el de IA medía 5 KB frente a 25 KB del vivo):
+las capas se editaron directamente en `js/`. Como `sync_shared.py` copia `tmp/` → `js/`, lanzarlo
+habría borrado media IA y parte de las reglas. Ahora `tmp/` es copia exacta de `js/` para los
+tres, y `python tmp/sync_shared.py --check` sale en verde. **Regla**: si se edita una capa,
+editar `js/` y copiar a `tmp/` (o editar `tmp/` y sincronizar, pero nunca dejarlos distintos).
+
+## Sobres y álbum en la Forja (29 nov 2026)
+
+Sección nueva en `deckbuilder.html` («Mi colección» → **Sobres y álbum**, tercer botón de
+`.modesw`). Código en `js/packs_album.js` (`packs-album 1`), panel `#panelPacks`.
+
+- **Un sobre por partida jugada.** Los cuatro tableros incrementan `mtgb_games_v1` al empezar
+  una partida (`startGame` → `localStorage.setItem('mtgb_games_v1', +1)`). La sección calcula
+  `pendientes = partidas − sobres abiertos` y deshabilita el botón si no hay ninguno.
+- **Cinco colecciones** para elegir en cada apertura: Foundations (FDN), Core Set 2020 (M20),
+  Core Set 2021 (M21), Guilds of Ravnica (GRN) y Dominaria (DOM). Cada tarjeta de colección
+  enseña sus cartas y el porcentaje de álbum.
+- **Sobres realistas** de 15 cartas: 10 comunes, 3 infrecuentes, 1 rara o mítica (mítica 1/8) y
+  1 tierra básica del set, sin repetidas dentro del sobre. Todo sale de
+  `data/cartas_reglas.json` (3.323 cartas locales con rareza): no hay peticiones a Scryfall.
+- **Álbum por colección** (`mtgb_albums_v1`): rejilla con todas las cartas del set, las que no
+  tienes en gris con «?», las que sí con su nombre y «×n»; barra de progreso y «n de total».
+- **Las cartas del sobre entran en la colección de la app** (`COLL.cards`/`COLL.qty` con
+  `saveColl()`), así que sirven para montar mazos en modo «Mi colección».
+- Se repinta al volver a la pestaña (`focus`) y cada 4 s mientras el panel está visible.
+
+Comprobado el 29 nov 2026 en el navegador: con 3 partidas y 0 sobres el botón dice «Abrir sobre
+de Foundations»; al abrir salen **15 cartas** (11 de rareza common —las 10 comunes más la básica—,
+3 uncommon, 1 rare, 1 tierra), las 15 marcadas «nueva», el álbum pasa a «15 de 517 · 3 %», el
+contador baja a «2 por abrir» y `COLL` crece de 40 a 54 nombres. En `standard.html`, empezar una
+partida subió `mtgb_games_v1` de 3 a 4 y la Forja lo reflejó («4 partidas · 3 por abrir»).
+
+**Ojo al probar**: el contador solo sube al **empezar** partida en un tablero; si abres la Forja
+sin haber jugado, el botón queda deshabilitado a propósito. Para pruebas manuales:
+`localStorage.setItem('mtgb_games_v1','3')` y `__packsAlbum.reload()`; `__packsAlbum.reset()`
+borra el álbum.
+
+## Sección «Análisis» de la Forja: tipos, cuerpos y recomendaciones (29 nov 2026)
+
+Cuarta pestaña de `.modesw` en `deckbuilder.html` (`data-mode="analysis"`, panel
+`#panelAnalysis`). Lógica en `js/deck_analysis.js` (`deck-analysis 2`); se repinta al entrar
+en la pestaña, cuando el mazo cambia (envuelve `renderAll` **y** `renderDeck`, que es el que se
+llama al añadir cartas, elegir comandante o deshacer) y al volver a la ventana
+(`visibilitychange`/`focus`). El repintado lleva 120 ms de retardo para no pintar dos veces.
+
+**Qué mide** (todo sobre el mazo actual, con `deckAnalysisEntries()` y `cardFor()`):
+
+- **Tipos de carta** con barras: criaturas, instantáneos, conjuros, encantamientos,
+  artefactos, planeswalkers, tierras y otros, con el porcentaje en el `title` y el objetivo
+  del formato al pie.
+- **Arquetipo** por densidad de criaturas: ≥38 % aggro, ≤20 % con ≥30 % hechizos control,
+  el resto midrange. Con **menos de la mitad del formato** queda «Sin definir» (con 3 cartas
+  no se puede saber) y se comparan los rangos neutros de midrange.
+- **Objetivos del formato, no del mazo**: 60 cartas → tabla de 60; 40 → la de 60 escalada
+  (×2/3); 100 → tabla propia de Commander (36-38 tierras, 24-32 criaturas, 30-40 hechizos, se
+  rotula «Reparto de Commander» en vez de un arquetipo de 60). Si el mazo está a medias, la
+  recomendación va primero: «Mazo incompleto: tienes N de M, faltan K».
+- **Cuerpos**: número, F/R media, coste medio y **F+R por maná** (la media del test
+  vainilla), cuántas criaturas llegan al corte de puntos para su coste, distribución de
+  resistencia (1 = muere a un ping, 2 = Shock, 3 = Rayo, 4+ = aguanta Rayo), curva de
+  criaturas y los cinco cuerpos más grandes.
+- **Recomendaciones** concretas: criaturas fuera de rango (con el número exacto que falta o
+  sobra), tierras de más o de menos, pocos hechizos, agujeros de curva por arquetipo, F+R
+  por maná por debajo de 1,7, cuerpos frágiles (>40 % con resistencia ≤2) y equilibrio
+  fuerza/resistencia.
+
+**Teoría usada** (buscada el 29 nov 2026):
+
+- *Test vainilla* — [MTG Wiki](https://mtg.wiki/page/Vanilla): 2 puntos de F+R por maná
+  hasta 3; a partir de 4 se mide un punto menos (4 manás → 7 puntos, 5 → 9). Es la tabla
+  que usa el corte del panel. Complemento: la [tabla de Star City Games](https://articles.starcitygames.com/articles/how-to-evaluate-magic-cards)
+  ({2} 2/2, {1}{C} 3/2, {2}{C} 3/4…) y el [test empírico de TCGplayer](https://www.tcgplayer.com/content/article/The-Empirical-Vanilla-Test-in-MTG/340a3f58-9926-43d7-a1f2-d613adbd9cfc/).
+- *Reparto por arquetipo* — [ManaBuilder](https://manabuilder.com/60-card-deck-secrets): base
+  24 tierras / 24-28 criaturas / 8-12 hechizos; aggro 20-22 / 26-30 / 8-12 con pico en 1-2;
+  midrange 24-25 / 22-26 / 10-14 con pico 2-4; control 26-27 / 8-14 / 20-26 con pico 3-5.
+  Las guías de Wizards lo confirman: [aggro](https://magic.wizards.com/en/news/feature/how-build-aggro-2017-02-02)
+  (8-12 de un maná y 8-12 de dos, 20-23 tierras) y [control](https://magic.wizards.com/en/news/feature/control-decks-2014-10-06)
+  (mazos con dos criaturas y muchísimo removal).
+- *Fuerza contra resistencia*: la fuerza suele valer algo más, pero la resistencia decide
+  qué removal te mata; de ahí el reparto por umbrales (1/2/3/4+) en vez de una media sola.
+
+**Estados del panel** (revisión del 29 nov 2026, segunda pasada):
+
+- **Mazo vacío**: cabecera «Standard · 0 de 60 cartas», recuadro «El mazo está vacío» con la
+  pista de añadir cartas o generarlo, **cero** barras y **cero** recomendaciones. Antes decía
+  «60 cartas» y soltaba «faltan 22 criaturas, faltan 21 tierras».
+- **Cartas aún sin resolver**: si el mazo tiene cartas pero `cardFor()` no las conoce
+  (nombre que Scryfall no ha devuelto todavía), sale «Resolviendo N cartas…» con el aviso de
+  volver en un momento, en vez de dar el mazo por vacío.
+- **Mazo a medias**: cabecera «N de M cartas», primera recomendación «Mazo incompleto», y el
+  arquetipo «Sin definir» mientras no llegue a la mitad del formato.
+
+**Comprobado el 29 nov 2026** con un mazo de 60 en standard (24 Forest, 12 Llanowar Elves,
+12 Grizzly Bears, 8 Doom Blade, 4 Divination): el panel dice «Standard · **60 de 60** cartas ·
+24 criaturas · 12 hechizos · 24 tierras», arquetipo **Aggro**, tipos 24/8/4/24 (40/13/7/40 %),
+F/R media 1,5/1,5, coste medio 1,5, **2,00 F+R por maná**, 24 de 24 cuerpos (100 %) en el corte,
+resistencia 12 con 1 y 12 con 2, curva 12 de un maná y 12 de dos, y tres avisos correctos:
+faltan 2 criaturas para aggro, sobran 2 tierras (24 frente a 22) y el 100 % de los cuerpos
+muere a un Shock. Con 3 tierras y nada más: «3 de 60», «Sin definir», «Mazo incompleto» y los
+avisos de cuerpos/hechizos/tierras — y el panel se repinta solo al añadir cartas con
+`addToDeck`. En formato commander (probado forzando `S.fmt`), el mismo mazo de 60 pasa a
+«Commander · 60 de 100 cartas» con el reparto de 100 (36-38 tierras) y «Reparto de Commander».
+
+**Límites**: es un análisis heurístico — no sabe de sinergias ni de calidad de carta, solo de
+reparto de tipos, cuerpos y curva. Los objetivos de Commander son una banda ancha (24-32
+criaturas, 30-40 hechizos): un mazo de tribu o de combo se sale de ella sin estar mal. La
+detección de arquetipo es por densidad de criaturas, así que un mazo de tokens o de fichas
+puede caer en midrange aunque juegue a aggro.
+
+## Análisis probado con un mazo real de Commander (29 nov 2026)
+
+Mazo de prueba: **Virtue and Valor** (Wilds of Eldraine Commander, `WOC`), comandante
+**Ellivere of the Wild Court**, las 100 cartas (1 comandante + 30 criaturas + 30
+instantáneos/conjuros/encantamientos/artefactos + 39 tierras) importadas desde la lista
+publicada con el cuadro «Importar» de la Forja, en formato commander.
+
+Resultado del panel: «Commander · **100 de 100** cartas · 30 criaturas · 30 hechizos · 39
+tierras · 1 sin resolver», píldora **Commander**, tipos 30 criaturas / 2 instantáneos / 5
+conjuros / 21 encantamientos / 2 artefactos / 39 tierras / 1 sin resolver (**suman 100**),
+F/R media 2,1/2,5, coste medio 3,0 y **1,52 F+R por maná**. Los avisos de reparto cuadran:
+39 tierras dentro de 36-39, 30 criaturas dentro de 24-32 y 30 hechizos en el mínimo 30-40.
+
+**Lo que chirriaba y se ajustó** (`js/deck_analysis.js`, script `?v=20261129j`):
+
+1. **Tierras 36-38 marcaban el precon como «1 tierra de más».** Los precons reales van 38-39
+   (este lleva 39), así que la banda de Commander pasa a **36-39**. Sigue cazando los extremos
+   (24 o 45 tierras).
+2. **Cartas sin resolver se ignoraban en silencio.** `Realm-Cloaked Giant` (carta de aventura,
+   Scryfall la conoce como «Realm-Cloaked Giant // Cast Off») no resolvía, y el panel decía 30
+   criaturas y tipos que sumaban 99 mientras la cabecera decía 100 de 100. Ahora hay fila
+   **«Sin resolver»** en los tipos, «· N sin resolver» en la cabecera y una recomendación con
+   los nombres y la explicación (probar «A // B»).
+3. **Criaturas sin F/R.** `Sun Titan` volvió sin `pow`/`tou` (objeto de carta incompleto en
+   caché): entraba en «30 cuerpos» pero no en las medias, y los porcentajes se calculaban sobre
+   29 sin decirlo. Ahora sale la nota «1 criatura no entra en las medias por falta de F/R: Sun
+   Titan».
+4. **El test vainilla y «cuerpos frágiles» no valen igual en 100 cartas.** Este precon da 1,52
+   F/R por maná y 55 % de cuerpos con resistencia ≤2 — normal en un mazo de auras, no un
+   defecto. En Commander esos dos avisos pasan a **info** y el texto lo dice.
+5. **«Sin avisos gordos» iba primero**, delante de «Reparto de Commander», porque se metía con
+   `unshift`. Ahora va al final.
+
+Comprobado en el navegador sobre el mazo importado (recuentos, tipos, recomendaciones y
+porcentajes leídos del DOM), `node --check js/deck_analysis.js` y `python tmp/lint_boards.py
+--strict` en verde. Copia de la versión verificada: `tmp/versions/deck_analysis_29nov_v3.js`;
+la reversión del HTML (pestaña y CSS) sigue en `tmp/versions/deckbuilder_before_ana_v2.html`.
+
+**Sigue sin cubrirse**: sinergias y calidad de carta; un mazo de tribu o de combo se sale de la
+banda de Commander sin estar mal; y si Scryfall devuelve una carta sin F/R, el panel la cuenta
+como cuerpo pero no la mide (ahora lo avisa).
+
+## Filtro de precio por carta: mínimo y máximo (29 nov 2026)
+
+La Forja tenía un `<select id="budget">` en la barra del generador con tres topes fijos (≤ $5,
+≤ $20, sin límite) que solo frenaba el precio **máximo** y no se veía junto al resto de filtros.
+Ahora hay un rango de precio por carta de verdad (`tmp/price_range.py`):
+
+- **Dónde**: en `#panelVirtual`, dentro de `.advanced-filters`, bloque «Precio por carta» con
+  `#priceMin`, `#priceMax` y el botón `#priceClear` (×). En la barra del generador queda el chip
+  `#priceChip`, que resume el rango («Sin límite de precio», «Desde $5 / carta», «$2.50 – $9 /
+  carta») y se enciende en dorado cuando hay filtro.
+- **Semántica** (`priceRange()` + `withinBudget()`): vacío o 0 es «sin tope por ese lado»; si el
+  mínimo supera al máximo se **intercambian** al confirmar (escribir 30 y 10 deja 10–30, no un
+  filtro imposible); una carta **sin precio cargado no se descarta** (no se puede saber si entra
+  en el rango). Se acepta coma decimal (`2,5`).
+- **Se aplica en todo lo que busca cartas**, no solo en el generador: elección de comandante y
+  pozo de hechizos (`generateVirtual`), «Sugerir cartas», «Sugerir comandantes» y los resultados
+  de búsqueda, que además avisan en el contador: «… · 863 fuera del rango de precio».
+- **Persistencia**: `mtgb_prefs_v1` guarda `priceMin` y `priceMax`. El formato viejo (`budget`
+  con 5/20/0) se migra a `priceMax` la primera vez; «Limpiar filtros» y la × vacían los dos.
+- Ya no queda ninguna referencia a `#budget` en `deckbuilder.html`.
+
+Comprobado en el navegador (29 nov 2026): con 5–20 el chip dice «$5 – $20 / carta» y
+`withinBudget` da `2→false`, `5/10/20→true`, `25→false`, sin precio `true`; 30/10 se convierte en
+10/30; una búsqueda de criaturas verdes con 3–12 deja las 81 tarjetas visibles entre $3,01 y
+$11,93 y el contador marca «863 fuera del rango de precio» (de 1050 encontradas); «Limpiar
+filtros» y la × dejan «Sin límite de precio» y borran las claves guardadas; tras recargar vuelve
+2,5–9 con el chip encendido. Reversión: `tmp/versions/deckbuilder_before_pricerange.html`.
+
+**Ojo**: el precio es el de Scryfall en USD por carta impresa (el más barato de la carta), no el
+total del mazo; el total sigue estando en la caja de compra, que usa su propia clave
+(`mtgb_budget_v1`) y no se toca con este filtro.
+
+## Hangarback Walker: disparos de muerte y X = contadores (29 nov 2026)
+
+**Síntoma**: Hangarback Walker moría y no creaba ningún Thopter. Probado en el navegador
+llamando a `killPermanent(G.you, perm)` con un perm de 0/0 y `a=3` (los contadores): 0 fichas.
+
+**Tres causas, en `tmp/fix_death_counters.py` (los cuatro tableros)**:
+
+1. `diesTrigger` solo aplicaba las frases del propio texto si decían «this creature/permanent».
+   El texto impreso de Hangarback dice «When Hangarback Walker dies…», así que su disparo no se
+   ejecutaba nunca. Ahora vale también el nombre de la carta (nombre completo o la parte antes
+   de la coma).
+2. `xCount` no entendía «where X is the number of +1/+1 counters on it» y devolvía 1: ahora
+   devuelve los contadores de la permanente que muere. Se capturan **antes** de sacarla del
+   campo (`ctr` se pasa en el objeto de la carta a `applySpell`), porque cuando corre el disparo
+   ya no está en la mesa.
+3. De paso, el bucle de «los demás permanentes» aplicaba también los disparos **propios** de
+   otra criatura: un Doomed Traveler en mesa creaba un Espíritu cuando moría cualquier otra
+   criatura. Ahora se excluyen las frases que nombran a esa criatura.
+
+Los contadores se guardan como `perm.a`/`perm.b` (modificadores de F/R), que es lo único que
+tiene el motor: para este X cuentan también los pump temporales («+2/+2 hasta el final del
+turno»), desviación conocida.
+
+**Comprobado en los cuatro tableros** (partida real con `startGame` y llamadas al motor):
+
+| tablero | prueba | resultado |
+|---|---|---|
+| commander | 0 / 1 / 3 contadores | 0 / 1 / 3 Thopters 1/1 voladores, incoloro, `Token Creature — Thopter` |
+| brawl | 3 contadores | 3 Thopters |
+| standard | 5 contadores | 5 Thopters |
+| standard (de verdad) | lanzado con X=2 desde la mano (4 tierras giradas) | entra como **2/2** (`a=b=2`) y al morir crea **2 Thopters** |
+| captain | 5 contadores | 5 Thopters |
+
+Regresiones en commander: Doomed Traveler en mesa **no** dispara cuando muere otra criatura (0
+fichas) y sí cuando muere él (1); «whenever another creature dies, you gain 1 life» sigue
+disparando.
+
+**Encontrado sin arreglar** (misma zona, otro alcance): «whenever another creature dies, you gain
+1 life» gana **2** vidas, porque lo aplican el motor (`applySpell`) y además la capa de reglas.
+Es un doble disparo de la capa, no de los contadores; queda anotado para otra pasada.
+
+Reversión: `tmp/versions/<tablero>_before_deathctr.html`. Versión estampada tras el cambio:
+`versions/<tablero>_2026-11-29_*.html`.
+
+## Protección por color en `captain.html` (capa `captain-protect`)
+
+`PLAN.md` tenía abierto el hueco: `captain.html` no mencionaba `protection from` en ninguna parte
+y no exponía `__setRules`, así que `protInfo`/`protectsFrom` no existían y su `bestTargets` solo
+filtraba hexproof y ward. El tablero tampoco tenía nada de protección en el combate.
+
+Se portó como capa propia al final del documento (`<script id="captain-protect">`, fuente en
+`tmp/captain_protect.js`, inyector `tmp/add_captain_protect.py`, declarada en `BOARD_LAYERS` de
+`tmp/lint_boards.py`). Contenido:
+
+- `srcInfo(card)` → colores del hechizo y si es incoloro; `protInfo(x)` → `{all, colorless,
+  multi, colors}` leyendo **todas** las apariciones de «protection from …» en el oracle (no solo
+  la primera) con `Set`, así «from green and from blue» funciona; `protectsFrom(x, src)` con
+  los cuatro casos: todo, incoloro, multicolor y lista de colores.
+- `applySpell` envuelto: deja la carta del hechizo en `_capSrc` mientras se resuelve (equivalente
+  a `G._src` en los hermanos), y `bestTargets` descarta los objetivos protegidos de esa fuente.
+- `aiBlocks` quita los bloqueos ilegales en los dos sentidos y `resolveCombat` los vuelve a
+  filtrar (red de seguridad para la lista de bloqueo del jugador); si el bloqueo era ilegal la
+  criatura queda sin bloquear y el daño va al jugador, que es lo correcto.
+- `attachEquip` no deja equipar nada de lo que protege.
+- `window.__setRules = {protInfo, protectsFrom, srcInfo}` y `window.__captainProt` (con
+  `install()` y `wrapped()`) para poder probarlo desde la consola.
+
+**Trampa del orden de capas**: envolver una sola vez al cargar no sirve. `js/forge_compat.js`
+hace `root.applySpell = function (player, card, sourceName, quiet)` en su `install()` y las capas
+de reglas (`js/rules_core.js`, `rules_more`, `lib_gy`) reasignan `applySpell` al instalarse; el
+primer intento se quedó sin efecto (la comprobación `window.applySpell === applySpell` daba
+`true` y sin `_capSrc`). El `install()` de la capa se repite en `DOMContentLoaded`, `load`, +400 y
++1500 ms, y solo envuelve si la función actual no lleva ya la marca `__capProt`.
+
+**Comprobado en partida de captain** (`startGame` de 40 cartas y llamadas al motor):
+
+| prueba | resultado |
+|---|---|
+| `protInfo` de «Protection from black» | `['B']` |
+| `protectsFrom` negro / blanco / incoloro / «from everything» | true / false / false / true |
+| hechizo verde contra `Blightbeetle` + `Grizzly Bears` | solo queda `Grizzly Bears` |
+| «Protection from green and from blue» contra azul / contra negro | filtra / no filtra |
+| `aiBlocks` de un verde contra el escarabajo | no asigna bloqueo |
+| `resolveCombat` con ese bloqueo metido a mano | 0 daño a los dos, 2 al jugador |
+| combate legal (blanco 2/1 contra 1/1) | 1 y 1 de daño, sin tocar vidas |
+
+## `.toLower()` en la protección de `js/rules_core.js`
+
+Probando lo anterior salió un `TypeError: ((srcCard && srcCard.ci) || []).join('').toLower is not
+a function`. La capa compartida `js/rules_core.js` (filtro de protección de `bestTargets`) llamaba
+`toLower()`, que no existe en `String`; con cualquier criatura protegida en la mesa rival, apuntarla
+con un hechizo rompía la selección de objetivos. Es el mismo typo que ya se había corregido en la
+mano del generador, pero quedaba esta copia.
+
+Arreglado a `(srcCard && (srcCard.ci || []).join('').toLowerCase() || '')` y subida la versión de la
+capa a `js/rules_core.js?v=20261129b` en los cuatro tableros (`tmp/fix_rules_core_tolower.py`).
+
+Comprobado en captain y en standard con `Blightbeetle` + `Grizzly Bears`: con `G._src` de identidad
+verde queda solo el oso, con negra quedan los dos, y ya no hay excepción.
+
+Nota: ese filtro de `rules_core` solo mira la **primera** cláusula «protection from X» y necesita
+`G._src` como permanente; la capa de captain cubre los demás casos (varios colores, fuente que es
+la carta del hechizo, combate y equipo).
+
+## Pacifism y los efectos estáticos de las auras (capa `aura-rules`, 29 nov 2026)
+
+**Síntoma**: Pacifism («Enchanted creature can't attack or block») no hacía nada. En
+`commander.html`, `brawl.html` y `standard.html` el aura sí se anexaba —`attachAura`, `auraHost` y
+el `bonusOf` que suma «enchanted creature gets +N/+N»—, pero del texto solo se aprovechaban las
+palabras clave de una lista fija: `can't attack`, `can't block` y «doesn't untap» **no** se
+traducían a nada, así que el huésped seguía atacando, bloqueando y matando igual. En
+`captain.html` era peor: no hay nada de auras, el encantamiento entraba en el campo sin
+`attachTo` y nunca se anexaba a nadie.
+
+**Capa nueva** `aura-rules` (fuente `tmp/aura_rules.js`, inyección
+`python tmp/add_aura_rules.py`, declarada en `LAYER_GROUPS['todos']` del linter). Sin CSS. En los
+cuatro tableros:
+
+- **Anexo que falta**: un barrido antes de cada `renderBoard` (y cada 1,2 s) anexa las auras que
+  entraron sin huésped, elige huésped con la misma noción de «hostil» del motor (las de
+  neutralizar van al más grande, las de bono al más grande propio) y respeta hexproof y
+  `protectsFrom` al apuntar al rival. El huésped sale del «Enchant …» del aura (`kindsOf`):
+  criatura, tierra, artefacto, encantamiento, planeswalker o permanente (`Wild Growth` y
+  `New Horizons` se anexan a una tierra; antes se habrían quedado huérfanas). Si no hay huésped
+  legal, el aura va al cementerio; si el huésped ya no está, también.
+- **`grantedKw`**: el huésped responde que sí a `defender` cuando un aura dice «can't attack» y a
+  `"can't block"` cuando dice «can't block» (incluido «can't attack **or** block», que se
+  normaliza a «attack and block» para que cada mitad se encuentre). Como todo el juego pregunta
+  por `hasKw`, quedan de acuerdo el ataque del jugador, la IA, `aiBlocks`, la lista de bloqueo y
+  `rules-core`. La burbuja de palabras clave pinta `card.kw`, no `hasKw`, así que **no** aparece
+  un «Defensor» falso: la carta del huésped no se modifica.
+- **Palabras clave del texto** («has flying», «gets +2/+2 and has trample and lifelink»): basta
+  con que el aura nombre la palabra clave; antes el motor exigía la frase literal
+  «enchanted creature has X» y se perdía casi todo.
+- **`bonusOf`** solo donde el motor no lo hace (hoy `captain.html`): suma el «gets +N/+N».
+- **`aiBlocks` y `resolveCombat`**: un bloqueador con «can't block» no bloquea, aunque la lista
+  del jugador lo haya metido a mano; el atacante queda sin bloquear y el daño va al jugador.
+
+**Ojo con el orden de capas**: el barrido no puede depender solo de envolver `renderBoard`, porque
+`lib-gy`/`undo-layer` lo vuelven a envolver y el envoltorio nuevo pierde el anterior. De ahí el
+repaso periódico. En una pestaña en segundo plano los temporizadores se estrangulan (por eso
+las pruebas se hacen con `renderBoard()` explícito o en la pestaña activa).
+
+**Comprobado en partida real**:
+
+| tablero | prueba | resultado |
+|---|---|---|
+| captain | Pacifism del jugador sobre un 2/2 del rival | se anexa, `defender` y `can't block` true, 0 atacantes posibles |
+| captain | `aiBlocks` con ese bloqueador / `resolveCombat` con el bloqueo metido a mano | no bloquea / 0 de daño y 2 al jugador |
+| captain | `Unflinching Courage` (+2/+2, arrollar, vínculo vital) | 2/2 → 4/4, trample y lifelink true |
+| captain | `Unflinching Courage` + `Angelic Destiny` (+4/+4, volar, dañar primero) | 2/2 → **8/8**, trample, lifelink, flying y first strike |
+| captain | el huésped muere | el aura sale del campo y va al cementerio |
+| standard | Pacifism del jugador sobre un 2/2 del rival | se anexa, `defender` y `can't block` true, 0 atacantes |
+| standard | `aiBlocks` / `resolveCombat` con el bloqueo ilegal | no bloquea / 0 de daño y 2 al jugador |
+| standard | `Unflinching Courage` sobre un 2/2 | 4/4, trample y lifelink, sin tocar `card.kw` |
+
+**No comprobado**: lanzar el aura desde la mano con clic (se probó el anexo y los estáticos, no el
+flujo de la mano) y las auras de control o de cambio de tipo, que siguen pendientes en `PLAN.md`.
+
+## Bracket: la Forja marcaba 10/10 a mazos caseros (29 nov 2026)
+
+**Síntoma del usuario**: un mazo propio de 72 cartas con sets básicos salía «Bracket 5 · cEDH» y
+**10/10** de potencia.
+
+**Causa** (en `deckPower()` de `deckbuilder.html`, tres falsos positivos y una fórmula que los
+multiplicaba):
+
+- `if(c.gameChanger||rank<=500)game+=qty` → cualquier carta del **top 500 de EDHREC** contaba como
+  Game Changer. En ese mazo marcaba 8: Sun Titan, Arcane Signet, Rishkar's Expertise, Austere
+  Command, Generous Gift, Sol Ring, Utopia Sprawl y Swords to Plowshares. Game Changers reales: 0.
+- `if(c.cmc<=2&&(/ramp|treasure|mana/i.test(o)||/artifact/.test(type)))fast+=qty` → contaba como
+  «maná rápido» cualquier artefacto o encantamiento barato: Destiny Spinner, Paradise Druid,
+  Sanctum Weaver, Tithe Taker, Knickknack Ouphe, Timber Paladin, Fertile Ground, Utopia Sprawl.
+- `if(/search your library/.test(o))tutors+=qty` → «busca una tierra básica» contaba como tutor
+  (Sylvan Ranger).
+- `score = 2 + (game*9 + extra*14 + tutors*2 + sweep*2 + fast*1)/2` y luego
+  `score = 10` si `game>=12`; con 8 GC falsos la nota salía 10 y la escalera `score>=8` daba
+  «5 · cEDH».
+
+**Arreglo en la Forja** (`tmp/fix_bracket.py`):
+
+- Lista cerrada de Game Changers de la guía de Wizards (70 nombres) y de maná rápido clásico (23),
+  con `c.gameChanger` como primera fuente: `BR_GC` / `BR_FAST`.
+- `brIsTutor(o)`: solo cuenta si busca en la biblioteca algo que **no** sea tierra (mismo criterio
+  que `cmdIsTutor` de los tableros).
+- Denegación de tierras como contador propio y CMC medio real del mazo.
+- Misma escalera que los tableros y **nota derivada del bracket** (`score = bracket*2`: 2, 4, 6, 8,
+  10), así la cifra y el nombre nunca se contradicen.
+- La pestaña «Bracket» enseña el desglose completo (GC, tutores, turnos extra, maná rápido,
+  denegación de tierras y CMC) y explica de dónde sale cada nivel.
+
+**Arreglo en los tableros** (`commander`, `brawl`, `standard`; `cmdBracketData`): la escalera
+empezaba en **1**, así que casi cualquier mazo casero sin maná rápido caía en «Exhibición». Ahora
+parte de **2 (precon / casero equilibrado)**, que es donde está la mayoría según la propia guía:
+
+| nivel | se alcanza con |
+|---|---|
+| 2 · Núcleo | nada de lo siguiente (sin Game Changers ni tutores de verdad) |
+| 3 · Mejorado | 1 Game Changer, 3 tutores, 1 turno extra, 3 manás rápidos o negación de tierras |
+| 4 · Optimizado | 4 Game Changers, 6 tutores, 5 manás rápidos o combinaciones de turnos extra |
+| 5 · cEDH | curva ≤2,9 con 6 manás rápidos, 7 tutores y 3 GC, o 8 GC con 8 tutores y curva ≤3,2 |
+
+`captain.html` no tiene bracket (`grep cmdBracketData` = 0): su formato es de sobres.
+
+**Comprobado en el navegador**:
+
+| caso | antes | después |
+|---|---|---|
+| mazo real del usuario (72 cartas, cache cargada) | GC 8 · rápidos 8 · tutores 1 · **10/10 · 5 · cEDH** | GC 0 · rápidos 0 · tutores 0 · CMC 3,25 · **4/10 · 2 · Núcleo** |
+| mazo casero sintético (0 GC, busca tierra básica) | — | 2 · Núcleo, 4/10 |
+| 1 Game Changer | — | 3 · Mejorado, 6/10 |
+| 4 GC + 3 tutores | — | 4 · Optimizado, 8/10 |
+| cEDH sintético (14 GC, 9 tutores, 7 manás rápidos, CMC 1,7) | — | 5 · cEDH, 10/10 |
+| tablero brawl, mazo guardado «Arasta of the Endless Web · #5» | est 2 (escalera vieja) | est 2 · Núcleo, sin aviso de pasarse |
+| tablero brawl, 1 Game Changer en la lista | est 3 | est 3 |
+
+**Caveat**: la estimación de los tableros usa `cardOfSafe`, así que si la caché de Scryfall aún no
+ha cargado, los CMC y los recuentos salen a 0 y el resultado se queda en 2; la Forja necesita que
+las cartas estén resueltas para lo mismo.
+
+**No comprobado**: la interacción con el selector de bracket del editor (no se tocó) y los mazos
+guardados en la pestaña de commander, cuya caché estaba vacía en esta sesión (`avg` 0).
+
+## Bracket con una sola fuente y el nivel 1 de vuelta (29 nov 2026)
+
+Repaso a ojos frescos del arreglo anterior: las listas estaban **duplicadas en cuatro archivos**
+(`commander`, `brawl`, `standard` y la Forja) y la escalera escrita dos veces, así que cualquier
+cambio futuro se desincronizaba solo. Y al bajar el suelo a 2, el bracket 1 había desaparecido.
+
+**Una sola fuente: `js/bracket_rules.js`** (`<script id="bracket-rules">`, cargado en el `<head>` de
+los tres tableros con bracket y en `deckbuilder.html`). Expone `window.BR_RULES`:
+
+    BR_RULES.GC / BR_RULES.FAST   Set de Game Changers (70) y de maná rápido (22)
+    BR_RULES.list.gc / .fast      las mismas listas como arrays
+    BR_RULES.isTutor(oracle)      tutor de verdad (busca algo que no sea tierra)
+    BR_RULES.level({gc,tut,extra,mld,fast,avg,int})   → 1-5
+    BR_RULES.name[1..5]           Exhibición · Núcleo · Mejorado · Optimizado · cEDH
+
+- Tableros: `const CMD_GC=(window.BR_RULES&&BR_RULES.GC)||new Set();` (alias, no copia: hay
+  `CMD_GC===BR_RULES.GC`), ídem `CMD_FAST`, y `cmdBracketData` delega en `BR_RULES.level(...)`.
+  Se añadió el contador de **respuestas** (`int`: destroy/exile/counter target), que es lo que
+  distingue el nivel 1 del 2, y su texto `br.int` en ES/EN/FR.
+- Forja: `BR_GC`/`BR_FAST`/`BR_NAME` son alias y `deckPower()` llama a `BR_RULES.level()`; fuera la
+  copia de las listas y la escalera propia. La nota 1-10 sigue siendo `bracket*2`.
+
+**Nivel 1 · Exhibición**: sin Game Changers, tutores de verdad, turnos extra, negación de tierras ni
+maná rápido, con **CMC medio ≥ 3,6** y **como mucho 2 respuestas**. Es decir: el mazo de tema o
+preconstruido sin optimizar que la guía describe como bracket 1. Con una sola de esas señales ya
+salta al 2 (precon/casero equilibrado).
+
+**Comprobado en partida real** (los tres tableros, consola, con las listas compartidas activas):
+
+| tablero | partida | escalera 1/2/3/4/5 |
+|---|---|---|
+| brawl | 30 vidas, 7 en mano, mazo guardado «Arasta» → est 2, píldora «B2 Cœur» | 1 · 2 · 3 · 4 · 5 |
+| commander | 40 vidas, 7 en mano, mazo de 99 llanuras → est 2, caja «Estimé : 3 · Amélioré» con 2 GC | 1 · 2 · 3 · 4 · 5 |
+| standard | 20 vidas, 7 en mano, biblioteca 53 | 1 · 2 · 3 · 4 · 5 |
+
+Casos de la escalera (con cartas reales de la caché: 12 hechizos de CMC ≥5 sin interacción para el
+1; `Rhystic Study` para el 3; cuatro Game Changers para el 4; 7 manás rápidos + 9 tutores + 8 GC y
+curva 1,4 para el 5). En la Forja: mazo del usuario **4/10 · 2 · Núcleo**, mazo de exhibición
+(CMC 5,17, sin respuestas) **2/10 · 1 · Exhibición**, y la pestaña explica el criterio nuevo.
+
+**Notas**: el reparto depende de la caché de Scryfall (`cardOfSafe`): las cartas sin resolver
+cuentan CMC 0 y no suman respuestas, así que el resultado se queda en 2 — nunca infla. En `brawl` y
+`standard` la caja del bracket está anulada a propósito (`cmdBracketBox` devuelve vacío porque el
+formato no es Commander) y se ve la estimación en la píldora y en el `cmdBracketWhy` del editor;
+`commander.html` sí la pinta entera.
+
+## Forja · disposición de taller (29 nov 2026)
+
+La Forja tenía todo apilado en una columna (sets → buscador → filtros → resultados → acciones) con el
+mazo al lado, y el modo «Análisis» de la barra superior mostraba un panel **vacío** porque el análisis
+de verdad vive en la columna del mazo. Rehecho con la disposición de los talleres profesionales
+(Arena, Moxfield, Archidekt: *card controls on left*, búsqueda pegajosa, estadísticas y mazo en una
+columna propia) sin tocar la lógica.
+
+**Tres zonas**: filtros | buscador + cartas | mazo.
+
+- **Lateral de filtros** (`#fxSide`, 268 px, `position:sticky`): sets, tipos, coste, orden, colores,
+  años, rareza, efecto y precio. Se desplaza por dentro y se cuelga debajo de la barra.
+  En pantallas de menos de 1180 px se pliega tras el botón **Filtros y sets** (`#fxToggle`).
+- **Centro**: barra de búsqueda pegajosa y rejilla de resultados de 2-4 columnas según ancho, en vez
+  de una lista de una sola columna con scroll propio. `Ctrl/⌘ + K` vuelve al buscador.
+- **Mazo**: cabecera pegajosa con nombre y contador; las acciones primarias (**Probar en el
+  tablero**, **Guardar**) quedan fijas al pie del panel y el resto se pliega en **Más acciones del
+  mazo**.
+- **Barra superior pegajosa**: `.topbar` vive fuera de `.wtop` en el propio marcado, para que los
+  modos Mazo virtual / Mi colección / Sobres sigan a la vista. Su alto real se publica en
+  `--fx-bar`. El modo «Análisis» se retiró junto con su `#panelAnalysis` (vacío) y `setMode` quedó
+  con guarda `if (pa)`.
+- **Móvil**: una sola columna y filtros plegados.
+
+**Cómo está montado**: la estructura es **marcado**. La sección del taller es
+`<div class="fx-grid">` con `<aside class="fx-side" id="fxSide">` (sets + filtros + el botón
+**Limpiar**, que es el `#searchReset` de siempre) y `<div class="fx-main">` (toggle de filtros,
+buscador, `#virtualCount`, `#virtualResults` y `.genbar`); las acciones secundarias están en un
+`<details class="fx-more">`. El CSS vive en el bloque `<style>` de siempre, al final y comentado
+«Forja · taller (U/X)». El script `#forge-ux-js` (`tmp/forge_ux2.js`, 1,4 KB) hace solo tres cosas:
+medir la barra pegajosa en `--fx-bar`, abrir y cerrar los filtros en pantallas estrechas y el atajo
+`Ctrl/⌘ + K`.
+
+**Lo que se quitó a propósito** (revisión a ojos frescos, misma fecha): la insignia de bracket de la
+cabecera (`#fxBr` y su envoltorio `renderDeck`), la pista de estado vacío del buscador (`#fxHint` y
+su `MutationObserver`), el botón flotante «Mazo · N» (`#fxJump` y su observador del contador), las
+pestañas de análisis pegajosas y todo el aparato de `--fx-head` (`fitHead`, `ResizeObserver`). El
+bracket sigue a un clic en la pestaña **Bracket** del mazo, y el alto de la cabecera ya no se mide
+porque nada se cuelga de él. El marcado y el CSS eran el 90 % del cambio; quitar el 10 % de JS que
+quedaba por encima no se notaba en pantalla y sí costaba de mantener.
+
+**Comprobado** (Chromium, 1600×1000 y 390×844, tras recargar): tres columnas 268 / 795 / 406 sin
+desbordamiento horizontal; `--fx-bar` = 66 px con la barra pegada en 0 px y el buscador en 74 px al
+hacer scroll; 6 pestañas de análisis que siguen cambiando de panel; contador `100 / 100`; buscador
+real (`sol ring` → 2 fichas, «2 cargadas · 2 coincidencias»); **Limpiar** del lateral devuelve
+`#mvMax` a vacío y el tipo a «Todo»; «Más acciones» abre con sus 7 botones; en 390 px el lateral
+arranca oculto, el botón lo abre y lo cierra (`aria-expanded` true/false, 897 px) y los resultados
+quedan en una columna de 315 px. Consola limpia y `lint_boards.py --strict` en verde.
+
+**Impresión**: ver la sección siguiente; el bloque `@media print` perdió los selectores de la pista y
+del botón flotante, que ya no existen.
+
+**Ojo al tocar el bloque de script**: `deckbuilder.html` contiene el literal `</body>` dentro de una
+cadena del imprimible de la Horda, así que cualquier inserción va **antes del último** `</body>`
+(`src.rfind`), no del primero. Reversiones: `tmp/versions/deckbuilder_before_uxtrim.html` (antes del
+recorte) y `tmp/versions/deckbuilder_before_uxstatic.html` (antes de pasar el marcado al HTML).
+
+## Forja · impresión y PDF de la Horda (29 nov 2026)
+
+Al sacar `.topbar` de `.wtop` para hacerla pegajosa quedaba la duda de si se colaba en el papel.
+
+**El imprimible de la Horda no la lleva y nunca la llevó**: `hordePrint()` abre una pestaña nueva
+(`window.open('','_blank')`) y escribe un documento propio (`<!DOCTYPE html>…` con su `<style>`,
+sus reglas y sus proxies), no reutiliza el marcado de la página. Comprobado capturando el HTML
+generado con un `window.open` falso: 35 KB que empiezan por `<!DOCTYPE html>`, con su
+`@media print{.screen{display:none}}` y su botón «Imprimir / Guardar como PDF», y **cero**
+coincidencias de `topbar`, `modesw` o `class="shell"`. Ese flujo no se ha tocado.
+
+**El que sí podía llevarla era el Ctrl+P de la página**, y además mi disposición nueva habría
+recortado el contenido (`.deckpane` y `.fx-side` son pegajosos, con `max-height` y scroll propio; al
+imprimir solo sale lo visible). Se añadió un bloque `@media print` al final del `<style>` principal:
+
+- Fuera del papel: `.topbar` (y `.modesw`, `.fx-toggle`, `.hovercard`,
+  `.toast`, la barra de búsqueda, el lateral de filtros, las pestañas de análisis, el pie de
+  acciones, el filtro del mazo, guardados e importar, y `.genbar`).
+- Sin recortes: `.deckpane`, `.deckhead` y `.fx-side` a `position:static` con `max-height:none` y
+  `overflow:visible`; `.results`, `.ownlist` y `.buybox ul` sin tope de alto.
+- Papel legible: fondo blanco, texto `#111`, secundarios `#555`, bordes grises, `break-inside:avoid`
+  en filas de mazo y resultados, `@page{size:A4;margin:10mm}`.
+
+**Cómo se comprobó sin abrir el diálogo de impresión**: se copia el bloque `@media print` a un
+`<style>` temporal sin la media query, se miden las cajas, y se quita. Resultado en las dos
+secciones: barra `display:none`, buscador/lateral/pestañas/pie ocultos, `.deckpane` estático sin
+recorte (`scrollHeight === clientHeight`, 72 filas de mazo presentes), fondo `#fff` y títulos en
+`#111`, y sin scroll horizontal. En «Mi colección» la lista (`.ownlist`, antes 340 px con scroll)
+sale entera. Al retirar el estilo temporal la barra vuelve a `flex`: no queda nada aplicado.
+
+La regla vieja `@media print{.hordepanel,.hordegen{display:none!important}}` sigue igual: imprimir
+la página con la pestaña de la Horda abierta no imprime el panel; el camino es el PDF de la Horda.
+
+## Forja · recorte de la capa U/X (29 nov 2026)
+
+Revisión a ojos frescos: el cambio de disposición era correcto pero la capa de script se había
+llenado de extras. Se quedó la alternativa más simple y se borró lo que no aportaba.
+
+**Fuera** (y por qué):
+
+- **Insignia de bracket en la cabecera del mazo** (`#fxBr`, 6 reglas de color, envoltorio de
+  `renderDeck`): repetía lo que ya dice la pestaña **Bracket**, que está a un clic. Con ella se fue el
+  envoltorio de `renderDeck`, que era lo más frágil de toda la capa.
+- **Pista de estado vacío del buscador** (`#fxHint`, 5 reglas, `MutationObserver` sobre
+  `#virtualResults`): el propio campo ya dice qué escribir y `#virtualCount` informa de las
+  coincidencias; el observador existía solo para esconderla.
+- **Botón flotante «Mazo · N»** (`#fxJump`, reglas de posición fija, `MutationObserver` del contador):
+  en móvil el mazo está justo debajo de los resultados, así que no ahorraba ningún scroll real.
+- **Pestañas de análisis pegajosas** (`--fx-head`, `fitHead`, `ResizeObserver` de la cabecera): el
+  único motivo para medir la altura de una cabecera que no cambia de tamaño.
+- **`scroll-behavior:smooth`** del panel del mazo y el `padding-bottom:76px` que reservaba hueco para
+  el botón flotante.
+
+**Se queda** (`tmp/forge_ux2.js`, 1,4 KB, sin observadores): `--fx-bar` (alto real de la barra, una
+medida y dos listeners), el plegado de filtros en pantallas estrechas y `Ctrl/⌘ + K`.
+
+**Comprobado** en Chromium a 1600×1000 y 390×844 tras recargar: cero restos de `#fxBr`, `#fxHint`,
+`#fxJump`, `.deckhead-badges`, `.fx-br`, `.fx-hint`, `.fx-jump` ni `--fx-head` en el HTML; tres
+columnas 268 / 795 / 406; `--fx-bar` 66 px con la barra en 0 y el buscador en 74 al hacer scroll;
+pestañas `position:static` que siguen cambiando de panel; toggle de filtros con `aria-expanded`
+true/false; resultados a una columna de 315 px en móvil; simulación del bloque `@media print` (copia
+del bloque sin la media query): barra, lateral, buscador, pestañas y pie ocultos, `.deckpane` estático
+sin recorte con las 72 filas, papel blanco y texto `#111`. Consola limpia y `lint_boards.py --strict`
+en verde.
+
+Los inyectores de las tandas anteriores (`tmp/add_forge_ux.py`, `tmp/forge_ux_static.py`,
+`tmp/forge_ux.css`, `tmp/obsolete_forge_ux_nodes.js`) se movieron a `tmp/retired/`: el CSS vive ahora
+en `deckbuilder.html` y el JS en `tmp/forge_ux2.js`.
+
+## Forja · «Mi colección» con las mismas tres zonas (29 nov 2026)
+
+El taller virtual ya tenía filtros | buscador + cartas | mazo, pero «Mi colección» seguía apilada en
+una columna (estadísticas → importar → lista → buscador → resultados → generar). Ahora usa la misma
+rejilla, con el mismo marcado y el mismo CSS:
+
+- **Lateral** (`#fxSideColl`): cabecera con el título y **Resolver** (`#ownRefresh`), el filtro de
+  tus cartas (`#ownFilter`), las estadísticas (`#collStats`), la lista completa (`#ownList`, sin el
+  tope de 340 px: se desplaza con el lateral) y el desplegable de importar (`#importBox`, intacto).
+- **Centro**: el buscador de fuera de la colección (`#collQuery` + `#collGo`), `#collCount`, los
+  resultados en rejilla (`#collResults`) y **Generar con lo que tengo** (`#pGenerate`) al pie.
+- **Mazo**: la misma columna de siempre, a la derecha.
+
+Como quedaban dos laterales plegables, el script dejó de conocer la sección por `id`: cada botón
+declara su panel con `data-fx-panel` (`.fx-toggle[data-fx-panel]`) y un solo bucle los engancha; las
+reglas `#panelVirtual.fx-open …` pasaron a `.fx-open …`. El JS sigue siendo lo único que hace falta
+(medir `--fx-bar`, plegar laterales, `Ctrl/⌘ + K`), sin observadores.
+
+**Impresión**: la colección sí se imprime. El `@media print` ya no esconde `.fx-side` en bloque sino
+solo `#panelVirtual .fx-side` (los filtros del taller), y el lateral se descuelga
+(`position:static`, sin tope) para que la lista salga entera.
+
+**Comprobado** (Chromium, 1600×1000 y 390×844): en «Mi colección» tres columnas 268 / 795 / 406
+(lateral en x=41, centro en 325, mazo en 1155) sin desbordamiento; los ocho `id` de la sección dentro
+de su zona; la lista real de la colección (2.827 px de filas) se desplaza dentro del lateral de 908 px
+sin tocar el centro; buscador del centro operativo (`sol ring` → 2 fichas de 394 px en 2 columnas,
+«2 cargadas · 2 coincidencias»); en 390 px el botón **Mi colección** abre y cierra su lateral
+(`aria-expanded` true/false) y los resultados quedan en una columna de 315 px, sin afectar al botón
+del taller virtual. Simulación del bloque `@media print` con la colección abierta: lateral visible y
+sin recorte (`#ownList` a `max-height:none`, 0 px de diferencia), buscador, barra y pie fuera del
+papel, y el lateral del taller virtual oculto. Consola limpia y `lint_boards.py --strict` en verde.
+
+Reversión: `tmp/versions/deckbuilder_before_coll.html`.
+
+## Forja · idioma, edición y set de cada carta (29 nov 2026)
+
+Antes cada carta del mazo era solo un nombre: la imagen salía siempre de la caché por nombre, así que
+no había forma de decir «este Sol Ring es el de Commander 2021 en español». Ahora la impresión es un
+dato **opcional de la entrada del mazo**, no una carta nueva.
+
+**Modelo**: `S.deck.list` sigue siendo `{name, qty}`; cuando eliges impresión se añaden `set` (código en
+minúsculas), `cn` (número de coleccionista), `lang`, `setName` e `img`/`big` (las URLs ya resueltas, para
+pintar sin red al recargar). El borrador (`mtgb_draft_v1`), los mazos guardados (`mtgb_decks_v1`), el
+deshacer y la importación pasan la lista tal cual, así que no hubo que tocar su formato.
+
+**Datos**: `GET /cards/search?unique=prints&order=released&q=!"Nombre exacto"` para la lista de
+ediciones (una vez por nombre y sesión, `PRINTS`) y `GET /cards/{set}/{cn}/{lang}` para la impresión
+concreta. Ese segundo endpoint devuelve 404 cuando ese set no está traducido: la Forja lo dice
+(«FDC #286 no existe en Español. Prueba otro idioma u otra edición») y **no** cambia nada. Idiomas
+ofrecidos: en, es, fr, de, it, pt, ja, ko, ru, zh-CN, zh-TW.
+
+**Interfaz**: cada fila del mazo lleva un botón `.pset` con el set elegido (o «SET»), abierto en el
+panel `#printPick` (esquina inferior derecha, `role="dialog"`): selector de idioma, filtro por nombre o
+código de set, lista de ediciones (código + número, nombre y año; la elegida marcada) y «Quitar
+impresión». El idioma se aplica a la edición marcada: si cambias de idioma con una edición puesta, se
+vuelve a pedir esa misma impresión en el idioma nuevo; si no hay edición, el panel lo pide. Cierran
+`Escape`, la ×, el clic fuera y elegir edición. En vista de cartas, el set va abajo a la izquierda y
+la miniatura usa el arte elegido.
+
+**Al tablero**: `printsOf()` construye el `prints` que ya entienden los tableros (`{set, img, sm}`) y
+`syncDeckToBoard()` lo guarda al pulsar **Guardar**, así que el mazo probado en el tablero enseña las
+mismas impresiones. Las básicas también pueden elegir edición (y así dejan de salir sin arte).
+
+**Comprobado en Chromium** (1600×1000 y 390×844, servidor en `127.0.0.1:8124`): Sol Ring del borrador
+real, 140 ediciones listadas; `FDC #286` en español da 404 y deja la carta como estaba; `C21 #263` en
+español guarda idioma `es` y una `img` **idéntica** a la que devuelve Scryfall (`printed_name` «Anillo
+solar»); fila «Artifact · C21 · #263 · Español»; tras recargar el borrador conserva set, número e
+idioma; en vista de cartas la miniatura es la española y el set queda dentro de la ficha (3 px de
+margen); `Escape` y «Quitar impresión» vuelven a `{name, qty}` y a «SET»; en 390 px el panel mide
+341 px y cabe (el primer intento con `100vw` se salía 3 px por la barra de scroll: se cambió a
+`calc(100% - 32px)`).
+
+**Límites conocidos**: la vista previa al pasar el ratón (`#hoverCard`) sigue enseñando la impresión
+por defecto, porque se busca por nombre; el `.txt` exportado y los enlaces compartidos llevan solo
+nombre y cantidad, no set ni idioma; de las cartas con cientos de impresiones (básicas) solo se
+listan las de la primera página de Scryfall. Reversión: `tmp/versions/deckbuilder_before_print.html`.
+
+## Forja · comandante sin ficha e identidad falsa (29 nov 2026)
+
+**Síntoma**: el mazo avisaba «Blood Divination está fuera de la identidad incolora» (y lo mismo con
+casi cualquier carta de color) aunque el comandante fuera negro o bicolor.
+
+**Causa**: la identidad se leía solo de `S.commander.ci`. Cuando el comandante llega **sin ficha**
+—un enlace compartido (`#d=…`, `loadShare` guarda `{name}` y nada más) o un borrador en el que ese
+stub ya se salvó, que al pasar por `mini()` queda con `type:''` y `ci:[]`— la identidad salía vacía
+y todo lo que tuviera color se marcaba como fuera de una identidad «incolora». Ese mismo `[]` se
+usaba en `identityQ()` y en `landSources()`, así que además la búsqueda se filtraba a `id<=c` y
+`canAdd` rechazaba cualquier carta de color.
+
+**Arreglo** (solo `deckbuilder.html`):
+
+- `cmdReady()`: el comandante está cargado solo si tiene `type` y `ci` es un array. `ci:[]` de un
+  stub no cuenta como «incoloro».
+- `identityCtx()` devuelve `null` (identidad **desconocida**) mientras `cmdReady()` sea falso, así que
+  `fitsIdentity` no filtra, `identityQ` no añade restricción y las fuentes se cuentan todas.
+- `resolveDeckNames()` resuelve también el comandante (antes solo la lista del mazo) y lo sustituye
+  por su ficha completa; `restoreDraft` la llama al arrancar aunque el mazo esté vacío si el
+  comandante sigue sin ficha.
+- La cabecera del comandante enseña «identidad …» en vez de «incolora» mientras falta la ficha.
+- La regla no cambia cuando el comandante sí está cargado: un comandante incoloro de verdad sigue
+  marcando las cartas de color, y el aviso nombra la identidad real.
+
+**Comprobado en Chromium** (1600×1000, servidor `127.0.0.1:8124`):
+
+- Antes: con `S.commander={name:'Ellivere of the Wild Court'}` salían **69** avisos «fuera de la
+  identidad incolora» en el borrador real y `identityCtx()` devolvía `[]`.
+- Después: el mismo stub y el mismo caso guardado (`type:''`, `ci:[]`) dan **0** avisos de
+  identidad, `identityCtx()` es `null` y `canAdd` de una carta negra no se queja de identidad.
+- Enlace compartido real en pestaña incógnito: Ayara + Blood Divination + Sol Ring + Swamp →
+  al segundo el comandante queda con `type:'Legendary Creature — Elf Noble'` y `ci:['B']`, sin aviso
+  de identidad; forzando el comandante a Ellivere (GW), Blood Divination y Swamp se marcan «fuera
+  de la identidad GW» (la regla sigue viva).
+- Con un comandante negro, `fitsIdentity(Blood Divination)` (ci `['B']`) es `true`; con el GW, `false`.
+- Consola sin errores nuevos (solo los 404 de imágenes de Scryfall).
+
+Reversión: `tmp/versions/deckbuilder_before_identity.html` (el archivo con las cinco ediciones
+deshechas; para volver atrás basta con recuperar de ahí las funciones `identityCtx`, `cmdReady`,
+`resolveDeckNames`, la cabecera del comandante y la llamada de arranque).
+
+## Forja · «Mi colección», revisión y limpieza (29 nov 2026)
+
+Repaso a ojos frescos del cambio de tres zonas. La disposición se queda como está (lateral de
+colección · buscador + resultados · mazo); lo que sobraba era trabajo y CSS de la versión anterior:
+
+- **`.ownlist` ya no lleva su tope de 340 px ni su `overflow:auto`**: la única lista de la app vive
+  dentro de `.fx-side`, que se desplaza entera, así que esas dos propiedades no llegaban a aplicarse
+  nunca. La regla queda en `display:flex;flex-direction:column;gap:4px` y el ajuste del lateral solo
+  aporta `margin:0;min-height:0`.
+- **Nada de pintar la colección oculta**: `saveColl()` repintaba las ~300 filas de `#ownList` en cada
+  cambio aunque estuvieras en el taller virtual, y el arranque llamaba a `renderColl()` con el panel
+  oculto. Ahora `saveColl()` solo repinta si `#panelCollection` está visible y el arranque ya no
+  llama; al entrar en la pestaña, `setMode('collection')` la pinta. La colección se refresca igual al
+  cambiar de pestaña o al filtrar.
+
+**Comprobado** en Chromium (1600×1000, servidor 8124): tras recargar, la pestaña **Mi colección**
+abre con sus tres zonas, 54 filas reales, estadísticas «54 cartas únicas · 75 copias · 58 no
+básicas», el lateral con 3.075 px de contenido desplazable y el botón **Resolver** operativo. Consola
+sin errores y `lint_boards.py --strict` en verde.
+
+## Tablero · modo compacto para tablet y portátil pequeño (29 nov 2026)
+
+Primera pasada del modo compacto. Sin él, la mesa clásica mide **1.007 px** de alto: a 1366×768 el
+documento pedía 1.101 px de scroll y **la mano del jugador quedaba en y≈976**, fuera de pantalla; a
+1024×768 pasaba lo mismo. Captain andaba cerca (808 px con la mano a 697) y standard/brawl igual que
+commander.
+
+**Capa nueva `board-compact-css`** en los cuatro tableros, al final del body, fuente única
+`tmp/board_compact.css` e inyección `python tmp/inject_compact.py` (idempotente, respeta CRLF/LF y
+deja `tmp/versions/<tablero>_before_compact.html`). Se añadió a `LAYER_GROUPS['todos']` del linter.
+No toca el DOM, los ids ni el motor: solo CSS.
+
+Actúa únicamente con **`body.playing` y ventana de 761 px o más de ancho y 900 px o menos de alto**;
+con ventanas altas no se aplica nada. Qué hace:
+
+- La página se fija al viewport (`body.playing` flex en columna, `100dvh`, sin scroll), el pie sale y
+  la cabecera se compacta (33-44 px en vez de 54-62; sigue teniendo navegación e idiomas).
+- `main` y `#jugar` ocupan el resto y `#jTable` el 100 %. `.jmain` pasa a flex en columna y
+  `.jbody`/`.jplay` se reparten con `min-height:0`, que es lo que faltaba: sin eso la mesa crecía con
+  el contenido aunque se le pusiera altura.
+- Mano a **52 px** (94) y tierras a **34 px** (68). En la mano, las cartas pasan a
+  `flex-basis:clamp(38px,6vh,50px)` con `aspect-ratio:.716` (46×64 a 768 de alto); si solo se cambia
+  el ancho, la carta queda estrecha y alta porque el alto venía fijado.
+
+**Comprobado en Chromium** (mismo mazo real en commander/standard/brawl y partida real en captain):
+
+| ventana | tablero | antes | después |
+|---|---|---|---|
+| 1366×768 | commander | mesa 1.007, scroll 1.101, mano y 976 | mesa 723, doc 768, mano y 704 y visible |
+| 1024×768 | commander | scroll vertical, mano fuera | doc 1.024×768 exacto, mano visible, sin scroll horizontal |
+| 1366×768 | standard | mano fuera | mesa 727, doc 768, 7 cartas en mano visibles |
+| 1281×720 | brawl | — | mesa 688, doc 720, mano visible |
+| 1366×768 | captain | mesa 718 con doc 808 (40 de scroll), mano 697-791 | mesa 724, doc 768, mano visible |
+| 1920×1080 | commander | mesa 1.033, mano 943 dentro | **igual**: `body` sigue `block`, cabecera 54, mano 132, cartas 78×109 |
+
+También se midió que a 1366×768 la mano de 7 cartas no desborda su zona (618/618) y que el lateral de
+la mesa (280 px) sigue cabiendo. `lint_boards.py --strict` en verde y consola sin errores nuevos.
+
+**Lo que queda para la siguiente pasada** (esta es la primera): las cartas del campo de batalla no se
+reducen (solo las de la mano), así que con un campo lleno a 768 px de alto puede quedar una sola fila
+de criaturas; en captain el lateral y la barra de fases conservan su tamaño; por debajo de 761 px de
+ancho manda la maquetación en columna que ya existía; y falta probar en tablet física (táctil).
+
+## Reglas · Ajani's Welcome y la vida que no tocaba
+
+**Síntoma**: con `Ajani's Welcome` en el campo se ganaba más de 1 vida por criatura,
+y en la práctica cualquier permanente con «whenever a creature … enters» daba vida
+aunque su texto no dijera nada de ganar vida.
+
+**Causa**: el gancho de entrada de criatura de `js/rules_core.js` (fuente
+`tmp/rules_core.js`) probaba el disparador con dos expresiones regulares muy
+amplias —`/whenever (?:a|another) creature (?:you control )?enters/` y
+`/whenever another creature (?:you control )?enters/`— y sumaba `P.life += 1`
+sin mirar el efecto. Esas frases las usan también Impact Tremors («deals 1 damage
+to each opponent»), Season of Growth («scry 1»), Valor in Akros («creatures you
+control get +1/+1»), Corpse Knight, Skyknight Squire y companyía: cada una de ellas
+regalaba 1 vida por criatura. Con dos o tres en mesa, una sola criatura subía la
+vida 3 o 4 puntos.
+
+**Arreglo** (`tmp/rules_core.js`, publicado con `python tmp/sync_shared.py` como
+`js/rules_core.js?v=20261129c` en los cuatro tableros):
+
+- `etbLifeGain(oracle)` lee el texto por frases, exige que el disparo sea
+  «whenever a/another/one or more creature(s) …», descarta las de criaturas que
+  controla el rival (`an opponent controls`) y solo cuenta si el efecto dice
+  `you gain N life`; acepta cifras y palabras (`one`…`ten`), así que Ajanis
+  distintas se apilan y Hinterland Sanctifier da 2 como dice su carta.
+- El gancho queda en `P.life += gain` + `triggerLifeGain(P, gain)`, para que Vito
+  y «whenever you gain life» sigan midiendo lo mismo.
+- Se mantiene la clave `_lifeEtbKey` que evita que una misma entrada dispare dos
+  veces el gancho (una segunda llamada seguida no suma).
+
+**Comprobado en el navegador** (Standard, pestaña incógnito, permanentes
+inyectados en `CARD` y `applyTrigger(P, perm, 'etb')` directo):
+
+| permanente en mesa | antes | después |
+|---|---|---|
+| Ajani's Welcome | 1 | 1 |
+| Ajani's Welcome ×2 | 2 | 2 |
+| Impassioned Orator | 1 | 1 |
+| Hinterland Sanctifier | 1 | 2 (su texto) |
+| Ajani's Welcome + Impact Tremors | 2 | 1 |
+| Impact Tremors / Season of Growth / Valor in Akros / Corpse Knight / Skyknight Squire | 1 cada uno | 0 |
+
+Tres criaturas seguidas con un Ajani's Welcome: vida 20 → 21 → 22 → 23.
+Llamar dos veces a `applyTrigger` con la misma permanente no suma de nuevo.
+
+**Reversión**: `tmp/versions/rules_core_before_lifegain_etb.js` (fuente) y
+`tmp/versions/js_rules_core_before_lifegain_etb.js` (publicado). Los cuatro
+tableros tienen copia en `tmp/versions/<tablero>_before_lifegain_etb.html`; basta
+devolver `?v=20261129b` y la capa vieja.
+
+**Pendiente / fuera de alcance**: «whenever a creature an opponent controls enters,
+you gain 1 life» (Authority of the Consuls) sigue sin dispararse: el gancho corre
+con el dueño de la criatura y solo mira su propio campo. No es una regresión; ese
+caso nunca estuvo cubierto.
+
+## Forja · «Sobres y álbum» espera a la base de cartas (29 nov 2026)
+
+**Síntoma**: al pulsar «Abrir sobre» la Forja contestaba «No hay cartas de
+Foundations en la base local» y no abría nada, aunque hubiera sobres pendientes y
+las cartas estuvieran al caer.
+
+**Causa**: `js/packs_album.js` lee `data/cartas_reglas.json` (~1,1 MB) al arrancar
+y guarda el resultado en `DB`. `doOpen()` llamaba a `rollPack()` sin mirar si `DB`
+ya existía; con la descarga en curso `pool()` devolvía `null`, el sobre salía
+vacío y se mostraba el aviso de «no hay cartas», que era falso. En local el
+archivo tarda poco, pero basta un primer clic rápido (o el disco lento) para
+verlo.
+
+**Arreglo** (`js/packs_album.js?v=20261129b`, marcado en `deckbuilder.html`):
+
+- `LOAD = {active, pct, want}` y `paintLoad()`: una tira bajo la cabecera
+  (`#pkLoad` + `#pkLoadBar`, marcado y CSS en `deckbuilder.html`) que se ve solo
+  mientras la base carga, con el porcentaje real. El progreso sale de leer el
+  cuerpo con `ReadableStream` (`content-length` del servidor estático y trozos de
+  ~64 KB); si no hay `content-length` o el navegador no da `getReader`, se cae a
+  `r.json()` sin barra y la tira queda en «Preparando la base de cartas…».
+- Mientras carga, el botón `#pkOpen` está **deshabilitado** y dice «Cargando
+  cartas… N%».
+- `doOpen()` con `DB` a `null` no avisa de nada: marca `LOAD.want`, espera a
+  `loadDb()` y **abre el sobre** en cuanto llega (también si el clic vino por
+  teclado o por código). Si la descarga falla, el aviso pasa a ser «No se pudo
+  leer la base de cartas (…)», que es el problema de verdad.
+- `__packsAlbum` sube a `packs-album 2` y añade `open()` y `loading()` para poder
+  probarlo desde la consola.
+
+**Comprobado** en el navegador (pestaña incógnito, banco `tmp/packsload_harness.html`
+con la descarga retrasada 2 s y `window.toast` capturado):
+
+| momento | tira | barra | botón | aviso |
+|---|---|---|---|---|
+| 100 ms | visible | 0 % | «Cargando cartas… 0%», deshabilitado | — |
+| 300 ms | visible | 0 % | clic en el botón deshabilitado: nada | — |
+| 900 ms | visible | 0 % | esperando (`want:true`) | — |
+| 2,6 s | oculta | 100 % | normal | «Sobre abierto: 15 cartas · 15 nuevas» |
+
+En ningún momento apareció «No hay cartas … en la base local». `deckbuilder.html`
+recargado carga `packs_album.js?v=20261129b`, pinta el álbum y no deja errores en
+consola. La barra no se probó con la descarga real a 4G (aquí el archivo llega de
+disco en milisegundos); lo que sí se vio es el texto/porcentaje actualizándose
+hasta «99%» antes de completar.
+
+**Reversión**: `tmp/versions/deckbuilder_before_packsload.html` y
+`tmp/versions/packs_album_before_load.js` (volver a `?v=20261129a`).
+
+**Banco**: `tmp/packsload_harness.html` (se sirve desde la raíz y carga
+`../js/packs_album.js`); apunta lo que ve en `window.__obs`.
+
+## Forja · «Sobres y álbum» como pantalla propia del minijuego (29 nov 2026)
+
+**Síntoma**: la pestaña de sobres se abría dentro de la mesa de construcción y
+arrastraba lo que no pinta nada en un minijuego de coleccionismo: arriba el panel
+`#settings` (FORMATO, IDENTIDAD DE COLOR, COMANDANTE) y a la derecha
+`#deckPane` («COLECCIÓN FÍSICA · Tu mazo 0/100», curva, análisis, importar…).
+
+**Arreglo** (`deckbuilder.html`):
+
+- `setMode('packs')` pone `body.mode-packs` (y lo quita al volver a cualquier otra
+  pestaña). La capa nueva `<style id="packs-mode-css">`, antes del último
+  `</head>`, apaga en esa pantalla `.wtop` (el héroe de la Forja), `#settings` y
+  `#deckPane`, deja `main.shell` en una sola columna (`max-width:1180px`, centrada)
+  y da aire al panel (`padding:20px 22px`).
+- El botón `#pkOpen` pasa a 260 px mínimos con más relleno: es la acción del
+  minijuego y antes era un botón pequeño perdido entre paneles.
+- El álbum usa rejilla de 94 px mínimos en esa pantalla, así que a 1180 px caben
+  once cartas por fila.
+- La cabecera del panel deja de ser un `.lbl` en minúsculas y pasa a `<h2>Sobres
+  y álbum</h2>` (mismo estilo que el resto de paneles).
+- `#panelPacks` sigue siendo el mismo bloque: no cambia ningún id ni la lógica de
+  `js/packs_album.js`.
+
+**Comprobado** en el navegador (Forja en incógnito, `setMode('packs')`):
+
+| ancho | visible en `main.shell` | panel | rejilla del álbum | scroll horizontal |
+|---|---|---|---|---|
+| 754 px | solo el bloque de paneles (sin `#settings` ni `#deckPane`) | 708 px | — | no |
+| 1440 px | ídem | 1134 px, centrado a 143 px del borde | 11 columnas | no |
+
+`document.body.className` es `mode-packs` en la pestaña de sobres y queda vacío al
+volver a «Mazo virtual» (donde `#settings` y `#deckPane` reaparecen). El `<h2>` del
+panel dice «Sobres y álbum» y siguen saliendo las cinco colecciones. No se midió
+en móvil ni con capturas.
+
+**Reversión**: `tmp/versions/deckbuilder_before_packsscreen.html` (generada con
+`tmp/make_packs_screen_revert.py`: quita la capa, la clase en `setMode` y devuelve
+el `.lbl`).
+
+## Reglas · F1.1: un efecto, una vez (29 nov 2026)
+
+Del plan «Reglas de Forge frente al motor de Magic TCG». **Síntoma**: «You lose 2
+life» quitaba 4. Medido en partida real (Standard, mazo de 60 inyectado por
+`?play=1&d=…`): `Read the Bones` dejaba la vida en **16**.
+
+**Dos causas, no una:**
+
+1. `js/forge_compat.js` llamaba a `resolveMissingEffects()` **siempre**, aunque el
+   motor base ya hubiera resuelto el efecto. Ahora se toma una foto del estado
+   (vida, mano, campo, cementerio, biblioteca, exilio, contadores/daño/girados y
+   lealtad de ambos jugadores) antes y después de la llamada base, y el
+   compilador solo entra si **nada cambió**.
+2. El propio `G` de los tableros se declara con `const` (`const G={…}` en cada
+   HTML), así que **no es `window.G`**: la primera versión de la foto usaba
+   `root.G` y devolvía `''` en ambos extremos, con lo que el guard nunca saltaba.
+   Nuevo helper `currentGame()` (prueba `root.G` y, si no, `typeof G`). El mismo
+   helper se usa en `resolveMissingEffects` para el rival de los efectos.
+
+**Archivos**: fuente `tmp/forge_compat.js` → publicado con `python
+tmp/sync_shared.py` como `js/forge_compat.js?v=20261129c` en los cuatro tableros
+(`<script id="forge-compat">`).
+
+**Comprobado en partida real** (Standard, `?play=1&d=…` con 8 Swamp, 8 Plains,
+4 Read the Bones, 4 Revitalize; cartas lanzadas con `playFromHand`):
+
+| carta / texto | antes | después |
+|---|---|---|
+| Read the Bones («… You lose 2 life.») | 20 → **16** (−4) | 20 → **18** (−2) |
+| Revitalize («You gain 3 life. Draw a card.») | 20 → 23 (+3) | 20 → 23 (+3) |
+| `You lose 2 life.` sintético | −4 | **−2** |
+| `You gain 3 life.` sintético | +3 | +3 |
+
+Antes del arreglo el registro de escrituras de `life` mostraba dos escrituras:
+`rules_core.js:425` (−2) y `forge_compat.js:234` (−2). Después, solo la primera.
+
+**Que no se pierda el respaldo**: se probó que lo que el motor base no hace sigue
+resolviéndose por el compilador — `Untap all creatures you control.` desgira una
+criatura girada y «deals 2 damage to each opponent» baja al rival a 18.
+
+**Pendiente de F1**: pila real y contrarrestar de verdad (F1.2/F1.3 del plan);
+`__rulesTest()` no está instalado en los tableros actuales (el banco vive aparte).
+
+**Reversión**: `tmp/versions/forge_compat_before_f11.js`,
+`tmp/versions/js_forge_compat_before_f11.js` y `tmp/versions/<tablero>_before_f11.html`
+(volver a `?v=20261128a` en la etiqueta `<script id="forge-compat">`).

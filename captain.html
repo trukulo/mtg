@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="es">
-<!-- versión 2026-11-27 16:14 · los cuatro tableros van al día a la vez -->
+<!-- versión 2026-11-29 12:35 · los cuatro tableros van al día a la vez -->
 <meta charset="utf-8">
+<meta name="app-version" content="2026-11-29 12:35">
 <title>Captain Jumpstart · Two packs, one captain</title>
 <meta name="description" content="Captain Jumpstart: two 20-card packs, a 40-card singleton deck and a captain in the command zone. Build, analyse and play.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,7 +17,11 @@
 
 <style id="playmat-card-scale-v8">@import url("css/playmat_card_scale_v8.css");</style>
 
-</head><body>
+<style id="gamepad-support-css">@import url("css/gamepad_support.css?v=20261128f");</style>
+<script id="gamepad-support" src="js/gamepad_support.js?v=20261128f"></script>
+<script id="ai-upgrade" src="js/ai_upgrade.js?v=20261129h"></script>
+</head><script id="board-motion" src="js/board_motion.js?v=20261128e"></script><style id="board-motion-css">@import url("css/board_motion.css?v=20261128e");</style>
+<body>
 <header>
   <a class="logo" href="index.html" title="Portada · Magic TCG"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h12l4 4v14H4V3zm2 2v14h12V7.8L15.2 5H6zm2 4h8v2H8V9zm0 4h8v2H8v-2z"/></svg>Captain Jumpstart</a>
   <nav id="nav">
@@ -4778,17 +4783,57 @@ function landMana(x){
   if(c.ci&&c.ci.length)return c.ci.filter(k=>'WUBRG'.includes(k));
   return ['C'];
 }
-/* fuente de maná: tierras y artefactos con «Add {…}» */
-function manaOf(x){
-  const c=x.card||{};
-  const o=String(c.oracle||'').toLowerCase();
-  if(!(c.land||/add \{/.test(o)))return [];
-  if(c.prod&&c.prod.length)return c.prod.filter(k=>'WUBRG'.includes(k));
-  if(c.land)return landMana(x);
-  const out=[];
-  (o.match(/add \{[^}]+\}/g)||[]).forEach(s=>{const m=s.match(/\{([WUBRG])\}/);if(m)out.push(m[1])});
-  return out.length?[...new Set(out)]:['C'];
+/* colores de una carta: produced_mana y, si falta, la identidad de color */
+function manaPalette(c){
+  const p=((c&&c.prod)||[]).filter(k=>'WUBRG'.includes(k));
+  if(p.length)return p;
+  return ((c&&c.ci)||[]).filter(k=>'WUBRG'.includes(k));
 }
+/* unidades de maná que da una fuente: cada unidad es la lista de colores con la
+   que se puede pagar. Gilded Lotus son 3 unidades de «cualquier color»; Hedron
+   Archive, 2 incoloras. Se leen solo las líneas «…: Add …», sin el recordatorio
+   entre paréntesis (ahí es donde un Tesoro esconde su habilidad). */
+const MANA_CACHE=new WeakMap();
+function manaUnits(x){
+  const c=(x&&x.card)||{};
+  const hit=MANA_CACHE.get(c);
+  if(hit&&hit.o===c.oracle&&hit.p===c.prod&&hit.i===c.ci)return hit.u;
+  const o=String(c.oracle||'').replace(/\([^)]*\)/g,' ');
+  const pal=manaPalette(c);
+  const any=pal.length?pal:['W','U','B','R','G'];
+  const W={a:1,an:1,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10};
+  const units=[];
+  o.split(/\n|\.\s+/).forEach(raw=>{
+    const m=raw.trim().match(/^(?:[^.:]{1,80}:\s*)?add\b(.*)$/i);
+    if(!m)return;
+    const clause=m[1]||'';
+    const syms=(clause.match(/\{[^}]+\}/g)||[]).map(s=>{
+      const k=s.slice(1,-1).toUpperCase();
+      return k.includes('/')?k.split('/').filter(c=>'WUBRG'.includes(c)):k;
+    }).filter(s=>Array.isArray(s)?s.length:'WUBRGC'.includes(s));
+    if(syms.length){
+      const put=u=>{
+        const list=u.flat().filter(k=>'WUBRGC'.includes(k));
+        if(!list.length)return;
+        units.push(pal.length?pal.filter(k=>list.includes(k)).concat(list.filter(k=>!pal.includes(k))):list);
+      };
+      if(syms.length>1&&/\bor\b/i.test(clause))put(syms);     /* «Add {G} or {W}»: un solo maná */
+      else syms.forEach(s=>put([s]));
+      return;
+    }
+    const w=clause.match(/\b(a|an|one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+mana\b/i);
+    const n=w?(W[String(w[1]).toLowerCase()]||(+w[1]||1)):1;
+    for(let i=0;i<n;i++)units.push(any.slice());
+  });
+  if(!units.length&&(c.land||c.basic)&&pal.length)units.push(pal.slice());
+  MANA_CACHE.set(c,{o:c.oracle,p:c.prod,i:c.ci,u:units});
+  return units;
+}
+/* fuente de maná: colores que puede pagar al menos una vez */
+function manaOf(x){
+  return [...new Set(manaUnits(x).flat())];
+}
+
 const NONPERM=/\b(Instant|Sorcery)\b/i;
 function isPermanentCard(c){return !!c&&!NONPERM.test(c.type||'')&&(c.creature||/\b(Artifact|Enchantment|Planeswalker|Battle)\b/i.test(c.type||''))}
 function costOf(card){
@@ -4813,24 +4858,36 @@ function untapBack(tapped){(tapped||[]).forEach(x=>x.tapped=false)}
 function payMana(P,cost,extra){
   const need={...cost.colors};
   let generic=(cost.generic||0)+(extra||0);
-  const sources=P.bf.filter(x=>!x.tapped&&manaOf(x).length&&(!isCreature(x)||!x.summoning));
+  /* cada fuente aporta todas sus unidades a la vez: una roca de 3 manás paga 3 */
+  const avail=[];
+  P.bf.forEach(x=>{
+    if(x.tapped||(isCreature(x)&&x.summoning))return;
+    const units=manaUnits(x);
+    if(units.length)avail.push({p:x,units:units.slice()});
+  });
   const tapped=[];
-  const tap=x=>{x.tapped=true;tapped.push(x)};
   const fail=()=>{untapBack(tapped);return false};
-  for(const col of Object.keys(need)){
-    for(let i=0;i<need[col];i++){
-      const l=sources.find(x=>!x.tapped&&manaOf(x).includes(col));
-      if(!l)return fail();
-      tap(l);
-    }
-  }
-  while(generic>0){
-    const l=sources.find(x=>!x.tapped);
-    if(!l)return fail();
-    tap(l);generic--;
-  }
-  return tapped;
+  /* se gasta antes la unidad menos flexible que sirva para el color pedido */
+  const take=col=>{
+    let best=null;
+    avail.forEach(a=>{
+      const i=a.units.findIndex(u=>!col||u.includes(col));
+      if(i<0)return;
+      if(!best||a.units[i].length<best.u.length)best={a,i,u:a.units[i]};
+    });
+    if(!best)return false;
+    best.a.units.splice(best.i,1);
+    if(!best.a.p.tapped){best.a.p.tapped=true;tapped.push(best.a.p)}
+    return true;
+  };
+  let ok=true;
+  Object.keys(need).forEach(col=>{
+    for(let i=0;i<need[col]&&ok;i++)ok=take(col);
+  });
+  while(ok&&generic>0){ok=take(null);generic--}
+  return ok?tapped:fail();
 }
+
 function canPay(P,cost,extra){
   const t=payMana(P,cost,extra);
   if(!t)return false;
@@ -4896,12 +4953,15 @@ function countFrom(P,phrase){
   if(/artifacts? you control/.test(phrase))return P.bf.filter(x=>/artifact/i.test(x.card.type||'')).length;
   return 1;
 }
-function xCount(P,o){
+function xCount(P,o,ctr){
+  /* «where X is the number of +1/+1 counters on it» (Hangarback Walker): el número de
+     contadores de la permanente que dispara, capturado antes de morir */
+  if(/number of \+1\/\+1 counters on (it|this)/.test(o))return Math.max(0,Number(ctr)||0);
   if(/number of creatures? you control/.test(o))return P.bf.filter(isCreature).length;
   if(/number of lands? you control/.test(o))return P.bf.filter(isLand).length;
   return 1;
 }
-const specCount=(P,sp,o)=>sp.each?countFrom(P,sp.each):(sp.x?xCount(P,o):sp.n);
+const specCount=(P,sp,o,ctr)=>sp.each?countFrom(P,sp.each):(sp.x?xCount(P,o,ctr):sp.n);
 function spawnToken(P,spec){
   const local=tokenLabel(spec.name);
   const card={name:local,tok:spec.name,creature:!!spec.creature,land:false,basic:false,
@@ -4958,13 +5018,24 @@ function playLeylines(P){
 /* muertes: «when this … dies» y «whenever another creature dies» de los demás permanentes */
 function diesTrigger(P,x){
   const who=P===G.you?'you':'ai';
+  /* El texto impreso nombra la carta («When Hangarback Walker dies…»), no siempre dice
+     «this creature»: valen las dos formas. Los contadores se leen AQUÍ, porque cuando corre
+     el disparo la permanente ya no está en el campo. */
+  const ctr=Math.max(0,Number(x.a)||0);
+  const nmAll=String((x.card&&x.card.name)||'').toLowerCase();
+  const nmShort=nmAll.split(',')[0].trim();
+  const namesIt=s=>!!nmAll&&(s.includes(nmAll)||(nmShort.length>3&&s.includes(nmShort)));
   const own=String((x.card&&x.card.oracle)||'').toLowerCase().split(/[.\n]/)
-    .filter(s=>/\bdies\b/.test(s)&&/this (creature|permanent)/.test(s));
-  own.forEach(s=>applySpell(P,{...x.card,oracle:s},cardName(x.card),true));
+    .filter(s=>/\bdies\b/.test(s)&&(/this (creature|permanent)/.test(s)||namesIt(s)));
+  own.forEach(s=>applySpell(P,{...x.card,oracle:s,ctr},cardName(x.card),true));
   P.bf.forEach(y=>{
     if(y===x||!y.card)return;
+    /* solo «whenever another creature dies»: fuera los disparos propios de y, que se
+       disparan cuando muere y, no cuando muere x */
+    const yName=String(y.card.name||'').toLowerCase().split(',')[0].trim();
+    const selfName=s=>yName.length>3&&s.includes(yName);
     const parts=String(y.card.oracle||'').toLowerCase().split(/[.\n]/)
-      .filter(s=>/\bdies\b/.test(s)&&!/this (creature|permanent)/.test(s));
+      .filter(s=>/\bdies\b/.test(s)&&!/this (creature|permanent)/.test(s)&&!selfName(s));
     parts.forEach(s=>applySpell(P,{...y.card,oracle:s},cardName(y.card),true));
   });
 }
@@ -5014,13 +5085,13 @@ function applySpell(P,card,srcName,quiet){
     if(killed){did=true;checkDeaths()}
   }else if(dmg){
     const n=+dmg[1];
-    /* a quién va el daño: «a cada oponente» y «a un jugador» restan vida siempre;
-       «a cualquier objetivo» mata la criatura si el daño le basta y si no va a la cara */
-    const dmgTo=String(o).slice(String(o).indexOf(dmg[0])+dmg[0].length).split('.')[0];
-    const faceOnly=/^\s*to (each opponent|target player|target opponent|the player or planeswalker)/.test(dmgTo);
-    const anyTarget=/^\s*to (any target|target creature or player)/.test(dmgTo);
+    /* la cláusula tras «deals N damage» dice el destino: a un jugador -> a la cara;
+       «any target» -> a la criatura si el daño le basta y si no a la cara */
+    const clause=o.slice(o.indexOf(dmg[0])+dmg[0].length).split('.')[0];
+    const toPlayer=/each opponent|target player|target opponent|the player or planeswalker/.test(clause);
+    const toAny=/any target|target creature or player/.test(clause);
     const tg=bestTargets(P,'foe')[0];
-    const faceHit=faceOnly||!tg||(anyTarget&&n<thOf(tg));
+    const faceHit=toPlayer||!tg||(toAny&&tg&&n<thOf(tg));
     if(faceHit){foe.life-=n;logLine(t('game.dmgTo',{c:srcName,n,t:foe.name}),who);did=true}
     else{tg.dmg+=n;logLine(t('game.dmgTo',{c:srcName,n,t:cardName(tg.card)}),who);checkDeaths();did=true}
   }else if(pump){
@@ -5039,7 +5110,7 @@ function applySpell(P,card,srcName,quiet){
     const tokP=/its controller creates|that player creates|target player creates/.test(o)?foe:P;
     let total=0;const names=[];
     specs.forEach(sp=>{
-      const n=specCount(tokP,sp,o);
+      const n=specCount(tokP,sp,o,Number(card.ctr)||0);
       for(let i=0;i<n;i++)spawnToken(tokP,sp);
       total+=n;names.push(tokenLabel(sp.name));
     });
@@ -5276,10 +5347,12 @@ function resolveCombat(atkP,defP,attackers,blocks){
   let toPlayer=0;
   const connected=new Set();
   const pairs=attackers.map(a=>{
-    const bid=blocks[a.id];
-    const b=bid?defP.bf.find(x=>x.id===bid):null;
-    /* menaza: un único bloqueador no es un bloqueo legal */
-    return {a,b:(b&&!hasKw(a,'menace'))?b:null};
+    /* uno o varios bloqueadores (bloqueo doble): el valor es un id o una lista */
+    const ids=[].concat(blocks[a.id]==null?[]:blocks[a.id]);
+    const bs=ids.map(id=>defP.bf.find(x=>x.id===id)).filter(Boolean);
+    /* menaza: un solo bloqueador no es un bloqueo legal, dos si */
+    const ok=bs.length&&!(hasKw(a,'menace')&&bs.length<2);
+    return {a,bs:ok?bs:[]};
   });
   const alive=x=>!!x&&(atkP.bf.includes(x)||defP.bf.includes(x));
   const firstOf=x=>!!x&&(hasKw(x,'first strike')||hasKw(x,'double strike'));
@@ -5298,26 +5371,28 @@ function resolveCombat(atkP,defP,attackers,blocks){
     if(hasKw(src,'lifelink'))P.life+=d;
   };
   const step=mode=>{
-    pairs.forEach(({a,b})=>{
+    pairs.forEach(({a,bs})=>{
       if(!alive(a))return;
-      const fa=firstOf(a),fb=b?firstOf(b):false;
+      const fa=firstOf(a);
       const acts=(x,first)=>mode==='first'?first:(!first||hasKw(x,'double strike'));
-      if(!b){if(acts(a,fa))toPlayerHit(a,pwOf(a));return}
-      if(!alive(b)){
-        /* bloqueado por alguien que ya murió (primer golpe): sin arrollar, el
-           atacante sigue bloqueado y no hace daño; con arrollar, todo pasa */
-        if(acts(a,fa)&&hasKw(a,'trample'))toPlayerHit(a,pwOf(a));
+      const live=bs.filter(b=>alive(b));
+      if(!live.length){
+        /* nadie bloquea (o ya murieron): libre; si murieron, solo arrollar pasa */
+        if(acts(a,fa)&&(!bs.length||hasKw(a,'trample')))toPlayerHit(a,pwOf(a));
         return;
       }
-      const aHits=acts(a,fa),bHits=acts(b,fb);
-      /* daño necesario para matar al bloqueador, contado antes de pegarle */
-      const lethalBefore=hasKw(a,'deathtouch')?1:Math.max(0,thOf(b)-b.dmg);
-      if(aHits)hit(a,b,atkP);
-      if(bHits)hit(b,a,defP);
-      if(aHits&&hasKw(a,'trample')){
-        const over=pwOf(a)-lethalBefore;
-        if(over>0)toPlayerHit(a,over);
-      }
+      const aHits=acts(a,fa);
+      /* reparto del atacante: mata bloqueadores en orden y el sobrante arrolla */
+      let left=aHits?pwOf(a):0;
+      if(aHits)live.forEach(b=>{
+        if(left<=0)return;
+        const need=hasKw(a,'deathtouch')?1:Math.max(0,thOf(b)-b.dmg);
+        const give=Math.min(left,need);
+        if(give>0){left-=give;b.dmg+=give;if(hasKw(a,'deathtouch'))b.dmg=Math.max(b.dmg,thOf(b));}
+      });
+      if(aHits&&hasKw(a,'lifelink')&&pwOf(a)-left>0)atkP.life+=pwOf(a)-left;
+      if(aHits&&hasKw(a,'trample')&&left>0)toPlayerHit(a,left);
+      live.forEach(b=>{ if(acts(b,firstOf(b)))hit(b,a,defP); });
     });
     checkDeaths();
   };
@@ -5599,6 +5674,8 @@ async function playerMulligan(){
   return _mullN;
 }
 async function startGame(myDeck,oppDeck){
+  /* una partida jugada = un sobre para la Forja (sección Sobres y álbum) */
+  try{const _pk='mtgb_games_v1';localStorage.setItem(_pk,String((+localStorage.getItem(_pk)||0)+1))}catch(e){}
   G.you=mkPlayer(t('log.you'),myDeck);
   G.ai=mkPlayer(t('gp.ai'),oppDeck);
   G.turn='you';G.turnNo=1;G.phase='main1';G.log=[];G.over=false;G.busy=false;G.auto=false;G.selected.clear();
@@ -6365,7 +6442,6 @@ async function printProxies(){
   const bu=backUrl(PRINT.back);
   const backCss=bu?`.back{background-image:url('${bu}');background-size:cover;background-position:center}`:'';
   const html=`<!DOCTYPE html><html lang="${LANG}"><head>
-<meta name="app-version" content="2026-11-27 16:14">
     @page{size:${size};margin:6mm}
     *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:#fff}
@@ -6572,6 +6648,7 @@ body.arena-mat-on #jTable #jAiHand>.bcard{
  body.arena-mat-on #jTable #jAiHand>.bcard{flex-basis:38px!important;width:38px!important;min-width:38px!important;max-width:38px!important;height:53px!important;margin-left:-7px!important;margin-right:-7px!important}
 }
 </style>
+
 
 </body></html>`;
   printWindow(html);
@@ -6871,9 +6948,9 @@ renderPrintInfo();
 })();
 </script>
 <style id="rules-core-css">@import url("css/rules_core.css?v=20261127h");</style>
-<script id="rules-core" src="js/rules_core.js?v=20261127h"></script>
+<script id="rules-core" src="js/rules_core.js?v=20261129c"></script>
 <style id="rules-more-css">@import url("css/rules_more.css?v=20261127a");</style>
-<script id="rules-more" src="js/rules_more.js?v=20261127a"></script>
+<script id="rules-more" src="js/rules_more.js?v=20261128k"></script>
 <script id="fdn-deck">
 /* ---------- Cimientos (FDN): mazos completos ---------- */
 (function(){
@@ -7347,11 +7424,495 @@ renderPrintInfo();
 <script id="zoom-any" src="js/zoom_any.js"></script>
 <style id="lib-gy-css">@import url("css/lib_gy.css?v=20261127c");</style>
 <script id="lib-gy" src="js/lib_gy.js?v=20261127c"></script>
-<script id="net-cache" src="js/net_cache.js"></script>
+<script id="forge-compat" src="js/forge_compat.js?v=20261129c"></script>
+  <script id="net-cache" src="js/net_cache.js"></script>
 <script id="play-bridge" src="js/play_bridge.js"></script>
 <style id="block-arena-css">@import url("css/block_arena.css?v=20261127j");</style>
 <script id="block-arena" src="js/block_arena.js?v=20261127h"></script>
 <style id="deck-search-css">@import url("css/deck_search.css?v=20261127o");</style>
 <script id="deck-search" src="js/deck_search.js?v=20261127o"></script>
+<script id="captain-protect">
+/* Protección por color en captain.html (capa `captain-protect`).
+   ------------------------------------------------------------------
+   Ese tablero no tenía `protection from` en ninguna parte: ni `protInfo`/`protectsFrom`, ni
+   filtro de objetivos, ni nada en el combate. Aquí se portan las dos funciones del motor de
+   los hermanos y se enganchan a los puntos donde importa, sin tocar el motor:
+
+   · objetivos de hechizos  → `bestTargets`, con la carta del hechizo en curso (`_capSrc`)
+   · bloqueos de la IA      → `aiBlocks`
+   · bloqueos de cualquiera → `resolveCombat` (red de seguridad para la lista del jugador)
+   · equipar                → `attachEquip`
+
+   OJO con el orden: `forge_compat` y las capas de reglas redefinen `applySpell` (y compañía)
+   cuando instalan, así que envolver una sola vez al cargar se queda sin efecto. El `install()`
+   se repite en DOMContentLoaded, `load` y un par de temporizadores, y solo envuelve si la
+   función actual no es ya la nuestra (marca `__capProt`).
+*/
+(function () {
+  'use strict';
+
+  var PROT = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
+
+  function srcInfo(card) {
+    var cols = ((card && card.colors) || []).filter(function (c) { return 'WUBRG'.indexOf(c) >= 0; });
+    return { cols: cols, colorless: !cols.length };
+  }
+
+  function protInfo(x) {
+    var o = String((x && x.card && x.card.oracle) || '').toLowerCase();
+    var out = { all: false, colorless: false, multi: false, colors: new Set() };
+    var re = /protection from ([^.;\n]+)/g, m;
+    while ((m = re.exec(o))) {
+      var s = m[1];
+      if (/everything|all colors|each color/.test(s)) out.all = true;
+      if (/colorless/.test(s)) out.colorless = true;
+      if (/multicolored|multi-colored/.test(s)) out.multi = true;
+      Object.keys(PROT).forEach(function (k) {
+        if (new RegExp('\\b' + k + '\\b').test(s)) out.colors.add(PROT[k]);
+      });
+    }
+    return out;
+  }
+
+  function protectsFrom(x, src) {
+    if (!x || !x.card || !src) return false;
+    var p = protInfo(x);
+    if (p.all) return true;
+    if (src.colorless && p.colorless) return true;
+    if (p.multi && src.cols.length > 1) return true;
+    return src.cols.some(function (c) { return p.colors.has(c); });
+  }
+
+  /* envuelve `name` solo si existe y no está envuelta ya */
+  function patch(name, factory) {
+    var cur = window[name];
+    if (typeof cur !== 'function' || cur.__capProt) return false;
+    var w = factory(cur);
+    w.__capProt = true;
+    window[name] = w;
+    return true;
+  }
+
+  function install() {
+    var done = 0;
+
+    /* la carta del hechizo que se resuelve, para saber de qué color llega el objetivo */
+    done += patch('applySpell', function (base) {
+      return function (P, card) {
+        var prev = window._capSrc;
+        window._capSrc = card || null;
+        try { return base.apply(this, arguments); }
+        finally { window._capSrc = prev; }
+      };
+    }) ? 1 : 0;
+
+    done += patch('bestTargets', function (base) {
+      return function (P, role) {
+        var list = base.apply(this, arguments) || [];
+        var src = window._capSrc;
+        if (src && list.length) {
+          var info = srcInfo(src);
+          list = list.filter(function (x) { return !protectsFrom(x, info); });
+        }
+        return list;
+      };
+    }) ? 1 : 0;
+
+    done += patch('aiBlocks', function (base) {
+      return function (attackers, defP, atkP) {
+        var blocks = base.apply(this, arguments) || {};
+        Object.keys(blocks).forEach(function (id) {
+          var a = atkP.bf.find(function (x) { return x.id === +id; });
+          var b = defP.bf.find(function (x) { return x.id === blocks[id]; });
+          if (!a || !b) return;
+          if (protectsFrom(a, srcInfo(b.card)) || protectsFrom(b, srcInfo(a.card))) delete blocks[id];
+        });
+        return blocks;
+      };
+    }) ? 1 : 0;
+
+    done += patch('resolveCombat', function (base) {
+      return function (atkP, defP, attackers, blocks) {
+        var clean = {};
+        Object.keys(blocks || {}).forEach(function (id) {
+          var a = atkP.bf.find(function (x) { return x.id === +id; });
+          var ids = [].concat(blocks[id]);
+          var ok = ids.filter(function (bid) {
+            var b = defP.bf.find(function (x) { return x.id === bid; });
+            if (!a || !b) return false;
+            return !(protectsFrom(a, srcInfo(b.card)) || protectsFrom(b, srcInfo(a.card)));
+          });
+          if (ok.length) clean[id] = ids.length > 1 ? ok : ok[0];
+        });
+        return base.call(this, atkP, defP, attackers, clean);
+      };
+    }) ? 1 : 0;
+
+    done += patch('attachEquip', function (base) {
+      return function (P, perm, card) {
+        if (perm && protectsFrom(perm, srcInfo(card))) return;
+        return base.apply(this, arguments);
+      };
+    }) ? 1 : 0;
+
+    return done;
+  }
+
+  function installSoon() {
+    install();
+    setTimeout(install, 0);
+    setTimeout(install, 400);
+    setTimeout(install, 1500);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', installSoon);
+  else installSoon();
+  window.addEventListener('load', installSoon);
+
+  /* el tablero no exponía __setRules: aquí está lo mínimo para probarlo desde la consola */
+  window.__setRules = Object.assign(window.__setRules || {}, { protInfo: protInfo, protectsFrom: protectsFrom, srcInfo: srcInfo });
+  window.__captainProt = { protInfo: protInfo, protectsFrom: protectsFrom, srcInfo: srcInfo, install: install, wrapped: function () {
+    return ['applySpell', 'bestTargets', 'aiBlocks', 'resolveCombat', 'attachEquip']
+      .filter(function (n) { return window[n] && window[n].__capProt; });
+  } };
+})();
+</script>
+<script id="aura-rules">
+/* aura-rules · auras: anexar, efecto estático del huésped y muerte del aura
+   ---------------------------------------------------------------------------
+   Qué fallaba con Pacifism («Enchanted creature can't attack or block»):
+
+   · en commander/brawl/standard el aura sí se anexaba (`attachTo`, `auraHost`), pero su texto
+     solo servía para regalar palabras clave de una lista fija (`has flying`, `gets +2/+2`…).
+     «can't attack or block» no está en esa lista, así que el huésped seguía atacando,
+     bloqueando y matando igual: el aura era un adorno.
+   · en captain.html no había nada de auras: el encantamiento entraba en el campo sin
+     `attachTo` y no se anexaba a nadie.
+
+   Esta capa (los cuatro tableros) arregla las dos cosas sin tocar el motor:
+
+   1. `grantedKw`: el huésped gana «defender» si un aura dice que no puede atacar, y
+      «can't block» si dice que no puede bloquear. Todo el juego pregunta por ahí (`hasKw`),
+      así que atacar, la IA, la lista de bloqueo y las reglas de la capa `rules-core` quedan
+      de acuerdo. La burbuja de palabras clave pinta `card.kw`, no `hasKw`, así que no
+      aparece un «Defensor» falso encima de la criatura.
+   2. Barrido antes de cada `renderBoard`: anexa las auras que entraron sin huésped (todo
+      captain), manda al cementerio el aura cuyo huésped ya no está y el aura que se quedó
+      sin huésped legal al entrar.
+   3. `bonusOf` (solo tableros sin sistema de auras propio, hoy captain): suma el
+      «enchanted creature gets +N/+N».
+   4. `aiBlocks` y `resolveCombat`: un bloqueador con «can't block» no bloquea, aunque la
+      lista del jugador lo haya metido a mano.
+*/
+(function () {
+  'use strict';
+
+  var low = function (s) { return String(s == null ? '' : s).toLowerCase(); };
+  var MARK = '__auraRules';
+  var COLOR = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
+  var GRANTABLE = ['flying', 'trample', 'haste', 'vigilance', 'lifelink', 'deathtouch', 'menace',
+    'reach', 'first strike', 'double strike', 'prowess', 'ward'];
+
+  function isAura(card) {
+    return /aura/i.test(String((card && card.type) || '')) || /^enchant /i.test(String((card && card.oracle) || ''));
+  }
+
+  function allPerms() {
+    var out = [];
+    if (typeof G === 'undefined' || !G) return out;
+    [G.you, G.ai].forEach(function (Q) { if (Q && Q.bf) out = out.concat(Q.bf); });
+    return out;
+  }
+
+  /* auras anexadas a `x` */
+  function aurasOn(x) {
+    if (!x || !x.card) return [];
+    return allPerms().filter(function (src) {
+      return src !== x && src.card && src.attachTo === x.id && isAura(src.card);
+    });
+  }
+
+  function colorsOf(card) {
+    return ((card && card.colors) || []).filter(function (c) { return 'WUBRG'.indexOf(c) >= 0; });
+  }
+
+  /* color/incoloro/multicolor, reusando la capa de protección si está */
+  function protectedFrom(x, card) {
+    var R = window.__setRules;
+    if (R && typeof R.protectsFrom === 'function' && typeof R.srcInfo === 'function') {
+      return R.protectsFrom(x, R.srcInfo(card));
+    }
+    var o = low(x && x.card && x.card.oracle).match(/protection from ([^.;\n]+)/);
+    if (!o) return false;
+    var s = o[1], cols = colorsOf(card);
+    if (/everything|all colors|each color/.test(s)) return true;
+    if (!cols.length && /colorless/.test(s)) return true;
+    if (cols.length > 1 && /multicolored|multi-colored/.test(s)) return true;
+    return cols.some(function (c) { return new RegExp('\\b' + c + '\\b').test(s); });
+  }
+
+  /* qué tipos admite el «Enchant …» del aura (criatura si no lo dice) */
+  function kindsOf(card) {
+    var m = low(card && card.oracle).match(/enchant ([^\n.]+)/);
+    var s = m ? m[1] : 'creature';
+    var k = [];
+    if (/permanent/.test(s)) k.push(/creature|land|artifact|enchantment|planeswalker/i);
+    if (/creature/.test(s)) k.push(/creature/i);
+    if (/land/.test(s)) k.push(/land/i);
+    if (/artifact/.test(s)) k.push(/artifact/i);
+    if (/enchantment/.test(s)) k.push(/enchantment/i);
+    if (/planeswalker/.test(s)) k.push(/planeswalker/i);
+    return k.length ? k : [/creature/i];
+  }
+
+  /* huéspedes legales del aura, con la misma noción de «hostil» que el motor */
+  function hostPool(P, card) {
+    var o = low(card && card.oracle);
+    var kinds = kindsOf(card);
+    var foe = P === G.you ? G.ai : G.you;
+    var own = /enchant creature you control|you control/.test(o);
+    var hostile = /enchant creature (an opponent|you don't) controls|can't attack|can't block|gets -\d|doesn't untap|sacrifice/i.test(o) && !own;
+    var pools = own ? [P] : (hostile ? [foe] : [P, foe]);
+    var list = [];
+    pools.forEach(function (Q) {
+      if (!Q || !Q.bf) return;
+      Q.bf.forEach(function (x) {
+        if (!x || !x.card) return;
+        var T = String(x.card.type || '');
+        if (!kinds.some(function (re) { return re.test(T); })) return;
+        if (Q !== P && typeof hasKw === 'function' && hasKw(x, 'hexproof')) return;
+        if (Q !== P && protectedFrom(x, card)) return;
+        list.push(x);
+      });
+    });
+    return { list: list, hostile: hostile };
+  }
+
+  function pickHost(P, card) {
+    var found = hostPool(P, card);
+    var pool = found.list;
+    if (!pool.length) return null;
+    var shut = /can't attack|doesn't untap/i.test(low(card.oracle));
+    pool.sort(function (a, b) {
+      var pa = typeof pwOf === 'function' ? pwOf(a) : (a.pow || 0);
+      var pb = typeof pwOf === 'function' ? pwOf(b) : (b.pow || 0);
+      var ta = typeof thOf === 'function' ? thOf(a) : (a.tou || 0);
+      var tb = typeof thOf === 'function' ? thOf(b) : (b.tou || 0);
+      /* neutralizar (Pacifism, no desenredar) va al más grande; el resto, al más pequeño */
+      return (found.hostile && !shut) ? (pa * ta - pb * tb) : (pb * tb - pa * ta);
+    });
+    return pool[0];
+  }
+
+  function toGraveyard(P, perm) {
+    P.bf = P.bf.filter(function (x) { return x !== perm; });
+    if (!perm.token) (P.gy = P.gy || []).push(perm.name);
+  }
+
+  /* un barrido: anexar lo que entró sin huésped y enterrar auras huérfanas */
+  function sweep() {
+    if (typeof G === 'undefined' || !G || !G.you || !G.ai) return 0;
+    var n = 0;
+    [G.you, G.ai].forEach(function (P) {
+      if (!P || !P.bf) return;
+      P.bf.slice().forEach(function (perm) {
+        if (!perm || !perm.card || !isAura(perm.card)) return;
+        if (perm.attachTo == null) {
+          var host = pickHost(P, perm.card);
+          if (!host) { toGraveyard(P, perm); n++; return; }
+          perm.attachTo = host.id;
+          n++;
+          return;
+        }
+        var alive = allPerms().some(function (x) { return x.id === perm.attachTo && x !== perm; });
+        if (!alive) { toGraveyard(P, perm); n++; }
+      });
+    });
+    return n;
+  }
+
+  /* ---------------- estáticos ---------------- */
+  function installStatics() {
+    var done = 0;
+
+    if (typeof grantedKw === 'function' && !grantedKw[MARK]) {
+      var gBase = grantedKw;
+      var gWrap = function (x, k) {
+        try { if (gBase.apply(this, arguments)) return true; } catch (e) { /* noop */ }
+        var auras = aurasOn(x);
+        if (!auras.length) return false;
+        k = low(k);
+        /* «can't attack or block» restringe las dos cosas: se normaliza el «o» para que
+           cada comprobación encuentre su mitad */
+        var txt = auras.map(function (a) { return low(a.card.oracle); }).join(' | ')
+          .replace(/attack,?\s+or\s+block/g, 'attack and block');
+        var says = function (re) { return re.test(txt); };
+        if (k === 'defender') return says(/can'?t attack|can not attack|cannot attack/);
+        if (k === "can't block") return says(/can'?t attack and block|can'?t block|can not block|cannot block/);
+        if (k === 'indestructible') return says(/enchanted creature is indestructible/);
+        if (k === 'hexproof') return says(/hexproof/);
+        /* «Enchanted creature gets +2/+2 and has trample and lifelink»: la palabra clave no va
+           pegada a «enchanted creature», así que basta con que el aura la nombre. */
+        if (GRANTABLE.indexOf(k) >= 0) {
+          return says(new RegExp('\\b' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b'));
+        }
+        return false;
+      };
+      gWrap[MARK] = true;
+      grantedKw = gWrap;
+      done++;
+    }
+
+    /* +N/+N: solo donde el motor no lo hace ya (captain) */
+    var engineBonus = typeof bonusOf === 'function' && /enchanted creature gets/.test(String(bonusOf));
+    if (!engineBonus && typeof bonusOf === 'function' && !bonusOf[MARK]) {
+      var bBase = bonusOf;
+      var bWrap = function (x, kind) {
+        var n = bBase.apply(this, arguments) || 0;
+        aurasOn(x).forEach(function (a) {
+          var m = low(a.card.oracle).match(/enchanted creature gets \+(\d+)\/\+(\d+)/);
+          if (m) n += kind === 'p' ? +m[1] : +m[2];
+        });
+        return n;
+      };
+      bWrap[MARK] = true;
+      bonusOf = bWrap;
+      done++;
+    }
+
+    /* bloquear con «can't block» no es legal, ni para la IA ni para la lista del jugador */
+    if (typeof aiBlocks === 'function' && !aiBlocks[MARK]) {
+      var abBase = aiBlocks;
+      var abWrap = function (attackers, defP, atkP) {
+        var blocks = abBase.apply(this, arguments) || {};
+        Object.keys(blocks).forEach(function (id) {
+          var ids = [].concat(blocks[id]);
+          var ok = ids.filter(function (bid) {
+            var b = (defP && defP.bf || []).filter(function (x) { return x.id === bid; })[0];
+            return !(b && typeof hasKw === 'function' && hasKw(b, "can't block"));
+          });
+          if (!ok.length) delete blocks[id];
+          else blocks[id] = ids.length > 1 ? ok : ok[0];
+        });
+        return blocks;
+      };
+      abWrap[MARK] = true;
+      aiBlocks = abWrap;
+      done++;
+    }
+
+    if (typeof resolveCombat === 'function' && !resolveCombat[MARK]) {
+      var rcBase = resolveCombat;
+      var rcWrap = function (atkP, defP, attackers, blocks) {
+        var clean = {};
+        Object.keys(blocks || {}).forEach(function (id) {
+          var a = (atkP && atkP.bf || []).filter(function (x) { return x.id === +id; })[0];
+          var ids = [].concat(blocks[id]);
+          var ok = ids.filter(function (bid) {
+            var b = (defP && defP.bf || []).filter(function (x) { return x.id === bid; })[0];
+            if (!a || !b) return false;
+            return !(typeof hasKw === 'function' && hasKw(b, "can't block"));
+          });
+          if (ok.length) clean[id] = ids.length > 1 ? ok : ok[0];
+        });
+        return rcBase.call(this, atkP, defP, attackers, clean);
+      };
+      rcWrap[MARK] = true;
+      resolveCombat = rcWrap;
+      done++;
+    }
+
+    if (typeof renderBoard === 'function' && !renderBoard[MARK]) {
+      var rbBase = renderBoard;
+      var busy = false;
+      var rbWrap = function () {
+        if (!busy) {
+          busy = true;
+          try { sweep(); } catch (e) { /* noop */ } finally { busy = false; }
+        }
+        return rbBase.apply(this, arguments);
+      };
+      rbWrap[MARK] = true;
+      renderBoard = rbWrap;
+      done++;
+    }
+
+    return done;
+  }
+
+  function installSoon() {
+    installStatics();
+    setTimeout(installStatics, 0);
+    setTimeout(installStatics, 500);
+    setTimeout(installStatics, 1800);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', installSoon);
+  else installSoon();
+  window.addEventListener('load', installSoon);
+
+  /* otra capa puede re-envolver `renderBoard` y dejar el barrido sin efecto (pasó con
+     lib-gy/undo-layer): un repaso periódico garantiza que el aura acabe anexada igual. */
+  setInterval(function () {
+    if (typeof G === 'undefined' || !G || !G.you || !G.ai) return;
+    try { sweep(); } catch (e) { /* noop */ }
+  }, 1200);
+
+  window.__auraRules = {
+    isAura: isAura, aurasOn: aurasOn, hostPool: hostPool, pickHost: pickHost,
+    sweep: sweep, install: installStatics,
+    wrapped: function () {
+      return ['grantedKw', 'bonusOf', 'aiBlocks', 'resolveCombat', 'renderBoard']
+        .filter(function (n) { return window[n] && window[n][MARK]; });
+    }
+  };
+})();
+</script>
+<style id="board-compact-css">
+/* =========================================================
+   Tablero · modo compacto (capa board-compact)
+   Solo con la mesa en juego (body.playing) y ventanas de poca
+   altura: tablet apaisada y portátiles de 768 px. La mesa
+   clásica mide ~1000 px, así que la mano quedaba por debajo
+   del pliegue. No toca el DOM, los ids ni el motor: fija la
+   página al viewport, reparte el alto de la mesa por flex y
+   reduce la mano y las tierras. Con ventanas altas no actúa.
+   ========================================================= */
+@media (min-width:761px) and (max-height:900px){
+  body.playing{display:flex!important;flex-direction:column!important;
+    height:100dvh!important;min-height:0!important;overflow:hidden!important}
+  body.playing>header{padding:3px 12px!important;min-height:0!important;gap:8px!important}
+  body.playing>header .tagline,body.playing>header .lede,
+  body.playing>header p{display:none!important}
+  body.playing>footer{display:none!important}
+  body.playing>main{flex:1 1 auto!important;min-height:0!important;overflow:hidden!important;
+    padding:0!important;margin:0!important}
+  body.playing #jugar{height:100%!important;min-height:0!important;padding:0!important;margin:0!important}
+  body.playing #jTable{height:100%!important;max-height:100%!important;min-height:0!important;
+    margin:0!important;overflow:hidden!important}
+  body.playing #jTable .jgrid{height:100%!important;max-height:100%!important;
+    grid-template-rows:minmax(0,1fr)!important}
+  body.playing #jTable .jgrid>*{min-height:0!important}
+  body.playing #jTable .jmain{display:flex!important;flex-direction:column!important;
+    height:100%!important;min-height:0!important;overflow:hidden!important;padding:6px!important}
+  body.playing #jTable .jbody{flex:1 1 auto!important;height:auto!important;
+    min-height:0!important;gap:6px!important}
+  body.playing #jTable .jplay{min-height:0!important;gap:2px!important}
+  body.playing #jTable #jYouHand.jzone,
+  body.playing #jTable #jAiHand.jzone{flex:0 0 52px!important;height:52px!important;
+    min-height:52px!important;max-height:52px!important}
+  body.playing #jTable #jYouLand.jzone,
+  body.playing #jTable #jAiLand.jzone{flex:0 0 34px!important;height:34px!important;
+    min-height:34px!important;max-height:34px!important}
+  body.playing #jTable #jYouBf.jzone,
+  body.playing #jTable #jAiBf.jzone{flex:1 1 auto!important;min-height:0!important}
+  /* cartas de la mano más pequeñas: si no, la mano de 52 px no enseña la carta */
+  body.playing #jTable #jYouHand .hcard,
+  body.playing #jTable #jAiHand .hcard{flex:0 0 clamp(38px,6vh,50px)!important;
+    min-width:0!important;max-width:clamp(38px,6vh,50px)!important;
+    height:auto!important;aspect-ratio:.716!important}
+  body.playing #jTable .jpiles{height:100%!important;min-height:0!important}
+}
+</style>
 </body>
 </html>

@@ -36,7 +36,7 @@ Mecánicas del juego que **no aparecen en ninguno de estos once sets** (comproba
 | **Arrollar** | Trample | Combate | m15, ori, m19, m20, m21, fdn, grn, rna, war, dom, fra | 99 | El daño sobrante al bloquear pasa al jugador o planeswalker atacado. | ok |
 | **Amenaza** | Menace | Evasión | ori, m19, m20, m21, fdn, grn, rna, war, dom, fra | 29 | No puede ser bloqueada por una sola criatura (dos o ninguna). | ok |
 | **Intimidar** | Intimidate | Evasión | m15 | 2 | Solo puede bloquearla un artefacto o una criatura que comparta color. | ok |
-| **Caminar por X** | Landwalk | Evasión | m15 | 1 | No puede ser bloqueada si el defensor controla una tierra de ese tipo. | todo |
+| **Caminar por X** | Landwalk | Evasión | m15 | 1 | No puede ser bloqueada si el defensor controla una tierra de ese tipo. (`landwalkOf`/`landwalkBlocked`, rules-core 3.1) | ok |
 | **No se puede bloquear** | Can't be blocked | Evasión | m15, ori, m19, m20, m21, fdn, grn, rna, war, dom, fra | 156 | Regla directa: ningún bloqueo es legal. | ok |
 | **Defensor** | Defender | Combate | m15, ori, m19, m20, m21, fdn, grn, rna, war, dom, fra | 41 | No puede atacar. | ok |
 | **Dañar primero** | First strike | Combate | m15, ori, m20, m21, fdn, grn, rna, war, dom, fra | 31 | Hace su daño de combate antes que las criaturas sin esta habilidad. | ok |
@@ -47,12 +47,12 @@ Mecánicas del juego que **no aparecen en ninguno de estos once sets** (comproba
 | **Prisa** | Haste | Combate | m15, ori, m19, m20, m21, fdn, grn, rna, war, dom, fra | 52 | Puede atacar y usar habilidades con {T} nada más entrar. | ok |
 | **Antimaleficio** | Hexproof | Estática | m15, m19, m20, m21, fdn, grn, rna, war, dom | 21 | No puede ser objetivo de hechizos ni habilidades que controlen tus rivales. | ok |
 | **Guardia** | Ward | Estática | fdn, fra | 11 | Contrarresta el hechizo o habilidad que la elige como objetivo salvo que su controlador pague el coste. | par |
-| **Protección** | Protection | Estática | ori, m20, m21, fdn | 10 | DEBT: no puede ser dañada, encantada/equipada, bloqueada ni objetivo de lo que protege. | todo |
+| **Protección** | Protection | Estática | ori, m20, m21, fdn | 10 | No puede ser dañada, encantada/equipada, bloqueada ni objetivo de lo que protege. Varios colores en el mismo texto. | ok |
 | **Indestructible** | Indestructible | Estática | m15, m19, m21, fdn, grn, dom | 8 | No muere por daño ni por «destruir». Sí por sacrificio, -X/-X o exilio. | ok |
 | **Regenerar** | Regenerate | Estática | m15, ori | 5 | Escudo de reemplazo: si fuera a morir este turno, se gira y se quita del combate. | ok |
 | **Cambiante** | Changeling | Estática | fdn | 2 | Es de todos los tipos de criatura a la vez. | ok |
 | **Afinidad** | Affinity | Estática | fdn, rna | 3 | Cuesta {1} menos por cada permanente del tipo indicado que controles. | ok |
-| **Destello** | Flash | Estática | m15, ori, m19, m20, m21, fdn, grn, rna, dom, fra | 66 | Se puede lanzar como instantáneo. | todo |
+| **Destello** | Flash | Estática | m15, ori, m19, m20, m21, fdn, grn, rna, dom, fra | 66 | Se puede lanzar como instantáneo. | par |
 | **Destreza** | Prowess | Disparada | ori, m21, fdn, fra | 23 | +1/+1 hasta el final del turno cada vez que lanzas un hechizo que no sea criatura. | ok |
 | **Convocar** | Convoke | Alternativa | m15, grn, fra | 36 | Puedes girar criaturas para pagar el maná; cada una paga {1} o un maná de su color. | ok |
 | **Adivinar** | Scry | Acción | ori, m19, m20, m21, fdn, rna, war, dom | 73 | Mira las N de arriba y deja cada una arriba (en orden) o abajo. | ok |
@@ -77,19 +77,19 @@ Mecánicas del juego que **no aparecen en ninguno de estos once sets** (comproba
 | **Incursión** | Raid | Condición | fdn | 10 | Se cumple si atacaste con una criatura este turno. | ok |
 | **Umbral** | Threshold | Condición | fdn, fra | 10 | Se cumple si hay siete o más cartas en tu cementerio. | ok |
 | **Mórbido** | Morbid | Condición | fdn | 5 | Se cumple si una criatura murió este turno. | ok |
-| **Feroz** | Ferocious | Condición | fdn | 1 | Se cumple si controlas una criatura con fuerza 4 o más. | todo |
-| **Formidable** | Formidable | Condición | fdn | 1 | Se cumple si las criaturas que controlas suman fuerza 8 o más. | todo |
-| **Batallón** | Battalion | Disparada | m21, war | 2 | Al atacar con tres o más criaturas. | todo |
+| **Feroz** | Ferocious | Condición | fdn | 1 | Se cumple si controlas una criatura con fuerza 4 o más. | par |
+| **Formidable** | Formidable | Condición | fdn | 1 | Se cumple si las criaturas que controlas suman fuerza 8 o más. | par |
+| **Batallón** | Battalion | Disparada | m21, war | 2 | Al atacar con tres o más criaturas. | par |
 | **Mentor** | Mentor | Disparada | grn | 13 | Al atacar, pon un +1/+1 a una criatura atacante con fuerza menor. | ok |
 | **Sotobosque** | Undergrowth | Condición | grn | 12 | Cuenta las cartas de criatura en tu cementerio. | par |
 | **Apéndice** | Addendum | Condición | rna | 9 | Si lanzas el hechizo en tu fase principal, se aplica el efecto extra. | ok |
 | **Más allá** | Afterlife | Disparada | rna | 10 | Cuando muere, crea N Espíritus 1/1 blancos con volar. | ok |
 | **Disturbio** | Riot | Disparada | rna | 11 | Al entrar, elige: prisa o un +1/+1. | ok |
-| **Dominio** | Domain | Condición | fra | 1 | Cuenta los tipos de tierra básica distintos entre tus tierras. | todo |
+| **Dominio** | Domain | Condición | fra | 1 | Cuenta los tipos de tierra básica distintos entre tus tierras. | par |
 | **Contemplar** | Behold | Acción | fra | 2 | Revela una carta del tipo indicado o elige un permanente de ese tipo que controles. | par |
-| **Alianza** | Alliance | Disparada | fdn | 1 | Se dispara cuando otra criatura entra bajo tu control. | todo |
-| **Histórico** | Historic | Condición | dom | 23 | Artefacto, legendario o saga: una carta histórica. | todo |
-| **Conjuro legendario** | Legendary sorcery | Restricción | dom | 6 | Solo se puede lanzar si controlas un planeswalker o una criatura legendaria. | todo |
+| **Alianza** | Alliance | Disparada | fdn | 1 | Se dispara cuando otra criatura entra bajo tu control. | par |
+| **Histórico** | Historic | Condición | dom | 23 | Artefacto, legendario o saga: una carta histórica. | par |
+| **Conjuro legendario** | Legendary sorcery | Restricción | dom | 6 | Solo se puede lanzar si controlas un planeswalker o una criatura legendaria. | par |
 | **Empoderar a Jace** | Empower Jace | Nueva (FRA) | fra | 35 | Pon N contadores de lealtad en una ficha de planeswalker Jace que controles; si no hay, crea una (0 lealtad, «[−1]: Vigilar 1», «[−3]: Roba una carta»). | ok |
 | **Preparada** | Prepared | Nueva (FRA) | fra | 24 | Criatura con un conjuro detrás: mientras está preparada puedes lanzar una copia de ese conjuro; al hacerlo deja de estarlo. | ok |
 | **Tesoro (ficha)** | Treasure | Ficha | m20, m21, fdn, rna, fra | 14 | Ficha de artefacto: «{T}, sacrificar: añade un maná de cualquier color». | ok |

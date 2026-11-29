@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#070a0e">
-<title>Magic TCG · Tres formatos, un comandante</title>
+<title>Magic TCG · Cuatro formatos de juego</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,850&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -188,9 +188,14 @@ footer{
 footer a{color:#a9b4c0;text-decoration:none;border-bottom:1px dotted #ffffff33}
 footer a:hover{color:var(--gold);border-bottom-color:var(--gold)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.skip-link{position:fixed;left:12px;top:-60px;z-index:9999;padding:10px 14px;
+  border-radius:8px;background:#f6e7bb;color:#1d1408;font-weight:800;text-decoration:none}
+.skip-link:focus{top:12px}
+.grid a:focus-visible{outline:3px solid #f6e7bb;outline-offset:4px}
 </style>
 </head>
 <body>
+<a class="skip-link" href="#formatGrid">Ir a los formatos</a>
 <div class="wrap">
 
   <header>
@@ -200,13 +205,13 @@ footer a:hover{color:var(--gold);border-bottom-color:var(--gold)}
     <p class="eyebrow" data-i18n="eyebrow">Magic TCG · mesa de juego</p>
     <h1 data-i18n-html="h1">Cuatro formas de jugar<br>a <em>Magic</em>.</h1>
     <p class="lede" data-i18n="lede">
-      Tres variantes completas que corren en el navegador: elige formato, arma el mazo y juega
+      Cuatro variantes completas que corren en el navegador: elige formato, arma el mazo y juega
       contra la IA con reglas de verdad — zonas, fases, combate, pila y mulligan.
     </p>
     <div class="rule"></div>
   </header>
 
-  <main class="grid">
+  <main class="grid" id="formatGrid" tabindex="-1">
 
     <a class="fmt" href="standard.html">
       <div class="shot">
@@ -248,7 +253,7 @@ footer a:hover{color:var(--gold);border-bottom-color:var(--gold)}
         <ul class="facts">
           <li data-i18n="facts.60">60 cartas</li>
           <li data-i18n="facts.life30">30 vidas</li>
-          <li data-i18n="facts.cmd21">21 de daño de comandante</li>
+          <li data-i18n="facts.noCmd">Sin daño de comandante</li>
         </ul>
         <p class="go"><span class="cta" data-i18n="brawl.cta">Jugar Brawl →</span></p>
       </div>
@@ -369,7 +374,7 @@ const I18N = {
 
     'facts.60':'60 cartas','facts.100':'100 cartas','facts.2x20':'2 × 20 cartas',
     'facts.life30':'30 vidas','facts.life40':'40 vidas','facts.life20':'20 vidas',
-    'facts.cmd21':'21 de daño de comandante','facts.sg40':'40 singleton',
+    'facts.cmd21':'21 de daño de comandante','facts.noCmd':'Sin daño de comandante','facts.sg40':'40 singleton',
 
     'forge.tag':'Constructor de mazos · cinco formatos',
     'forge.title':'La Forja de mazos',
@@ -414,7 +419,7 @@ const I18N = {
 
     'facts.60':'60 cards','facts.100':'100 cards','facts.2x20':'2 × 20 cards',
     'facts.life30':'30 life','facts.life40':'40 life','facts.life20':'20 life',
-    'facts.cmd21':'21 commander damage','facts.sg40':'40 singleton',
+    'facts.cmd21':'21 commander damage','facts.noCmd':'No commander damage','facts.sg40':'40 singleton',
 
     'forge.tag':'Deck builder · five formats',
     'forge.title':'The Deck Forge',
@@ -430,7 +435,7 @@ const I18N = {
     'doc.title':'Magic TCG · Trois formats, un commandant',
     'eyebrow':'Magic TCG · table de jeu',
     'h1':'Trois façons de jouer<br>avec <em>un commandant</em>.',
-    'lede':'Trois variantes complètes qui tournent dans le navigateur : choisissez un format, montez le deck et jouez contre l’IA avec de vraies règles — zones, phases, combat, pile et mulligan.',
+    'lede':'Quatre variantes complètes qui tournent dans le navigateur : choisissez un format, montez le deck et jouez contre l’IA avec de vraies règles — zones, phases, combat, pile et mulligan.',
 
     'std.badge':'Le classique',
     'std.tag':'Soixante cartes, vingt points de vie',
@@ -459,7 +464,7 @@ const I18N = {
 
     'facts.60':'60 cartes','facts.100':'100 cartes','facts.2x20':'2 × 20 cartes',
     'facts.life30':'30 points de vie','facts.life40':'40 points de vie','facts.life20':'20 points de vie',
-    'facts.cmd21':'21 blessures de commandant','facts.sg40':'40 singleton',
+    'facts.cmd21':'21 blessures de commandant','facts.noCmd':'Sans dégâts de commandant','facts.sg40':'40 singleton',
 
     'forge.tag':'Constructeur de decks · cinq formats',
     'forge.title':'La Forge de decks',

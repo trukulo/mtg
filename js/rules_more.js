@@ -90,6 +90,8 @@
         'rm.crewSub': '{c}: gira criaturas con fuerza total {n} o más.',
         'rm.crewDone': '{c} se convierte en criatura hasta el final del turno.',
         'rm.exhaustUsed': 'La habilidad de agotar de {c} ya se usó.'
+        ,'rm.transform':'Transformar'
+        ,'rm.transformDone':'Se transforma: {c}.'
       });
       Object.assign(I18N.en, {
         'rm.army': 'A {k} Army token is created.',
@@ -136,6 +138,8 @@
         'rm.crewSub': '{c}: tap creatures with total power {n} or more.',
         'rm.crewDone': '{c} becomes a creature until end of turn.',
         'rm.exhaustUsed': '{c} already used its exhaust ability.'
+        ,'rm.transform':'Transform'
+        ,'rm.transformDone':'Transforms: {c}.'
       });
       Object.assign(I18N.fr, {
         'rm.army': 'Un jeton d’Armée {k} est créé.',
@@ -182,11 +186,22 @@
         'rm.crewSub': '{c} : engagez des créatures de force totale {n} ou plus.',
         'rm.crewDone': '{c} devient une créature jusqu’à la fin du tour.',
         'rm.exhaustUsed': '{c} a déjà utilisé sa capacité d’épuisement.'
+        ,'rm.transform':'Transformer'
+        ,'rm.transformDone':'Se transforme : {c}.'
       });
     }
   } catch (e) {}
 
   const COST0 = costOf;   /* ya incluye el «cuesta N menos» de rules-core */
+  /* piloto automatico: el jugador no decide nada, asi que ninguna ventana debe
+     quedarse esperando un clic (se pararia el turno). */
+  const autoPilot = () => {
+    /* `G` y `MP` son `let` de nivel superior: existen como global lexico pero no
+       como propiedad de `window`, asi que se comprueban con typeof. */
+    try { return !!(typeof G !== 'undefined' && G && G.auto) && !(typeof MP !== 'undefined' && MP && MP.live && MP.role === 'guest'); }
+    catch (e) { return false; }
+  };
+
 
   /* ---------- selector flotante (reusa la piel de rules-core) ---------- */
   function picker(title, sub, opts, cb, onCancel, art) {
@@ -207,6 +222,16 @@
     });
     const cl = box.querySelector('[data-close]');
     if (cl) cl.onclick = () => { box.remove(); if (typeof onCancel === 'function') onCancel(); };
+    /* Con «Pilote : SÍ» no se espera: se marca la primera opcion disponible (la
+       que elegiria la IA) y se resuelve sola, para que el turno siga. */
+    if (autoPilot()) {
+      let k = opts.findIndex(o => o && !o.dis);
+      if (k < 0) k = 0;
+      const ab = box.querySelector('[data-i="' + k + '"]');
+      if (ab) { ab.classList.add('ai'); ab.style.outline = '2px solid #e8cf91'; ab.style.outlineOffset = '2px'; }
+      setTimeout(() => { if (box.parentNode) { box.remove(); cb(k); } }, 700);
+      return box;
+    }
     return box;
   }
 
@@ -469,6 +494,18 @@
     let mod = oracle, changed = false;
     try {
       const src = srcName || nameOf(card);
+      if(/choose (?:one|two|both|up to)/i.test(mod)&&P===G.you&&!quiet){
+        const semis=mod.split(/[;\n]/).map(s=>s.trim()).filter(Boolean);
+        const options=semis.slice(0,4).filter(s=>/—|-/.test(s));
+        if(options.length>=2){
+          const title=(LANG==='fr')?'Choisir un mode':((LANG==='en')?'Choose a mode':'Elegir modo');
+          picker(title,src,options.map(s=>({label:s.replace(/^(choose [^—-]+[—-]\s*)/i,'')})),i=>{
+            const clean=options[i].replace(/^[^—-]*[—-]\s*/,'');
+            applySpell(P,Object.assign({},card,{oracle:clean}),srcName,true);
+          });
+          return true;
+        }
+      }
 
       /* «si fue estimulado» */
       if (/was kicked/i.test(mod)) {
@@ -493,6 +530,39 @@
       if (/if you cast this spell during your main phase,/i.test(mod)) {
         mod = mod.replace(/if you cast this spell during your main phase,\s*/gi, '');
         changed = true;
+      }
+      /* condiciones generales incluidas en los sets: ferocious, formidable,
+         domain e historic. Se conservan solo las consecuencias que cumplen. */
+      if (/ferocious/i.test(mod)) {
+        const ok=(P.bf||[]).filter(isCrea).some(x=>{const p=(typeof pwOf==='function'?pwOf(x):(x.pow||0)+(x.a||0));return p>=4});
+        mod=ok?mod.replace(/ferocious\s*[—:-]?\s*/gi,''):'';
+        changed=true;
+        if(!mod)return true;
+      }
+      if (/formidable/i.test(mod)) {
+        const total=(P.bf||[]).filter(isCrea).reduce((n,x)=>n+(typeof pwOf==='function'?pwOf(x):((x.pow||0)+(x.a||0))),0);
+        mod=total>=8?mod.replace(/formidable\s*[—:-]?\s*/gi,''):'';
+        changed=true;
+        if(!mod)return true;
+      }
+      if (/domain/i.test(mod)) {
+        const types=new Set();
+        (P.bf||[]).filter(x=>x.card&&(x.card.basic||isLand(x))).forEach(x=>{
+          const o=low(x.card.type||'');
+          if(/\bplains\b/.test(o))types.add('W');
+          if(/\bisland\b/.test(o))types.add('U');
+          if(/\bswamp\b/.test(o))types.add('B');
+          if(/\bmountain\b/.test(o))types.add('R');
+          if(/\bforest\b/.test(o))types.add('G');
+        });
+        mod=mod.replace(/domain\s*[—:-]?\s*\w*/gi,`${types.size} domain`);
+        changed=true;
+      }
+      if (/historic/i.test(mod)) {
+        const ok=(P.bf||[]).some(x=>x.card&&(/artifact|legendary|saga/i.test(String(x.card.type||''))));
+        mod=ok?mod.replace(/historic\s*[—:-]?\s*/gi,''):'';
+        changed=true;
+        if(!mod)return true;
       }
 
       /* «si se lanzó desde el cementerio» */
@@ -864,7 +934,7 @@
       if (isSplit(card)) {
         const faces = splitFaces(card);
         if (!faces.length) return playBase.apply(this, arguments);
-        if (P === G.you && G.turn === 'you') {
+        if (P === G.you && G.turn === 'you' && !autoPilot()) {
           if (G._splitBusy) return false;
           G._splitBusy = true;
           picker(T('rm.splitPick'), T('rm.splitSub', { c: nameOf(card) }),
@@ -1017,6 +1087,33 @@
     return b;
   }
 
+  function transformPermanent(P, perm) {
+    if(!P||!perm||!perm.card)return false;
+    const faces=perm.card.faces||[];
+    if(faces.length<2)return false;
+    perm._transformed=!perm._transformed;
+    const face=perm._transformed?faces[1]:faces[0];
+    if(!face)return false;
+    const old=perm.card;
+    perm.card=Object.assign({},old, {
+      name:face.name||old.name,
+      type:face.type||old.type,
+      oracle:face.oracle||old.oracle||'',
+      mana:face.mana||old.mana||'',
+      cmc:face.cmc!=null?face.cmc:old.cmc,
+      pow:face.pow!=null?face.pow:old.pow,
+      tou:face.tou!=null?face.tou:old.tou,
+      kw:(face.keywords||old.kw||[]).slice(),
+      faces:old.faces
+    });
+    perm.pow=face.pow!=null?face.pow:(old.pow||0);
+    perm.tou=face.tou!=null?face.tou:(old.tou||0);
+    log(T('rm.transformDone',{c:nameOf(perm)})||((LANG==='en')?'Transforms: '+nameOf(perm):((LANG==='fr')?'Se transforme : '+nameOf(perm):perm._transformed?'Se transforma: '+nameOf(perm):'Cara frontal: '+nameOf(perm))),who(P));
+    try{if(typeof applyTrigger==='function')applyTrigger(P,perm,'transform')}catch(e){}
+    try{renderBoard()}catch(e){}
+    return true;
+  }
+
   function paintPerms() {
     const zone = document.getElementById('jYouBf');
     if (!zone || !G.you) return;
@@ -1044,6 +1141,14 @@
           el.appendChild(cr);
         }
       } else if (cr) cr.remove();
+
+      let tr=el.querySelector('.rm-transform');
+      if((perm.card.faces||[]).length>=2){
+        if(!tr){
+          tr=makeBadge('rm-transform','↻',T('rm.transform'),()=>transformPermanent(G.you,perm));
+          el.appendChild(tr);
+        }
+      }else if(tr)tr.remove();
 
       const face = (perm.card.faces || [])[1];
       let p = el.querySelector('.rm-prep');
@@ -1152,6 +1257,59 @@
     };
   }
 
+  /* Alliance y battalion: disparadores por entrada y número de atacantes. */
+  if (typeof applyTrigger === 'function') {
+    const allianceBase = applyTrigger;
+    applyTrigger = function (P, perm, kind) {
+      const r = allianceBase.apply(this, arguments);
+      if (P && perm && kind === 'etb' && isCrea(perm)) {
+        (P.bf||[]).forEach(src=>{
+          if(!src||src===perm||!src.card)return;
+          const o=textOf(src.card);
+          if(!/alliance/i.test(o))return;
+          String(o).replace(/\n/g,' ').split(/\.\s+/).filter(s=>/alliance/i.test(s)).forEach(s=>{
+            const eff=s.replace(/^alliance\s*[—:-]?\s*/i,'');
+            try{applySpell(P,Object.assign({},src.card,{oracle:eff}),nameOf(src),true)}catch(e){}
+          });
+        });
+      }
+      return r;
+    };
+  }
+  if (typeof attackTriggers === 'function') {
+    const battalionBase=attackTriggers;
+    attackTriggers=function(P){
+      const r=battalionBase.apply(this,arguments);
+      if(!P)return r;
+      const attackers=(P.bf||[]).filter(x=>isCrea(x)&&x.tapped);
+      if(attackers.length<3)return r;
+      (P.bf||[]).forEach(src=>{
+        if(!src||!src.card)return;
+        const o=textOf(src.card);
+        if(!/battalion/i.test(o))return;
+        String(o).replace(/\n/g,' ').split(/\.\s+/).filter(s=>/battalion/i.test(s)).forEach(s=>{
+          const eff=s.replace(/^battalion\s*[—:-]?\s*/i,'');
+          try{applySpell(P,Object.assign({},src.card,{oracle:eff}),nameOf(src),true)}catch(e){}
+        });
+      });
+      return r;
+    };
+  }
+  if (typeof playFromHand === 'function') {
+    const legendaryBase=playFromHand;
+    playFromHand=function(P,idx,asCommander){
+      if(P===G.you&&!G.over){
+        const name=P.hand&&P.hand[idx];
+        const card=name?cardOf2(name):null;
+        if(card&&/legendary sorcery/i.test(textOf(card))){
+          const ok=(P.bf||[]).some(x=>x.card&&(/legendary/i.test(String(x.card.type||''))||isPW(x.card)));
+          if(!ok){if(typeof toast==='function')toast('Conjuro legendario: controla un permanente legendario o un planeswalker.');return false}
+        }
+      }
+      return legendaryBase.apply(this,arguments);
+    };
+  }
+
   /* la vida al empezar cada turno, para el espectáculo */
   if (typeof untapAll === 'function') {
     const untapBase = untapAll;
@@ -1173,6 +1331,6 @@
     spectacleCost, spectacleOK, hasJace, cycleCard, castPreparedCopy, withConvoke,
     moreAbilities, canUseMore, useMore, resolveRiot, undergrowth, stripKicked, keepKicked,
     isSplit, splitFaces, castSplit, castFromGrave, flashbackInfo, cleanGyText,
-    handleRegenerate, crewN, canCrew, doCrew, uncrewAll
+    handleRegenerate, crewN, canCrew, doCrew, uncrewAll, transformPermanent
   };
 })();
