@@ -8,14 +8,15 @@
   const NUM_WORDS = {a:1, an:1, one:1, two:2, three:3, four:4, five:5,
     six:6, seven:7, eight:8, nine:9, ten:10};
 
+  /* Texto de reglas en inglés (`en` es la copia explícita, `oracle` es
+     Scryfall). Nunca el texto traducido que se muestra en la carta. */
+  function enText(c) { return String((c && (c.en || c.oracle_en || c.oracle)) || ''); }
+
   function numberFrom(value) {
     if (/^\d+$/.test(String(value))) return Number(value);
     return NUM_WORDS[String(value || '').toLowerCase()] || 0;
   }
 
-  /* Foto barata del estado que los efectos pueden mover. Sirve para no repetir
-     un efecto que el motor del tablero ya aplicó (F1.1 del plan): si algo cambió
-     entre la llamada y la vuelta, el compilador no vuelve a aplicarlo. */
   /* El estado vive en la constante `G` de cada tablero (declaración léxica),
      no en `window.G`: hay que resolverla con `typeof` o la foto sale vacía. */
   function currentGame() {
@@ -24,20 +25,37 @@
     return null;
   }
 
-  function gameStateSignature() {
+  /* Foto del estado por jugador **y por facetas** (F1.1 del plan: un efecto, una
+     vez). Se mira cada zona y la vida por separado, no un resumen de todo: así
+     una carta con dos efectos no pierde el segundo porque el motor base ya haya
+     movido otra cosa. En «Destroy target creature. You gain 3 life.» el motor
+     destruye (campo) y el compilador sigue viendo la vida intacta, de modo que
+     cobra las 3 vidas una vez y solo una. */
+  function stateSnapshot() {
     const G = currentGame();
-    if (!G) return '';
-    const side = p => p ? [
-      p.life | 0,
-      (p.hand || []).length,
-      (p.bf || []).length,
-      (p.gy || []).length,
-      (p.deck || []).length,
-      (p.exile || p.ex || []).length,
-      (p.bf || []).reduce((n, x) => n + (x.a || 0) + (x.b || 0) + (x.dmg || 0) +
+    if (!G) return null;
+    const side = p => p ? {
+      life: p.life | 0,
+      hand: (p.hand || []).length,
+      field: (p.bf || []).length,
+      graveyard: (p.gy || []).length,
+      library: (p.deck || []).length,
+      exiled: (p.exile || p.ex || []).length,
+      marks: (p.bf || []).reduce((n, x) => n + (x.a || 0) + (x.b || 0) + (x.dmg || 0) +
         (x.tapped ? 1 : 0) + (x.loyalty || 0), 0)
-    ].join(',') : '-';
-    return side(G.you) + '|' + side(G.ai);
+    } : null;
+    return {you: side(G.you), ai: side(G.ai)};
+  }
+
+  /* ¿El motor base ya movió esta faceta de este jugador? Sin foto (una llamada
+     directa al compilador, como en el banco de pruebas) se contesta que no. */
+  function movedByBase(snap, player, facet) {
+    if (!snap || !player) return false;
+    const G = currentGame();
+    const who = G && player === G.you ? 'you' : 'ai';
+    const before = snap.before && snap.before[who];
+    const after = snap.after && snap.after[who];
+    return !!(before && after && before[facet] !== after[facet]);
   }
 
   function splitSentences(text) {
@@ -118,7 +136,9 @@
 
   class AbilityCompiler {
     compile(card) {
-      const oracle = String(card && (card.oracle || card.text || '') || '');
+      /* Siempre inglés: `en` (copia explícita) u `oracle` (Scryfall). El texto
+         traducido que se muestra en la carta no se compila. */
+      const oracle = String(card && (card.en || card.oracle_en || card.oracle) || '');
       const clauses = splitSentences(oracle);
       const abilities = [];
       const properties = [];
@@ -247,55 +267,77 @@
 
     damagePlayer(player, amount, source) {
       if (!player || amount <= 0) return 0;
-      const replaced = this.replacements.apply('damage', amount, {player, source});
-      player.life -= replaced;
-      this.triggers.emit('damage', {player, amount:replaced, source});
-      if (typeof root.checkLife === 'function') root.checkLife();
-      return replaced;
+      /* Único camino: el embudo de la capa rules-core, que es quien sabe de
+         protección y de escudos (Forge: keyword/Protection.java y
+         replacement/ReplaceDamage.java). Restar aquí la vida a pelo cobraba dos
+         veces la parte prevenida; no hay respaldo porque la capa va enlazada en
+         los cuatro tableros. */
+      const dealt = root.RULES.dealDamage(player, player, amount, null, String(source || ''), 'spell');
+      if (dealt > 0) this.triggers.emit('damage', {player, amount: dealt, source});
+      return dealt;
     }
 
-    resolveMissingEffects(sourcePlayer, card, sourceName) {
+    /* Aplica lo que el motor base no movió, **faceta a faceta** (`snap` trae la
+       foto de antes y la de después de la llamada base). Cada efecto mira solo la
+       parte del estado que él toca: vida del jugador que la recibe, campo del que
+       gana el control, marcas del que desgira… */
+    resolveMissingEffects(sourcePlayer, card, sourceName, snap) {
       if (!sourcePlayer || !card) return {handled:false, effects:[]};
       const G = currentGame();
       const opponent = sourcePlayer === (G && G.you) ? (G && G.ai) : (G && G.you);
       const plan = this.planCard(card);
+      const moved = (player, facet) => movedByBase(snap, player, facet);
       let handled = false;
       const effects = [];
 
       plan.filter(a => a.kind === 'resolve').forEach(ability => {
         ability.effects.forEach(effect => {
           if (effect.kind === 'gainLife') {
-            const compound = /damage|destroy|gets \+|dealt|deals/.test(
-              (String(ability.text || '') + ' ' + String(card.oracle || '')).toLowerCase()
-            );
-            if (!compound) return;
+            /* «target player gains N life» no elige objetivo aquí: se cobra al
+               lanzador, como hasta ahora (elegir es cosa del motor). */
+            if (moved(sourcePlayer, 'life')) return;
             handled = true;
             effects.push(effect);
-            if (effect.target === 'target player') this.gainLife(sourcePlayer, effect.amount, sourceName);
-            else this.gainLife(sourcePlayer, effect.amount, sourceName);
+            this.gainLife(sourcePlayer, effect.amount, sourceName);
           } else if (effect.kind === 'loseLife') {
+            const who = effect.target === 'each player' ? [G && G.you, G && G.ai]
+              : effect.target === 'each opponent' ? [G && G.you, G && G.ai].filter(p => p && p !== sourcePlayer)
+              : effect.target === 'you' ? [sourcePlayer]
+              : [opponent];
+            const pending = who.filter(p => p && !moved(p, 'life'));
+            if (!pending.length) return;
             handled = true;
             effects.push(effect);
-            if (effect.target === 'you') this.loseLife(sourcePlayer, effect.amount, sourceName);
-            else if (effect.target === 'opponent' && opponent) this.loseLife(opponent, effect.amount, sourceName);
-            else if (effect.target === 'target player' && opponent) this.loseLife(opponent, effect.amount, sourceName);
-            else if (effect.target === 'each opponent' && G) {
-              [G.you, G.ai].filter(p => p && p !== sourcePlayer).forEach(p => this.loseLife(p, effect.amount, sourceName));
-            }
-            else if (effect.target === 'each player' && G) {
-              [G.you, G.ai].filter(Boolean).forEach(p => this.loseLife(p, effect.amount, sourceName));
+            pending.forEach(p => this.loseLife(p, effect.amount, sourceName));
+          } else if (effect.kind === 'draw') {
+            /* «Draw two cards» que el motor no robó: se roba por la función
+               real, que es la que dispara el trigger de robo. */
+            if (moved(sourcePlayer, 'hand') || moved(sourcePlayer, 'library')) return;
+            handled = true;
+            effects.push(effect);
+            const n = Math.max(0, effect.amount | 0);
+            if (n && typeof root.draw === 'function') root.draw(sourcePlayer, n);
+            else if (n) {
+              for (let i = 0; i < n; i++) {
+                const c = (sourcePlayer.deck || sourcePlayer.lib || []).shift();
+                if (c) (sourcePlayer.hand || []).push(c);
+              }
             }
           } else if (effect.kind === 'damageFace') {
+            if (!opponent || moved(opponent, 'life')) return;
             handled = true;
             effects.push(effect);
-            if (opponent) this.damagePlayer(opponent, effect.amount, sourceName);
+            this.damagePlayer(opponent, effect.amount, sourceName);
           } else if (effect.kind === 'counterSpell') {
+            /* Legado: los contrarrestos de verdad los lleva la pila (`stack-layer`);
+               esta marca solo queda para los hechizos con modo, que no pasan por ella. */
             handled = true;
             effects.push(effect);
             sourcePlayer.counterReady = sourcePlayer.counterReady || [];
             sourcePlayer.counterReady.push({source:sourceName,at:Date.now()});
             if (typeof root.logLine==='function') root.logLine('Counter ready: '+sourceName, sourcePlayer===root.G.you?'you':'ai');
           } else if (effect.kind === 'gainControl') {
+            if (!opponent || moved(opponent, 'field') || moved(sourcePlayer, 'field')) return;
             handled=true;effects.push(effect);
             const foe=opponent;
             if(G&&foe&&Array.isArray(foe.bf)&&foe.bf.length){
@@ -304,18 +346,20 @@
               if(typeof root.logLine==='function')root.logLine('Gained control: '+(perm.card&&perm.card.name||perm.name),sourcePlayer===root.G.you?'you':'ai');
             }
           } else if (effect.kind === 'copy') {
+            if (moved(sourcePlayer, 'field')) return;
             handled=true;effects.push(effect);
             if(typeof root.instantiate==='function'&&card.name){
               const copy=root.instantiate(card.name,false,sourcePlayer.deck||{});
               if(copy)sourcePlayer.bf.push(copy);
             }
           } else if (effect.kind === 'untap') {
+            if (moved(sourcePlayer, 'marks')) return;
             handled=true;effects.push(effect);
             (sourcePlayer.bf||[]).forEach(x=>x.tapped=false);
           }
         });
       });
-      if (typeof root.renderBoard === 'function') root.renderBoard();
+      if (handled && typeof root.renderBoard === 'function') root.renderBoard();
       return {handled, effects};
     }
 
@@ -326,14 +370,15 @@
       if (typeof root.applySpell === 'function') {
         const original = root.applySpell;
         const engine = this;
-        root.applySpell = function (player, card, sourceName, quiet) {
-          if(card&&!card.land&&!quiet)engine.pushStack({card,sourceName,player,at:Date.now()});
-          const before = gameStateSignature();
-          const did = original.call(this, player, card, sourceName, quiet);
-          /* Si el motor base ya movió vida, mano, campo, cementerio, exilio o
-             contadores, el efecto está resuelto: no se aplica otra vez. */
-          if (gameStateSignature() !== before) return did;
-          const compat = engine.resolveMissingEffects(player, card, sourceName);
+        root.applySpell = function (player, card, sourceName, quiet, self) {
+          const before = stateSnapshot();
+          /* `self` es el permanente que dispara la habilidad: sin reenviarlo,
+             «this creature» de una habilidad disparada apunta a otra criatura. */
+          const did = original.call(this, player, card, sourceName, quiet, self);
+          /* Se pasa al compilador la foto de antes y la de después: él decide, por
+             efecto y por faceta, qué falta aplicar (F1.1). */
+          const compat = engine.resolveMissingEffects(player, card, sourceName,
+            {before, after: stateSnapshot()});
           return did || compat.handled;
         };
       }
@@ -376,7 +421,7 @@
           if (role !== 'foe') return list;
           return list.filter(target => {
             if (!target || !target.card) return true;
-            const oracle = String(target.card.oracle || '').toLowerCase();
+            const oracle = String(enText(target.card) || '').toLowerCase();
             if (/\bhexproof\b/.test(oracle)) return false;
             if (/\bprotection from\b/.test(oracle) && root.G && root.G._src) {
               const srcText=String(root.G._src.card&&root.G._src.card.oracle||'').toLowerCase();

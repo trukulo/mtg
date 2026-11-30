@@ -1,0 +1,62 @@
+/* ===== deck-preview-builder · estilos =====
+   Ventana de vista del mazo de la Forja: lista a la izquierda y carta grande a
+   la derecha, con la misma estética oscura y dorada del constructor. */
+.dbv-over{position:fixed;inset:0;z-index:9800;display:none;align-items:center;justify-content:center;
+  padding:22px;background:#03060ad9;backdrop-filter:blur(6px)}
+.dbv-over.on{display:flex}
+.dbv-panel{width:min(1180px,96vw);height:min(86vh,860px);display:flex;flex-direction:column;
+  background:linear-gradient(180deg,#101a22,#0a1117);border:1px solid #ffffff1f;border-radius:16px;
+  box-shadow:0 30px 80px #000000a6;overflow:hidden}
+.dbv-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;
+  padding:14px 18px;border-bottom:1px solid #ffffff14;background:#0c141b}
+.dbv-head h3{margin:0 0 3px;font:700 18px/1.15 "Fraunces",Georgia,serif;color:#e9e3d4}
+.dbv-meta{margin:0;font-size:11.5px;color:#93a1ae}
+.dbv-hint{color:#6f7d8a}
+.dbv-x{background:#ffffff0d;border:1px solid #ffffff24;color:#e9e3d4;border-radius:999px;
+  width:30px;height:30px;line-height:1;cursor:pointer;font-size:13px}
+.dbv-x:hover{background:#e8c57422;border-color:#e8c57488}
+.dbv-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,34%);
+  gap:14px;padding:14px 18px 18px}
+.dbv-list{overflow:auto;padding-right:6px;scrollbar-gutter:stable}
+.dbv-g{margin-bottom:12px}
+.dbv-g h4{display:flex;justify-content:space-between;gap:10px;margin:0 0 4px;padding:0 6px 4px;
+  font:600 10.5px/1 "Hanken Grotesk",sans-serif;letter-spacing:.16em;text-transform:uppercase;
+  color:#a9843c;border-bottom:1px solid #ffffff14}
+.dbv-g h4 span{color:#93a1ae;letter-spacing:0}
+.dbv-row{display:grid;grid-template-columns:34px minmax(0,1fr) auto 20px;grid-template-areas:"q nm mn zk" ". tp tp tp";
+  align-items:center;gap:2px 8px;padding:5px 8px;border-radius:8px;cursor:default;
+  border:1px solid transparent}
+.dbv-row:hover,.dbv-row.sel{background:#e8c57414;border-color:#e8c57440}
+.dbv-row:focus-visible{outline:2px solid #e8c57488;outline-offset:-2px}
+.dbv-row .q{grid-area:q;color:#e8c574;font:700 12px/1 "Hanken Grotesk",sans-serif;text-align:left;opacity:.9}
+.dbv-row .nm{grid-area:nm;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-size:13.5px;color:#e9e3d4}
+.dbv-row .mn{grid-area:mn;font-size:11px;color:#b9c5d0;opacity:.85;white-space:nowrap;
+  display:inline-flex;align-items:center;gap:2px}
+.dbv-row .mn .mpip{width:13px;height:13px;font-size:7.5px}
+.dbv-row .mn .cpip{width:8px;height:8px}
+/* fila con el color sólido de la carta (colorRowAttr): la tinta viene en --row-ink */
+.dbv-row[data-colors]{border-color:#00000055}
+.dbv-row[data-colors] .nm,.dbv-row[data-colors] .q{color:var(--row-ink,#eaf2f8)}
+.dbv-row[data-colors] .mn,.dbv-row[data-colors] .tp{color:var(--row-ink,#c3ced8);opacity:.92}
+.dbv-row[data-colors] .zk{color:var(--row-ink,#eaf2f8)}
+.dbv-row[data-colors].sel{box-shadow:inset 0 0 0 2px #e8c574cc}
+.dbv-row .tp{grid-area:tp;font-size:10.5px;color:#7f8d9a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dbv-row .zk{grid-area:zk;color:#93a1ae;text-align:center;border-radius:6px;cursor:pointer;font-size:12px}
+.dbv-row .zk:hover{color:#e8c574;background:#e8c5741f}
+.dbv-row.cmd .nm{color:#e8c574;font-weight:600}
+.dbv-fig{margin:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;min-width:0}
+.dbv-fig img{display:block;width:100%;max-height:100%;aspect-ratio:745/1040;object-fit:contain;
+  border-radius:12px;background:#0a1016;box-shadow:0 12px 34px #000000a6}
+.dbv-fig figcaption{font-size:11.5px;color:#93a1ae;text-align:center;line-height:1.35}
+.dbv-empty{margin:8px 6px;font-size:13px;color:#93a1ae}
+.dbv-zoom{position:fixed;inset:0;z-index:9900;display:none;align-items:center;justify-content:center;
+  background:#000000d6;cursor:zoom-out;padding:20px}
+.dbv-zoom.on{display:flex}
+.dbv-zoom img{max-width:min(96vw,760px);max-height:88vh;width:auto;height:auto;
+  aspect-ratio:745/1040;border-radius:12px;box-shadow:0 24px 70px #000000cc}
+.dbv-zcap{position:absolute;bottom:14px;left:0;right:0;text-align:center;font-size:12px;color:#c8d2dc}
+@media (max-width:760px){
+  .dbv-body{grid-template-columns:1fr}
+  .dbv-fig{display:none}
+}

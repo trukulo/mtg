@@ -8,7 +8,7 @@
 <title>Forja de mazos · Magic TCG</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,850&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,850&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" onload="this.rel='stylesheet'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,850&family=Hanken+Grotesk:wght@400;500;600;700&display=swap"></noscript>
 <style>
 :root{
   --bg:#070a0e;--panel:#0e161d;--panel2:#121d26;--line:#ffffff1a;--line2:#ffffff10;
@@ -89,7 +89,8 @@ label,.lbl{font:600 10.5px/1 "Hanken Grotesk",sans-serif;letter-spacing:.14em;te
 .cmdslot{display:flex;align-items:center;gap:10px;flex:1;min-width:0;border:1px dashed #ffffff2b;
   border-radius:11px;padding:8px 12px;background:#ffffff05;min-height:56px}
 .cmdslot.has{border-style:solid;border-color:#e8c57466;background:#e8c5740d}
-.cmdslot img{width:34px;height:47px;object-fit:cover;border-radius:5px;flex:0 0 auto}
+/* la carta entera, no el recorte de arte: 34×47 ya tiene la proporción de la carta */
+.cmdslot img{width:34px;height:47px;object-fit:contain;border-radius:5px;flex:0 0 auto;background:#0d151c}
 .cmdslot .cn{min-width:0}
 .cmdslot b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cmdslot span{font-size:11.5px;color:var(--muted)}
@@ -199,10 +200,13 @@ details.import textarea.drop{outline:2px dashed var(--gold);outline-offset:2px}
 .deckname{width:100%;margin-top:10px}
 .cmdcard{display:flex;gap:10px;align-items:center;border:1px solid #e8c57444;border-radius:11px;
   padding:8px 10px;background:#e8c5740d;margin-top:10px}
-.cmdcard img{width:40px;height:56px;border-radius:5px;object-fit:cover}
+.cmdcard img{width:40px;height:56px;border-radius:5px;object-fit:contain;background:#0d151c}
 .cmdcard{cursor:zoom-in}
 .cmdcard .lab{font:700 9.5px/1 "Hanken Grotesk",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--gold2)}
 .cmdcard b{display:block;font-size:13px}
+.cmdcard .cmdinfo{min-width:0;flex:1}
+.cmdcard .cmdprint{display:block;margin-top:3px;font:600 9.5px/1.2 "Hanken Grotesk",sans-serif;color:#8d9aa6;letter-spacing:.08em;text-transform:uppercase}
+.cmdcard .pset{margin-left:auto;flex:none}
 .deckgroups{margin-top:12px}
 .dgroup{margin-top:10px}
 .dgroup h4{margin:0 0 5px;font:600 10.5px/1 "Hanken Grotesk",sans-serif;letter-spacing:.14em;
@@ -427,6 +431,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .hordecard b{display:block;font-size:12px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hordecard small{display:block;font-size:10.5px;line-height:1.35;color:#9aa8b5;margin-top:1px}
 .hordecard .pt{font:600 10px/1.2 "Hanken Grotesk",sans-serif;color:#c9b071;white-space:nowrap;text-align:right}
+.hordecard[data-colors]{border-radius:7px;border-bottom-color:#00000055;margin-bottom:2px;
+  padding-left:6px;padding-right:6px}
+.hordecard[data-colors] b,.hordecard[data-colors] .q,.hordecard[data-colors] .pt{color:var(--row-ink,#eaf2f8)}
+.hordecard[data-colors] small{color:var(--row-ink,#c3ced8);opacity:.85}
+.hordecard[data-colors]:hover{filter:brightness(1.06)}
 .htag{display:inline-block;font:600 8.5px/1 "Hanken Grotesk",sans-serif;letter-spacing:.05em;text-transform:uppercase;
   border:1px solid #ffffff1c;border-radius:999px;padding:2px 5px;margin:3px 3px 0 0;color:#aebbc7}
 .htag.dmg{border-color:#f0746a55;color:#f3b4ad}
@@ -476,7 +485,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   min-height:92px;display:flex;flex-direction:column;gap:3px}
 .pkcard b{font-size:10.5px;line-height:1.2;color:#e6eef7}
 .pktype{font-size:9px;color:#8d9aa6;line-height:1.2}
-.pkmana{position:absolute;top:4px;right:5px;font-size:9px;color:#cfd9e4;opacity:.85}
+.pkmana{position:absolute;top:4px;right:5px;font-size:9px;color:#cfd9e4;opacity:.85;
+  display:flex;align-items:center;gap:1px}
+.pkmana .mpip{width:12px;height:12px;font-size:7px;box-shadow:inset 0 0 0 1px #00000055}
 .pknew{position:absolute;left:5px;top:4px;font:700 8px/1 "Hanken Grotesk",sans-serif;letter-spacing:.08em;
   text-transform:uppercase;color:#1a1206;background:#e8c574;border-radius:3px;padding:2px 3px}
 .pkcount{font-size:9px;color:#f1e2b6}
@@ -606,6 +617,47 @@ h1{font-size:clamp(24px,2.5vw,34px)}
   text-align:center;color:#c3ced8;font-size:13px;line-height:1.5}
 .deckfilter{display:flex;gap:6px;align-items:center;margin-top:12px}
 .deckfilter input{flex:1}
+.deckfilter{flex-wrap:wrap}
+.deckfilter input{flex:1 1 100%;min-width:0}
+.deckfilter select{flex:0 0 auto;max-width:152px;padding:6px 8px;font-size:12px;border-radius:8px;
+  border:1px solid #ffffff1c;background:#0f1720;color:#dfe7ee}
+.deckfilter .btn{padding:6px 9px;font-size:11.5px}
+/* ficha del mazo: arquetipo, bracket y guía de tres líneas */
+.deckbrief{margin-top:8px;border:1px solid #ffffff14;border-radius:11px;padding:9px 11px;background:#ffffff05}
+.deckbrief[hidden]{display:none}
+.dbhead{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.dbtag{font:700 9.5px/1 "Hanken Grotesk",system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;
+  color:#93a5b8;border:1px solid #ffffff1f;border-radius:999px;padding:4px 7px}
+.dbtag.br{color:#f6e7bd;border-color:#e8c57466;background:#e8c5741a;letter-spacing:.08em}
+.dbline{flex:1 1 100%;font-size:11px;color:#a9b7c4;margin-top:2px}
+.dbguide{margin:7px 0 0;padding:0;list-style:none;display:grid;gap:3px}
+.dbguide li{font-size:11.5px;line-height:1.35;color:#b9c5d0}
+.dbguide b{color:#e8c574;font-weight:600;margin-right:4px}
+body.adv .deckbrief{margin:0 0 8px}
+/* categoría de la carta (como las tags de Moxfield), en la fila del mazo */
+.dcat{appearance:none;border:1px solid #ffffff1c;background:#ffffff08;color:#c8d3dd;border-radius:6px;
+  padding:2px 4px;font:600 10px/1.5 "Hanken Grotesk",sans-serif;letter-spacing:.02em;max-width:98px;
+  margin-left:6px;vertical-align:middle;cursor:pointer}
+.dcat:hover{border-color:#ffffff38;color:#eef4f9}
+.dcat:focus{outline:1px solid #e8c57466}
+#deckList.grid .dcat{display:none}
+body.adv #deckList.grid .dcat{display:none}
+body.adv .drow{grid-template-columns:auto minmax(0,1fr) auto auto auto}
+body.adv .dcat{margin-left:0;max-width:110px}
+/* banco de ideas */
+.maybebox{margin-top:12px;border:1px dashed #ffffff1f;border-radius:12px;padding:9px 11px 11px;background:#ffffff04}
+.maybebox[hidden]{display:none}
+body.adv #maybeBox{grid-column:2}
+.maybehead{display:flex;align-items:baseline;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.maybehead b{font:600 11px/1 "Hanken Grotesk",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#93a5b8}
+.maybehead .btn{margin-left:auto;padding:4px 8px;font-size:11px}
+.maybelist{display:flex;flex-wrap:wrap;gap:6px}
+.maybe{display:flex;align-items:center;gap:6px;border:1px solid #ffffff14;border-radius:8px;
+  padding:4px 7px;background:#ffffff07;font-size:11.5px;max-width:280px}
+.maybe .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.maybe .q{color:#e8c574;font-weight:700}
+.maybe button{border:0;background:none;color:#93a1ae;cursor:pointer;font-size:13px;padding:0 1px;line-height:1}
+.maybe button:hover{color:#eef4f9}
 .decktools{position:sticky;bottom:0;z-index:10;margin:12px 0 0;padding:10px 0 8px;
   border-top:1px solid var(--line2);
   background:linear-gradient(180deg,#0b141b00,#0b141bf5 42%,#0b141bfa);
@@ -995,6 +1047,11 @@ body.mode-packs .pkalbum .pkgrid{grid-template-columns:repeat(auto-fill,minmax(9
     <div class="xs muted" id="saveHint" style="margin-top:6px">Guardado automático en este navegador.</div>
     <div id="deckCmd"></div>
     <div class="stats" id="deckStats"></div>
+    <div class="deckbrief" id="deckBrief" hidden>
+      <div class="dbhead"><span class="dbtag" id="dbArch"></span><span class="dbtag br" id="dbBr"></span>
+        <span class="dbline" id="dbLine"></span></div>
+      <ul class="dbguide" id="dbGuide"></ul>
+    </div>
     <div class="srcrow" id="srcRow"></div>
     <div class="comprow" id="compRow"></div>
     <div class="analysis-tabs" id="analysisTabs" role="tablist" aria-label="Análisis del mazo">
@@ -1016,8 +1073,27 @@ body.mode-packs .pkalbum .pkgrid{grid-template-columns:repeat(auto-fill,minmax(9
     <div class="issues" id="deckIssues"></div>
     <div id="buyBox"></div>
     <div class="deckfilter"><input type="search" id="deckFilter" placeholder="Filtrar el mazo por nombre o tipo…" autocomplete="off">
-      <button class="btn sec sm" id="deckView" title="Alternar entre lista y cartas" style="margin-top:6px">Vista: lista</button></div>
+      <select id="deckGroup" title="Agrupar las cartas del mazo" aria-label="Agrupar las cartas">
+        <option value="type">Agrupar: tipo</option>
+        <option value="cat">Agrupar: categoría</option>
+        <option value="cmc">Agrupar: coste</option>
+        <option value="color">Agrupar: color</option>
+        <option value="none">Sin agrupar</option>
+      </select>
+      <select id="deckSort" title="Ordenar las cartas del mazo" aria-label="Ordenar las cartas">
+        <option value="cmc">Orden: coste</option>
+        <option value="name">Orden: nombre</option>
+        <option value="price">Orden: precio</option>
+      </select>
+      <button class="btn sec sm" id="deckView" title="Alternar entre lista y cartas" style="margin-top:6px">Vista: lista</button>
+      <button class="btn sec sm" id="deckAutoCat" title="Asignar categoría a las cartas que no la tengan">Auto-clasificar</button>
+      </div>
     <div class="deckgroups" id="deckList"></div>
+    <div class="maybebox" id="maybeBox" hidden>
+      <div class="maybehead"><b>Banco de ideas</b><span id="maybeCount" class="mu xs">0</span>
+        <button class="btn sec sm" id="maybeClear" title="Vaciar el banco de ideas">Vaciar</button></div>
+      <div class="maybelist" id="maybeList"></div>
+    </div>
     <div class="deckempty" id="deckEmpty">Todavía no hay cartas. Usa el buscador o genera un mazo completo.</div>
     <details class="fx-more">
       <summary>Más acciones del mazo</summary>
@@ -1081,6 +1157,10 @@ body.mode-packs .pkalbum .pkgrid{grid-template-columns:repeat(auto-fill,minmax(9
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<!-- coste de maná y color de carta: antes que el motor, para que el primer
+     pintado del mazo ya salga con símbolos y filas de color -->
+<link rel="stylesheet" id="mana-icons-css" href="css/mana_icons.css?v=20261130e">
+<script id="mana-icons" src="js/mana_icons.js?v=20261130e"></script>
 <script>
 /* =========================================================
    Forja de mazos · dos talleres, una sola lista
@@ -1130,6 +1210,10 @@ const S = {
   rarity:'',
   effect:'',
   deckView:'list',
+  groupBy:'type',        /* type | cat | cmc | color | none */
+  sortBy:'cmc',          /* cmc | name | price */
+  cats:['Rampa','Robo','Respuesta','Barrido','Tutores','Fichas','Tierras','Otros'],
+  maybe:[],
   analysisTab:'summary',
   booted:false
 };
@@ -1195,14 +1279,30 @@ function mini(c){
     ci:c.ci || [], colors:c.colors || [], basic:!!c.basic,
     art:c.art || '', img:c.img || c.art || '', big:c.big || c.img || '', rank:c.rank || 1e6, price:c.price || 0,
     gameChanger:!!c.gameChanger,
-    set:c.set || '', setName:c.setName || '', rarity:c.rarity || '', released:c.released || '', year:c.year || 0,
+    set:c.set || '', setName:c.setName || '', cn:c.cn || '', lang:c.lang || '',
+    rarity:c.rarity || '', released:c.released || '', year:c.year || 0,
     legal:{ commander:(c.legal||{}).commander, brawl:(c.legal||{}).brawl, standard:(c.legal||{}).standard }
   };
 }
+/* Las básicas no se piden a Scryfall: se crean al vuelo. Llevan la impresión de
+   Foundations (FDN) para que tengan imagen real en el buscador, en el mazo y en
+   «Ver» (antes salían como huecos sin arte). */
+const BASIC_IMG = {
+  Plains:  'https://cards.scryfall.io/small/front/4/e/4ef17ed4-a9b5-4b8e-b4cb-2ecb7e5898c3.jpg',
+  Island:  'https://cards.scryfall.io/small/front/1/7/17e2b637-72b1-4457-aaba-66d51107be4c.jpg',
+  Swamp:   'https://cards.scryfall.io/small/front/3/1/319bc1f0-ee42-44e5-b08b-735613ded2ba.jpg',
+  Mountain:'https://cards.scryfall.io/small/front/2/7/279df7e2-2a3b-464a-a7df-e91da28e3a8c.jpg',
+  Forest:  'https://cards.scryfall.io/small/front/d/2/d232fcc2-12f6-401a-b1aa-ddff11cb9378.jpg'
+};
 function basicCard(name){
   const col = COLORS.find(k => BASIC[k] === name) || 'W';
-  return { name, type:'Basic Land — ' + name, mana:'', cmc:0, colors:[col], ci:[col], basic:true,
-           art:'', big:'', rank:1e6, price:0, legal:{ commander:'legal', brawl:'legal', standard:'legal' } };
+  const img = BASIC_IMG[name] || '';
+  return { name, type:'Basic Land — ' + name, mana:'', oracle:'({T}: Add {' + col + '}.)',
+           cmc:0, colors:[col], ci:[col], basic:true,
+           art:img ? img.replace('/small/', '/art_crop/') : '', img,
+           big:img ? img.replace('/small/', '/normal/') : '',
+           set:'FDN', setName:'Foundations', rarity:'common', released:'2024-11-15', year:2024,
+           rank:1e6, price:0, legal:{ commander:'legal', brawl:'legal', standard:'legal' } };
 }
 function cardFor(name){
   if (!name) return null;
@@ -1653,10 +1753,12 @@ function renderHorde(){
       rows.sort((x, y) => (x.c.cmc - y.c.cmc) || x.e.name.localeCompare(y.e.name)).map(x => {
         const tags = x.info.tags.map(t => '<span class="htag ' + (t === 'daño' ? 'dmg' : t === 'fichas' ? 'tok' : t === 'himno' ? 'him' : t === 'tribu' ? 'tri' : '') + '">' + esc(t) + '</span>').join('');
         const bad = !x.info.ok ? '<span class="htag tri">revisar</span>' : '';
-        return '<div class="hordecard" data-preview="' + esc(x.e.name) + '">' +
+        return '<div class="hordecard"' + (window.colorRowAttr ? colorRowAttr(x.c) : '') +
+          ' data-preview="' + esc(x.e.name) + '">' +
           '<span class="q">' + x.e.qty + '×</span>' +
           '<div class="cn"><b>' + esc(x.e.name) + '</b><small>' + esc(hordeCardText(x.c)) + '</small>' + tags + bad + '</div>' +
-          '<span class="pt">' + esc(x.c.mana || '') + '<br>' + esc((x.c.pow || '?') + '/' + (x.c.tou || '?')) + '</span></div>';
+          '<span class="pt">' + (window.cardManaHtml ? cardManaHtml(x.c) : esc(x.c.mana || '')) +
+          '<br>' + esc((x.c.pow || '?') + '/' + (x.c.tou || '?')) + '</span></div>';
       }).join('') + '</div></div>';
   }
   $('#hordeTable').innerHTML = html || '<div class="emptybox">Genera la horda o añade criaturas válidas para ver el análisis.</div>';
@@ -1984,7 +2086,7 @@ function renderSettings(){
   } else if (S.commander){
     slot.className = 'cmdslot has';
     slot.innerHTML =
-      (S.commander.art ? '<img src="' + esc(S.commander.art) + '" alt="">' : '') +
+      ((S.commander.big || S.commander.img || S.commander.art) ? '<img src="' + esc(S.commander.big || S.commander.img || S.commander.art) + '" alt="">' : '') +
       '<div class="cn"><b>' + esc(S.commander.name) + '</b><span>' + cmdCap + ' · identidad ' + esc(cmdReady() ? (S.commander.ci.join('') || 'incolora') : '…') + '</span></div>' +
       '<button class="x" id="cmdClear" title="Quitar ' + cmdWord + '">Quitar</button>';
     $('#cmdClear').onclick = () => { S.commander = null; renderSettings(); renderDeck(); };
@@ -2072,19 +2174,22 @@ function resultRow(c, mode){
   const hordeTag = hi ? (hi.ok ? '<span class="own have">✓ horda</span>' : '<span class="own none">✗ ' + esc(hi.reasons[0] || 'no horda') + '</span>') : '';
   const addBtn = '<button class="icobtn add" data-add="' + esc(c.name) + '"' + (hi && !hi.ok ? ' disabled title="' + esc(hi.reasons.join(' · ')) + '"' : '') + '>+ Mazo</button>';
   const addMany = f.copies > 1 ? '<button class="icobtn" data-add4="' + esc(c.name) + '" title="Añadir hasta ' + f.copies + ' copias">×' + f.copies + '</button>' : '';
+  const maybeBtn = '<button class="icobtn" data-maybe="' + esc(c.name) + '" title="Al banco de ideas">?</button>';
   const haveBtn = mode === 'collection'
     ? (own > 0 ? '' : '<button class="icobtn" data-own="' + esc(c.name) + '">Tengo esta</button>')
     : '';
   const edition = c.setName || c.set || '';
   const released = c.year ? ' · ' + c.year : '';
   const rarity = c.rarity ? ' · ' + c.rarity : '';
-  return '<div class="result" data-preview="' + esc(c.name) + '">' +
+  return '<div class="result" data-preview="' + esc(c.name) + '"' +
+    (window.colorRowAttr ? colorRowAttr(c) : '') + '>' +
     '<div class="rimg" style="background-image:url(\'' + esc(c.art || c.img || '') + '\')"></div>' +
-    '<div class="rmain"><b>' + esc(c.name) + '</b>' +
-    '<div class="meta">' + esc(c.type || '') + (c.mana ? ' · ' + esc(c.mana) : '') +
+    '<div class="rmain"><span class="rnm"><b>' + esc(c.name) + '</b>' +
+      (window.cardManaHtml ? cardManaHtml(c) : '') + '</span>' +
+    '<div class="meta">' + esc(c.type || '') +
       (edition ? ' · ' + esc(edition) : '') + released + rarity +
       (c.price ? ' · $' + c.price.toFixed(2) : '') + legalBad + '</div>' + ownTag + hordeTag + '</div>' +
-    '<div class="racts">' + haveBtn + star + addMany + addBtn + '</div></div>';
+    '<div class="racts">' + haveBtn + star + addMany + addBtn + maybeBtn + '</div></div>';
 }
 function renderResults(box, list, mode){
   if (!list.length){
@@ -2109,6 +2214,7 @@ function renderResults(box, list, mode){
   box.querySelectorAll('[data-own]').forEach(b => b.onclick = () => {
     const c = cardFor(b.dataset.own); if (c) markOwned(c, 1);
   });
+  box.querySelectorAll('[data-maybe]').forEach(b => b.onclick = () => maybeAdd(b.dataset.maybe));
   const more = box.querySelector('[data-more]');
   if (more) more.onclick = () => { LIMIT[mode] = (LIMIT[mode] || 80) + 80; renderResults(box, list, mode); };
 }
@@ -2137,7 +2243,21 @@ function printsOf(){
     if (!e.set) return;
     out[e.name] = { set:e.set, img:e.big || e.img || '', sm:e.img || '' };
   });
+  /* el comandante no vive en la lista: su impresión va aparte */
+  const c = S.commander;
+  if (c && c.set) out[c.name] = { set:c.set, img:c.big || c.img || '', sm:c.img || '' };
   return out;
+}
+/* la impresión se elige igual para una carta del mazo que para el comandante */
+function printEntry(name){
+  const e = S.deck.list.find(x => x.name === name);
+  if (e) return e;
+  return (S.commander && S.commander.name === name) ? S.commander : null;
+}
+/* el comandante guardado manda en imagen e impresión; la caché solo rellena lo que falte */
+function commanderFrom(d){
+  if (!d || !d.commander) return null;
+  return Object.assign({}, CACHE.get(d.commander.name) || {}, d.commander);
 }
 function cardImages(c){
   const im = c.image_uris || (((c.card_faces || [])[0] || {}).image_uris) || {};
@@ -2164,7 +2284,7 @@ function closePrint(){
   if (list) list.innerHTML = '';
 }
 function openPrint(name){
-  const e = S.deck.list.find(x => x.name === name);
+  const e = printEntry(name);
   if (!e) return;
   PP = { name, lang:e.lang || 'en', list:PRINTS.get(name) || null };
   const sel = $('#ppLang');
@@ -2202,7 +2322,7 @@ function renderPrintList(){
   if (!box) return;
   if (!PP){ box.innerHTML = ''; return; }
   if (!PP.list){ box.innerHTML = '<div class="emptybox">Pidiendo ediciones a Scryfall…</div>'; return; }
-  const e = S.deck.list.find(x => x.name === PP.name) || {};
+  const e = printEntry(PP.name) || {};
   const q = ($('#ppFilter').value || '').toLowerCase().trim();
   const list = PP.list.filter(p => !q || p.setName.toLowerCase().includes(q) || p.set.includes(q));
   box.innerHTML = list.length ? list.map(p =>
@@ -2219,7 +2339,7 @@ async function applyPrint(set, cn, opt){
   opt = opt || {};
   if (!PP) return;
   const name = PP.name, lang = PP.lang;
-  const e = S.deck.list.find(x => x.name === name);
+  let e = printEntry(name);
   if (!e) return;
   const status = $('#ppStatus');
   status.textContent = 'Cargando ' + String(set).toUpperCase() + ' #' + cn + '…';
@@ -2231,6 +2351,8 @@ async function applyPrint(set, cn, opt){
       return;
     }
     pushUndo();
+    /* el comandante se clona: no se toca la carta cacheada que comparte con el buscador */
+    if (e === S.commander){ S.commander = Object.assign({}, S.commander); e = S.commander; }
     Object.assign(e, { set:pr.set, cn:pr.cn, lang:pr.lang, img:pr.img, big:pr.big, setName:pr.setName });
     renderDeck();
     toast(name + ' · ' + printLabel(e));
@@ -2245,17 +2367,25 @@ async function changePrintLang(lang){
   if (!PP) return;
   PP.lang = lang;
   renderPrintList();
-  const e = S.deck.list.find(x => x.name === PP.name);
+  const e = printEntry(PP.name);
   if (e && e.set && e.cn) await applyPrint(e.set, e.cn, { keep:true });
   else $('#ppStatus').textContent = 'Elige una edición: el idioma se aplica a esa impresión.';
 }
 function resetPrint(){
   if (!PP) return;
   const name = PP.name;
-  const e = S.deck.list.find(x => x.name === name);
+  let e = printEntry(name);
   if (!e) return;
   pushUndo();
-  ['set','cn','lang','img','big','setName'].forEach(k => { delete e[k]; });
+  if (e === S.commander){
+    /* el comandante vuelve a la ficha del catálogo (con su imagen), sin # ni idioma */
+    const base = cardFor(name);
+    S.commander = Object.assign({}, base || e);
+    delete S.commander.cn; delete S.commander.lang;
+    if (!base) ['set','img','big','setName'].forEach(k => { delete S.commander[k]; });
+  } else {
+    ['set','cn','lang','img','big','setName'].forEach(k => { delete e[k]; });
+  }
   renderDeck();
   closePrint();
   toast(name + ': impresión por defecto');
@@ -2280,7 +2410,7 @@ const REDO = [];
 function snap(){
   try{
     return JSON.stringify({ fmt:S.fmt, name:S.deck.name, list:S.deck.list,
-      commander:S.commander ? mini(S.commander) : null });
+      commander:S.commander ? mini(S.commander) : null, maybe:S.maybe || [] });
   }catch(e){ return null; }
 }
 function applySnap(raw){
@@ -2288,8 +2418,8 @@ function applySnap(raw){
   S.fmt = FORMATS[d.fmt] ? d.fmt : S.fmt;
   S.deck.name = d.name || '';
   S.deck.list = Array.isArray(d.list) ? d.list : [];
-  S.commander = d.commander ? (CACHE.get(d.commander.name) || d.commander) : null;
-  if (S.commander) CACHE.set(S.commander.name, S.commander);
+  S.maybe = Array.isArray(d.maybe) ? d.maybe : [];
+  S.commander = commanderFrom(d);
   S.currentDeckId = null;
   S.deckFilter = '';
   renderAll();
@@ -2365,6 +2495,278 @@ function clearDeck(){
 }
 
 /* ---------- pintar mazo ---------- */
+/* Vista avanzada: el mazo se parte en columnas por tipo, como en Magic Online */
+function advDeckGroups(spells, lands, row) {
+  const used = new Set();
+  const group = (key, label, list) => '<div class="dgroup" data-g="' + key + '"><h4><span>' + label + '</span><span>' + list.reduce((a, x) => a + x.e.qty, 0) + '</span></h4>' + list.map(row).join('') + '</div>';
+  const types = [['c', 'Criaturas', /creature/i], ['p', 'Planeswalkers', /planeswalker/i], ['i', 'Instant\u00e1neos', /instant/i],
+                 ['s', 'Conjuros', /sorcery/i], ['a', 'Artefactos', /artifact/i], ['e', 'Encantamientos', /enchantment/i]];
+  let html = '';
+  types.forEach(([k, label, re]) => {
+    const list = spells.filter(x => { if (used.has(x) || !re.test(x.c.type || '')) return false; used.add(x); return true; });
+    if (list.length) html += group(k, label, list);
+  });
+  const rest = spells.filter(x => !used.has(x));
+  if (rest.length) html += group('o', 'Otras', rest);
+  if (lands.length) html += group('l', 'Tierras', lands);
+  return html;
+}
+/* Vista avanzada + «Vista: cartas»: columnas por rol, como las categorías de
+   Archidekt. Cada hechizo va a una sola columna: primero por rol (tutor, rampa,
+   robo, respuesta, barrido, fichas, turno extra, en ese orden de prioridad) y,
+   si no tiene ninguno, por tipo. La cabecera lleva la cantidad y el precio
+   (Scryfall USD, igual que `deckPrice`), y las tierras cierran la fila. */
+function advRoleGroups(spells, lands, row) {
+  const ROLES = [['t', 'Tutores', 'tutor'], ['r', 'Rampa', 'rampa'], ['d', 'Robo', 'robo'],
+                 ['x', 'Respuesta', 'respuesta'], ['w', 'Barridos', 'barrido'],
+                 ['f', 'Fichas', 'fichas'], ['e', 'Turnos extra', 'turno extra']];
+  const TYPES = [['c', 'Criaturas', /creature/i], ['p', 'Planeswalkers', /planeswalker/i],
+                 ['i', 'Instantáneos', /instant/i], ['s', 'Conjuros', /sorcery/i],
+                 ['a', 'Artefactos', /artifact/i], ['n', 'Encantamientos', /enchantment/i]];
+  const group = (key, label, list) => {
+    const n = list.reduce((a, x) => a + x.e.qty, 0);
+    const pr = list.reduce((a, x) => a + (x.c && !x.c.basic ? (x.c.price || 0) * x.e.qty : 0), 0);
+    return '<div class="dgroup" data-g="' + key + '"><h4><span>' + label + '</span>' +
+      '<span class="n">' + n + '</span>' +
+      (pr > 0 ? '<span class="pr">' + pr.toFixed(2) + ' $</span>' : '') +
+      '</h4>' + list.map(row).join('') + '</div>';
+  };
+  const taken = new Set();
+  const roles = x => { try { return roleFit(x.c) || []; } catch (e) { return []; } };
+  let html = '';
+  ROLES.forEach(([k, label, role]) => {
+    const list = spells.filter(x => {
+      if (taken.has(x) || roles(x).indexOf(role) < 0) return false;
+      taken.add(x); return true;
+    });
+    if (list.length) html += group(k, label, list);
+  });
+  TYPES.forEach(([k, label, re]) => {
+    const list = spells.filter(x => {
+      if (taken.has(x) || !re.test(x.c.type || '')) return false;
+      taken.add(x); return true;
+    });
+    if (list.length) html += group(k, label, list);
+  });
+  const rest = spells.filter(x => !taken.has(x));
+  if (rest.length) html += group('o', 'Otras', rest);
+  if (lands.length) html += group('l', 'Tierras', lands);
+  return html;
+}
+/* Coste de la fila del mazo: símbolos de maná con su color, en las dos vistas */
+function deckCost(c) {
+  if (c.stub || typeof cardManaHtml !== 'function') return esc(c.mana || '');
+  return cardManaHtml(c);
+}
+/* ---------- ficha del mazo: arquetipo, bracket, recuento y guía ---------- */
+/* Los contadores salen de roleFit (el mismo clasificador del análisis) y el
+   bracket de deckPower(); la guía es una frase por bloque, no texto inventado. */
+function deckBriefData(entries){
+  const spells = entries.filter(x => !isLand(x.c));
+  const lands = entries.filter(x => isLand(x.c));
+  const q = x => x.e.qty || 1;
+  const total = spells.reduce((a, x) => a + q(x), 0);
+  const nLand = lands.reduce((a, x) => a + q(x), 0);
+  const cnt = {};
+  let cmcSum = 0;
+  spells.forEach(x => {
+    roleFit(x.c).forEach(k => { cnt[k] = (cnt[k] || 0) + q(x); });
+    cmcSum += (x.c.cmc || 0) * q(x);
+  });
+  const cre = cnt['criatura'] || 0;
+  const avg = total ? cmcSum / total : 0;
+  const t = Math.max(1, total);
+  let arch;
+  if ((cnt['fichas'] || 0) >= Math.max(4, t * 0.18)) arch = ['Fichas', 'llena la mesa de fichas y las convierte en presión'];
+  else if (cre >= t * 0.45) arch = ['Criaturas', 'gana con un tablero ancho y sinergias de criatura'];
+  else if ((cnt['barrido'] || 0) + (cnt['respuesta'] || 0) >= Math.max(6, t * 0.2)) arch = ['Control', 'frena la mesa y cierra cuando el rival ya no tiene respuesta'];
+  else if ((cnt['tutor'] || 0) + (cnt['turno extra'] || 0) >= 4) arch = ['Combo', 'busca sus piezas y cierra de golpe'];
+  else if (cnt['encantamiento'] || 0) arch = ['Encantamientos', 'acumula encantamientos y saca valor de cada uno'];
+  else if ((cnt['robo'] || 0) >= Math.max(6, t * 0.2)) arch = ['Motor de robo', 'roba mucho para no quedarse sin gasolina'];
+  else arch = ['Buenas cartas', 'sin un truco fijo: las mejores cartas de sus colores'];
+  return { total, lands: nLand, cre, spells: Math.max(0, total - cre), cnt, avg, arch };
+}
+function pl(n, uno, muchos){ return n + ' ' + (n === 1 ? uno : muchos); }
+function renderBrief(entries){
+  const box = $('#deckBrief'); if (!box) return;
+  const d = deckBriefData(entries);
+  const br = (typeof deckPower === 'function') ? deckPower() : null;
+  const gc = br ? br.game : 0;
+  box.hidden = !(d.total + d.lands);
+  if (box.hidden) return;
+  const arch = $('#dbArch'), brEl = $('#dbBr'), line = $('#dbLine'), guide = $('#dbGuide');
+  if (arch) arch.textContent = d.arch[0];
+  if (brEl) brEl.textContent = br ? ('B' + br.bracketN + ' · ' + BR_NAME[br.bracketN]) : '';
+  if (line){
+    line.textContent = pl(d.cre, 'criatura', 'criaturas') + ' · ' + pl(d.spells, 'hechizo', 'hechizos') +
+      ' · ' + pl(d.lands, 'tierra', 'tierras') + ' · ' +
+      gc + (gc === 1 ? ' Game Changer' : ' Game Changers');
+  }
+  if (!guide) return;
+  const c = d.cnt;
+  guide.innerHTML =
+    '<li><b>Plan</b> ' + esc(d.arch[0]) + ': ' + esc(d.arch[1]) + '.</li>' +
+    '<li><b>Motor</b> ' + (c['rampa'] || 0) + ' de rampa · ' + (c['robo'] || 0) + ' de robo · ' + pl(c['tutor'] || 0, 'tutor', 'tutores') + '.</li>' +
+    '<li><b>Cierre</b> ' + pl(c['barrido'] || 0, 'barrido', 'barridos') + ', ' + pl(c['respuesta'] || 0, 'respuesta', 'respuestas') + '; coste medio ' +
+      d.avg.toFixed(1) + ' con ' + pl(d.lands, 'tierra', 'tierras') + '.</li>';
+}
+
+/* ---------- agrupar, ordenar y categorías (como Moxfield) ---------- */
+/* Cada carta del mazo puede llevar su categoría (`e.cat`), que es lo que agrupa
+   con «Agrupar: categoría». `autoCatOf` la rellena con lo que la carta hace de
+   verdad (roleFit), el mismo clasificador que usan el análisis y la avanzada. */
+function autoCatOf(c){
+  if (!c || c.stub) return 'Otros';
+  if (isLand(c)) return 'Tierras';
+  const r = roleFit(c);
+  if (r.indexOf('tutor') >= 0) return 'Tutores';
+  if (r.indexOf('rampa') >= 0) return 'Rampa';
+  if (r.indexOf('robo') >= 0) return 'Robo';
+  if (r.indexOf('barrido') >= 0) return 'Barrido';
+  if (r.indexOf('respuesta') >= 0) return 'Respuesta';
+  if (r.indexOf('fichas') >= 0) return 'Fichas';
+  return 'Otros';
+}
+function setDeckCat(name, cat){
+  const e = S.deck.list.find(x => x.name === name);
+  if (!e) return;
+  pushUndo();
+  if (cat) e.cat = cat; else delete e.cat;
+  renderDeck();
+  scheduleDraft();
+}
+function autoCategorize(){
+  if (!S.deck.list.length){ toast('El mazo está vacío'); return; }
+  pushUndo();
+  let n = 0;
+  S.deck.list.forEach(e => {
+    if (e.cat) return;
+    e.cat = autoCatOf(cardFor(e.name));
+    n++;
+  });
+  renderDeck();
+  scheduleDraft();
+  toast(n ? (n + ' cartas clasificadas') : 'Todas las cartas ya tienen categoría');
+}
+function newCategory(name){
+  const v = (prompt('Nombre de la nueva categoría:') || '').trim();
+  if (!v){ renderDeck(); return; }
+  if (S.cats.indexOf(v) < 0) S.cats.push(v);
+  if (name) setDeckCat(name, v);
+  else { renderDeck(); scheduleDraft(); }
+}
+/* orden dentro de cada grupo: coste (lo de siempre), nombre o precio */
+function deckSortCmp(a, b){
+  const s = S.sortBy || 'cmc';
+  if (s === 'name') return a.e.name.localeCompare(b.e.name);
+  if (s === 'price') return ((b.c.price || 0) - (a.c.price || 0)) || a.e.name.localeCompare(b.e.name);
+  if (isLand(a.c) && isLand(b.c)) return a.e.name.localeCompare(b.e.name);
+  return ((a.c.cmc || 0) - (b.c.cmc || 0)) || a.e.name.localeCompare(b.e.name);
+}
+/* cabecera de grupo: nombre, cantidad y precio de lo que hay dentro */
+function deckGroupHTML(key, label, list, row){
+  const n = list.reduce((a, x) => a + x.e.qty, 0);
+  const pr = list.reduce((a, x) => a + (x.c && !x.c.basic ? (x.c.price || 0) * x.e.qty : 0), 0);
+  return '<div class="dgroup" data-g="' + key + '"><h4><span>' + esc(label) + '</span>' +
+    '<span class="n">' + n + '</span>' +
+    (pr > 0 ? '<span class="pr">' + pr.toFixed(2) + ' $</span>' : '') +
+    '</h4>' + list.map(row).join('') + '</div>';
+}
+/* grupos según «Agrupar». El tipo lo siguen pintando advDeckGroups y
+   advRoleGroups (avanzada) y el bloque de hechizos/tierras de siempre. */
+function deckGroupsOf(spells, lands, row){
+  const all = spells.concat(lands);
+  const by = S.groupBy || 'type';
+  if (by === 'none') return deckGroupHTML('all', 'Mazo', all.slice().sort(deckSortCmp), row);
+  if (by === 'cmc'){
+    const buckets = new Map();
+    all.forEach(x => {
+      const k = Math.min(7, Math.max(0, Math.round(x.c.cmc || 0)));
+      if (!buckets.has(k)) buckets.set(k, []);
+      buckets.get(k).push(x);
+    });
+    return [...buckets.keys()].sort((a, b) => a - b).map(k =>
+      deckGroupHTML('cmc' + k, k >= 7 ? '7+' : String(k), buckets.get(k).sort(deckSortCmp), row)).join('');
+  }
+  if (by === 'color'){
+    const nom = { W:'Blanco', U:'Azul', B:'Negro', R:'Rojo', G:'Verde' };
+    const groups = new Map();
+    all.forEach(x => {
+      const cols = (x.c.colors || []).slice();
+      if (isLand(x.c)){ groups.set('L', (groups.get('L') || []).concat(x)); return; }
+      const key = cols.length === 0 ? 'C' : cols.length > 1 ? 'M' : cols[0];
+      groups.set(key, (groups.get(key) || []).concat(x));
+    });
+    const label = k => k === 'L' ? 'Tierras' : k === 'C' ? 'Incoloro' : k === 'M' ? 'Multicolor' : nom[k] || k;
+    return ['W','U','B','R','G','M','C','L'].filter(k => groups.has(k))
+      .map(k => deckGroupHTML('col' + k, label(k), groups.get(k).sort(deckSortCmp), row)).join('');
+  }
+  /* categoría propia: primero las de la lista, luego las demás y, al final, las
+     que no tienen ninguna (así lo hace Moxfield con las tags) */
+  const order = S.cats.concat(['Otros']);
+  const groups = new Map();
+  all.forEach(x => {
+    const c = x.e.cat || '';
+    if (!groups.has(c)) groups.set(c, []);
+    groups.get(c).push(x);
+  });
+  const used = [...groups.keys()].filter(k => k).sort((a, b) => {
+    const ia = order.indexOf(a), ib = order.indexOf(b);
+    return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib) || a.localeCompare(b);
+  });
+  let out = used.map(k => deckGroupHTML('cat:' + k, k, groups.get(k).sort(deckSortCmp), row)).join('');
+  if (groups.has('')) out += deckGroupHTML('cat:', 'Sin categoría', groups.get('').sort(deckSortCmp), row);
+  return out;
+}
+
+/* ---------- banco de ideas (maybeboard) ---------- */
+function maybeCount(){ return (S.maybe || []).reduce((a, x) => a + (x.qty || 1), 0); }
+function renderMaybe(){
+  const box = $('#maybeBox');
+  if (!box) return;
+  const list = S.maybe || [];
+  box.hidden = !list.length;
+  if (!list.length) return;
+  $('#maybeCount').textContent = maybeCount() + (maybeCount() === 1 ? ' carta' : ' cartas');
+  $('#maybeList').innerHTML = list.map(x => '<span class="maybe">' +
+      ((x.qty || 1) > 1 ? '<span class="q">×' + x.qty + '</span>' : '') +
+      '<span class="nm" title="' + esc(x.name) + '">' + esc(x.name) + '</span>' +
+      '<button data-maybe-add="' + esc(x.name) + '" title="Pasar al mazo">+</button>' +
+      '<button data-maybe-del="' + esc(x.name) + '" title="Quitar del banco">×</button></span>').join('');
+  $('#maybeList').querySelectorAll('[data-maybe-add]').forEach(b => b.onclick = () => maybeToDeck(b.dataset.maybeAdd));
+  $('#maybeList').querySelectorAll('[data-maybe-del]').forEach(b => b.onclick = () => maybeRemove(b.dataset.maybeDel));
+}
+function maybeAdd(c, n){
+  const name = typeof c === 'string' ? c : (c && c.name);
+  if (!name) return;
+  n = Math.max(1, n || 1);
+  S.maybe = S.maybe || [];
+  const e = S.maybe.find(x => x.name === name);
+  if (e) e.qty = (e.qty || 1) + n; else S.maybe.push({ name, qty:n });
+  renderMaybe();
+  scheduleDraft();
+  toast(name + ' al banco de ideas');
+}
+function maybeRemove(name){
+  S.maybe = (S.maybe || []).filter(x => x.name !== name);
+  renderMaybe();
+  scheduleDraft();
+}
+function maybeToDeck(name){
+  const c = cardFor(name);
+  if (c){
+    const why = canAdd(c);
+    if (why){ toast(why); return; }
+  }
+  pushUndo();
+  const e = S.deck.list.find(x => x.name === name);
+  if (e) e.qty++; else S.deck.list.push({ name, qty:1 });
+  S.maybe = (S.maybe || []).filter(x => x.name !== name);
+  renderDeck();
+  renderMaybe();
+  scheduleDraft();
+}
+
 function renderDeck(){
   const f = F();
   const total = deckCount();
@@ -2376,16 +2778,27 @@ function renderDeck(){
 
   $('#deckName').value = S.deck.name || '';
   $('#deckEmpty').hidden = S.deck.list.length > 0 || !!S.commander;
-  $('#deckCmd').innerHTML = (f.cmd && S.commander)
-    ? '<div class="cmdcard" data-preview="' + esc(S.commander.name) + '" title="Hover para ampliar">' + (S.commander.art ? '<img src="' + esc(S.commander.art) + '" alt="' + esc(S.commander.name) + '">' : '') +
-      '<div><span class="lab">' + (f.captain ? 'Capitán' : 'Comandante') + '</span><b>' + esc(S.commander.name) + '</b></div></div>'
+  const cm = S.commander;
+  const cmArt = cm ? (cm.big || cm.img || cm.art || '') : '';
+  /* el set del catálogo ya lo enseña el botón; la etiqueta es para la impresión elegida */
+  const cmPrint = (cm && cm.cn) ? printLabel(cm) : '';
+  $('#deckCmd').innerHTML = (f.cmd && cm)
+    ? '<div class="cmdcard" data-preview="' + esc(cm.name) + '" title="Hover para ampliar">' +
+      (cmArt ? '<img src="' + esc(cmArt) + '" alt="' + esc(cm.name) + '">' : '') +
+      '<div class="cmdinfo"><span class="lab">' + (f.captain ? 'Capitán' : 'Comandante') + '</span><b>' + esc(cm.name) + '</b>' +
+      (cmPrint ? '<span class="cmdprint">' + esc(cmPrint) + '</span>' : '') + '</div>' +
+      '<button class="pset' + (cm.set ? '' : ' none') + '" data-print="' + esc(cm.name) + '" title="Idioma, edición y set">' +
+      esc(cm.set ? String(cm.set).toUpperCase() : 'SET') + '</button></div>'
     : '';
+  const cmSetBtn = $('#deckCmd').querySelector('[data-print]');
+  if (cmSetBtn) cmSetBtn.onclick = ev => { ev.stopPropagation(); openPrint(cmSetBtn.dataset.print); };
 
   const entries = S.deck.list
     .filter(e => !(F().cmd && S.commander && e.name === S.commander.name))
     .map(e => ({ e, c:cardFor(e.name) || { name:e.name, stub:true } }));
-  const allSpells = entries.filter(x => !isLand(x.c)).sort((a, b) => ((a.c.cmc || 0) - (b.c.cmc || 0)) || a.e.name.localeCompare(b.e.name));
-  const allLands = entries.filter(x => isLand(x.c)).sort((a, b) => a.e.name.localeCompare(b.e.name));
+  const allSpells = entries.filter(x => !isLand(x.c)).sort(deckSortCmp);
+  const allLands = entries.filter(x => isLand(x.c)).sort(deckSortCmp);
+  renderBrief(entries);
   const fq = (S.deckFilter || '').toLowerCase().trim();
   const keep = x => !fq || x.e.name.toLowerCase().includes(fq) || (x.c.type || '').toLowerCase().includes(fq);
   const spells = allSpells.filter(keep);
@@ -2393,25 +2806,44 @@ function renderDeck(){
 
   const row = (x) => {
     const missing = !x.c.basic && x.e.qty > ownedQty(x.e.name);
+    const advRow = document.body.classList.contains('adv');
     const stub = !!(x.c.stub || !x.c.type);
-    const thumb = x.e.img || x.c.img || x.c.big || x.c.art || '';
+    /* en «Ver» la franja es la propia carta: hace falta la imagen grande */
+    const thumb = advRow ? (x.e.big || x.c.big || x.e.img || x.c.img || x.c.art || '')
+                         : (x.e.img || x.c.img || x.c.big || x.c.art || '');
     const pl = printLabel(x.e);
-    return '<div class="drow" data-preview="' + esc(x.e.name) + '" title="' + esc(x.e.name) + '">' +
+    return '<div class="drow"' + (window.colorRowAttr && !x.c.stub ? colorRowAttr(x.c) : '')
+      + (advRow ? '' : ' data-preview="' + esc(x.e.name) + '"') + ' title="' + esc(x.e.name) + '">' +
       (thumb ? '<div class="dthumb" style="background-image:url(\'' + esc(thumb) + '\')"></div>'
              : '<div class="dthumb noart">' + esc(x.e.name) + '</div>') +
       '<div class="qtybox">' +
       '<button data-q="-1" data-n="' + esc(x.e.name) + '" aria-label="Quitar una">−</button>' +
       '<b>' + x.e.qty + '</b>' +
       '<button data-q="1" data-n="' + esc(x.e.name) + '" aria-label="Añadir una">+</button></div>' +
-      '<div class="dname"><b>' + esc(x.e.name) + (stub ? ' <span class="stubmark" title="Sin datos: la carta no está en la base local">?</span>' : '') + '</b><small>' + esc(x.c.type || (stub ? 'sin datos' : '')) + (pl ? ' · ' + esc(pl) : '') + (missing ? ' · te faltan ' + (x.e.qty - ownedQty(x.e.name)) : '') + '</small></div>' +
-      '<span class="dmana">' + esc(x.c.mana || '') + '</span>' +
+      '<div class="dname"><b>' + esc(x.e.name) + (stub ? ' <span class="stubmark" title="Sin datos: la carta no está en la base local">?</span>' : '') + '</b><small>' + esc(x.c.type || (stub ? 'sin datos' : '')) + (pl ? ' · ' + esc(pl) : '') + (missing && !advRow ? ' · te faltan ' + (x.e.qty - ownedQty(x.e.name)) : '') + '</small></div>' +
+      '<span class="dmana">' + (deckCost(x.c)) + '</span>' +
+      '<select class="dcat" data-cat="' + esc(x.e.name) + '" title="Categoría de la carta" aria-label="Categoría de ' + esc(x.e.name) + '">' +
+        [''].concat(S.cats).concat((x.e.cat && S.cats.indexOf(x.e.cat) < 0) ? [x.e.cat] : []).map(c =>
+          '<option value="' + esc(c) + '"' + (c === (x.e.cat || '') ? ' selected' : '') + '>' +
+          esc(c || 'Sin categoría') + '</option>').join('') +
+        '<option value="__new">+ Nueva categoría…</option>' +
+      '</select>' +
       '<button class="pset' + (x.e.set ? '' : ' none') + '" data-print="' + esc(x.e.name) + '" title="Idioma, edición y set">' + esc(x.e.set ? String(x.e.set).toUpperCase() : 'SET') + '</button>' +
       '<button class="del" data-del="' + esc(x.e.name) + '" title="Quitar del mazo">×</button></div>';
   };
 
   let html = '';
+  const by = S.groupBy || 'type';
+  if (by === 'cat' || by === 'cmc' || by === 'color' || by === 'none') {
+    /* Moxfield: por categoría propia, coste, color o sin agrupar */
+    html = deckGroupsOf(spells, lands, row);
+  } else if (document.body.classList.contains('adv')) {
+    /* «Vista: cartas» en la avanzada = tablero de columnas con miniaturas */
+    html = S.deckView === 'grid' ? advRoleGroups(spells, lands, row) : advDeckGroups(spells, lands, row);
+  } else {
   if (spells.length) html += '<div class="dgroup"><h4><span>' + (f.horde ? 'Criaturas' : 'Hechizos') + '</span><span>' + spells.reduce((a, x) => a + x.e.qty, 0) + '</span></h4>' + spells.map(row).join('') + '</div>';
   if (lands.length) html += '<div class="dgroup"><h4><span>Tierras</span><span>' + lands.reduce((a, x) => a + x.e.qty, 0) + '</span></h4>' + lands.map(row).join('') + '</div>';
+  }
   $('#deckList').innerHTML = html;
   $('#deckList').classList.toggle('grid', S.deckView === 'grid');
   const dv = $('#deckView'); if (dv) dv.textContent = 'Vista: ' + (S.deckView === 'grid' ? 'cartas' : 'lista');
@@ -2424,6 +2856,14 @@ function renderDeck(){
     pushUndo();
     S.deck.list = S.deck.list.filter(x => x.name !== b.dataset.del); renderDeck();
   });
+  $('#deckList').querySelectorAll('[data-cat]').forEach(s => s.onchange = () => {
+    if (s.value === '__new') newCategory(s.dataset.cat);
+    else setDeckCat(s.dataset.cat, s.value);
+  });
+  renderMaybe();
+  const gsel = $('#deckGroup'), ssel = $('#deckSort');
+  if (gsel) gsel.value = S.groupBy || 'type';
+  if (ssel) ssel.value = S.sortBy || 'cmc';
 
   const spellCards = allSpells.flatMap(x => Array(x.e.qty).fill(x.c));
   const landCount = allLands.reduce((a, x) => a + x.e.qty, 0);
@@ -2488,7 +2928,7 @@ function deckAnalysisEntries(){
 function roleFit(c){
   const o=String(c.oracle||'').toLowerCase(), t=String(c.type||'').toLowerCase();
   const roles=[];
-  if(/\b(draw|look at|scry|surveil)\b|draw a card/.test(o))roles.push('robo');
+  if(/\b(draws?|drew|look at|scry|surveil)\b|draw a card/.test(o))roles.push('robo');
   if(/\bdestroy\b|\bexile\b|counter target/.test(o))roles.push('respuesta');
   if(/\badd\b|\brampant growth\b|search your library for (a )?(basic )?land/.test(o)||/treasure/.test(o))roles.push('rampa');
   if(/creature/.test(t))roles.push('criatura');
@@ -2958,7 +3398,10 @@ function sharePayload(){
   const f = F(), cards = [];
   S.deck.list.forEach(e => { for (let i = 0; i < (e.qty || 1); i++) cards.push(e.name); });
   if (S.commander) cards.push(S.commander.name);
-  return { v:1, format:f.id, name:S.deck.name || 'Forja', commander:S.commander ? S.commander.name : null, cards };
+  const cats = {};
+  S.deck.list.forEach(e => { if (e.cat) cats[e.name] = e.cat; });
+  return { v:1, format:f.id, name:S.deck.name || 'Forja', commander:S.commander ? S.commander.name : null,
+           cards, cats, maybe:(S.maybe || []).slice() };
 }
 function b64enc(s){
   return btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -2984,7 +3427,12 @@ function loadShare(){
     S.deck.name = p.name || 'Mazo compartido';
     const map = new Map();
     p.cards.forEach(n => { if (p.commander && n === p.commander) return; map.set(n, (map.get(n) || 0) + 1); });
-    S.deck.list = [...map].map(([name, qty]) => ({ name, qty }));
+    S.deck.list = [...map].map(([name, qty]) => {
+      const e = { name, qty };
+      if (p.cats && p.cats[name]) e.cat = p.cats[name];
+      return e;
+    });
+    S.maybe = Array.isArray(p.maybe) ? p.maybe.filter(x => x && x.name) : [];
     S.commander = p.commander ? (CACHE.get(p.commander) || { name:p.commander }) : null;
     if (S.commander && S.commander.name) CACHE.set(S.commander.name, S.commander);
     S.colors.clear();
@@ -3554,7 +4002,7 @@ function scheduleDraft(){
   draftTimer = setTimeout(() => {
     save(LS.draft, {
       fmt:S.fmt, name:S.deck.name, list:S.deck.list,
-      commander:S.commander ? mini(S.commander) : null, at:Date.now()
+      commander:S.commander ? mini(S.commander) : null, maybe:(S.maybe || []).slice(), at:Date.now()
     });
   }, 250);
 }
@@ -3631,9 +4079,11 @@ function saveDeck(){
     commander:S.commander ? mini(S.commander) : null,
     list:S.deck.list.map(e => {
       const o = { name:e.name, qty:e.qty };
+      if (e.cat) o.cat = e.cat;
       if (e.set){ o.set = e.set; o.cn = e.cn; o.lang = e.lang || 'en'; o.img = e.img || ''; o.big = e.big || ''; o.setName = e.setName || ''; }
       return o;
     }),
+    maybe:(S.maybe || []).slice(),
     at:Date.now()
   };
   const list = savedDecks().filter(d => d.id !== id);
@@ -3654,8 +4104,8 @@ function loadDeck(){
   S.fmt = FORMATS[d.fmt] ? d.fmt : 'commander';
   S.deck.name = d.name || '';
   S.deck.list = (d.list || []).slice();
-  S.commander = d.commander ? (CACHE.get(d.commander.name) || d.commander) : null;
-  if (S.commander && S.commander.name) CACHE.set(S.commander.name, S.commander);
+  S.maybe = Array.isArray(d.maybe) ? d.maybe.slice() : [];
+  S.commander = commanderFrom(d);
   S.colors.clear();
   S.deckFilter = '';
   if ($('#deckFilter')) $('#deckFilter').value = '';
@@ -3911,12 +4361,15 @@ function placeHoverPreview(target){
 function showPreview(name,target){
   const c = cardFor(name), box = $('#hoverCard');
   if (!c){ box.classList.remove('on'); return; }
-  const img = c.big || c.img || '';
+  /* si el mazo le ha elegido otra impresión (set e idioma), el zoom enseña esa */
+  const e = (typeof S !== 'undefined' && typeof printEntry === 'function') ? printEntry(name) : null;
+  const pr = (e && (e.big || e.img)) ? e : null;
+  const img = pr ? (pr.big || pr.img) : (c.big || c.img || '');
   const el = $('#hcImg');
   if (img){ el.src = img; el.style.display = 'block'; }
   else { el.removeAttribute('src'); el.style.display = 'none'; }
   $('#hcName').textContent = c.name;
-  $('#hcType').textContent = (c.type || '') + (c.mana ? ' · ' + c.mana : '');
+  $('#hcType').textContent = (c.type || '') + (c.mana ? ' · ' + c.mana : '') + (pr ? ' · ' + printLabel(pr) : '');
   $('#hcOracle').textContent = c.oracle || '';
   box.classList.add('on');
   placeHoverPreview(target);
@@ -4176,6 +4629,13 @@ $('#deckUndo').onclick = undoDeck;
 $('#deckRedo').onclick = redoDeck;
 $('#deckHand').onclick = drawHand;
 $('#deckView').onclick = () => { S.deckView = S.deckView === 'grid' ? 'list' : 'grid'; renderDeck(); savePrefs(); };
+$('#deckGroup').onchange = e => { S.groupBy = e.target.value; renderDeck(); savePrefs(); };
+$('#deckSort').onchange = e => { S.sortBy = e.target.value; renderDeck(); savePrefs(); };
+$('#deckAutoCat').onclick = autoCategorize;
+$('#maybeClear').onclick = () => {
+  if (!(S.maybe || []).length) return;
+  pushUndo(); S.maybe = []; renderMaybe(); scheduleDraft();
+};
 $('#analysisTabs').addEventListener('click', e=>{
   const b=e.target.closest('[data-analysis]');
   if(!b)return;
@@ -4188,6 +4648,10 @@ $('#analysisTabs').addEventListener('click', e=>{
 $('#deckTest').onclick = testDeck;
 $('#deckShare').onclick = shareDeck;
 try { loadShare(); } catch (e) { console.error(e); }
+window.addEventListener('hashchange', () => {
+  if (!/[#&]d=/.test(location.hash || '')) return;
+  try { loadShare(); } catch (e) { console.error(e); }
+});
 $('#deckSave').onclick = saveDeck;
 $('#deckClear').onclick = clearDeck;
 $('#deckCopy').onclick = copyDeck;
@@ -4263,6 +4727,7 @@ function savePrefs(){
   save(LS.prefs, {
     sets:Array.from(S.sets || []),
     typeFilter:S.typeFilter, mvMax:S.mvMax, sort:S.sort, ownedOnly:!!S.ownedOnly, deckView:S.deckView,
+    groupBy:S.groupBy, sortBy:S.sortBy,
     searchColors:[...S.searchColors], colorMode:S.colorMode, yearFrom:S.yearFrom, yearTo:S.yearTo,
     rarity:S.rarity, effect:S.effect,
     priceMin:($('#priceMin') ? $('#priceMin').value : ''),
@@ -4278,6 +4743,8 @@ function applyPrefs(){
   if (p.sort) S.sort = p.sort;
   S.ownedOnly = !!p.ownedOnly;
   if (p.deckView === 'grid' || p.deckView === 'list') S.deckView = p.deckView;
+  if (['type','cat','cmc','color','none'].indexOf(p.groupBy) >= 0) S.groupBy = p.groupBy;
+  if (['cmc','name','price'].indexOf(p.sortBy) >= 0) S.sortBy = p.sortBy;
   if (Array.isArray(p.searchColors)) S.searchColors = new Set(p.searchColors.filter(c => 'WUBRG'.includes(c)));
   S.colorMode = p.colorMode || '';
   S.yearFrom = p.yearFrom || '';
@@ -4304,15 +4771,17 @@ function applyPrefs(){
 }
 
 (function restoreDraft(){
+  /* Un enlace de mazo (#d=…) manda sobre el borrador: antes se cargaba el
+     enlace y luego el borrador lo pisaba, así que se veía «solo el comandante»
+     si el borrador tenía la lista vacía. */
+  if (/[#&]d=/.test(location.hash || '')) return;
   const d = load(LS.draft, null);
   if (!d || (!(Array.isArray(d.list) && d.list.length) && !d.commander)) return;
   S.fmt = FORMATS[d.fmt] ? d.fmt : 'commander';
   S.deck.name = d.name || '';
   S.deck.list = Array.isArray(d.list) ? d.list : [];
-  if (d.commander){
-    const c = CACHE.get(d.commander.name) || d.commander;
-    S.commander = c; CACHE.set(c.name, c);
-  }
+  S.maybe = Array.isArray(d.maybe) ? d.maybe : [];
+  if (d.commander) S.commander = commanderFrom(d);
 })();
 S.booted = true;
 
@@ -4323,7 +4792,7 @@ loadSets();
 if (S.deck.list.length || (S.commander && !cmdReady())) resolveDeckNames();
 $('#cardQuery').focus();
 </script>
-<script id="packs-album" src="js/packs_album.js?v=20261129b"></script>
+<script id="packs-album" src="js/packs_album.js?v=20261130f"></script>
 <script id="deck-analysis" src="js/deck_analysis.js?v=20261129j"></script>
 <script id="forge-ux-js">
 /* =========================================================
@@ -4365,6 +4834,1369 @@ $('#cardQuery').focus();
     q.focus();
     q.select();
   });
+})();
+</script>
+<style id="deck-preview-builder-css">@import url("css/deck_preview_builder.css?v=20261130f");</style>
+<script id="deck-preview-builder" src="js/deck_preview_builder.js?v=20261130f"></script>
+<style id="adv-view-css">
+/* ===== adv-view · dos formas de construir en la Forja =====
+   `body.adv` activa la vista avanzada (estilo Magic Online): filtros a la
+   izquierda, carta en imagen grande, mazo en columnas por tipo abajo y el
+   comandante a la derecha. La vista simple es la de siempre y no la toca
+   ninguna regla de este archivo. */
+
+/* ---------- conmutador grande ---------- */
+.viewbar{grid-column:1/-1;display:flex;gap:10px;margin:0 0 2px}
+.viewbtn{flex:1 1 0;display:flex;flex-direction:column;gap:3px;align-items:flex-start;text-align:left;
+  padding:12px 16px;border-radius:14px;cursor:pointer;color:#dfe8f2;
+  border:1px solid #ffffff1f;background:#ffffff07;transition:border-color .15s,background .15s,transform .12s}
+.viewbtn:hover{border-color:#ffffff38;transform:translateY(-1px)}
+.viewbtn b{font:700 15px/1.15 "Hanken Grotesk",system-ui,sans-serif;letter-spacing:.01em}
+.viewbtn span{font-size:11.5px;line-height:1.35;color:#93a5b8}
+.viewbtn.on{border-color:#e8c57488;background:linear-gradient(135deg,#e8c57426,#e8c57408)}
+.viewbtn.on b{color:#f6e7bd}
+.viewbtn.on span{color:#cbb98b}
+/* ---------- plegar todo lo de arriba para mirar el mazo entero ----------
+   El botón vive en la propia barra y, al plegar, desaparecen la barra (con los
+   botones Editar/Ver), el panel del formato y la zona de búsqueda y filtros.
+   Queda solo una pestaña pequeña arriba a la derecha para volver a mostrarlos. */
+.viewbar .fold{flex:0 0 auto;display:none;align-items:center;justify-content:center;padding:0 14px;border-radius:14px;
+  cursor:pointer;color:#cfdae5;border:1px solid #ffffff1f;background:#ffffff07;
+  font:700 11px/1.15 "Hanken Grotesk",sans-serif;letter-spacing:.08em;text-transform:uppercase;
+  white-space:nowrap;transition:border-color .15s,background .15s}
+.viewbar .fold:hover{border-color:#ffffff38;background:#ffffff12}
+.viewbar .fold i{font-style:normal;font-size:13px;line-height:1;margin-right:5px}
+body.adv .viewbar .fold{display:flex}
+body.adv.adv-clean main.shell>#viewBar,
+body.adv.adv-clean main.shell>.adv-top{display:none}
+body.adv.adv-clean .deckpane{max-height:calc(100vh - 100px)}
+#advUnfold{position:fixed;right:16px;top:12px;z-index:80;display:none;align-items:center;
+  padding:7px 13px;border-radius:999px;cursor:pointer;color:#dfe8f2;
+  border:1px solid #ffffff26;background:#0d151ce6;box-shadow:0 8px 20px #0009;
+  font:700 11px/1 "Hanken Grotesk",sans-serif;letter-spacing:.08em;text-transform:uppercase;
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#advUnfold:hover{border-color:#e8c57488;color:#f6e7bd}
+body.adv.adv-clean #advUnfold{display:inline-flex}
+
+/* ---------- armazón: una sola columna, mazo como banda inferior ---------- */
+/* la portada de marketing no pinta nada en un espacio de trabajo */
+body.adv .wtop{height:0;margin:0;padding:0;overflow:hidden}
+body.adv .fx-lede,body.adv .panel>.hint.fx-lede{display:none}
+body.adv .shell{grid-template-columns:minmax(0,1fr);max-width:100%;gap:10px}
+/* la banda del mazo queda pegada al borde inferior: siempre a la vista mientras
+   se recorren las cartas del pozo, como en Magic Online */
+body.adv .deckpane{position:sticky;top:auto;bottom:0;z-index:30;max-height:62vh;overflow:auto;
+  border:1px solid #ffffff1f;border-radius:14px;
+  background:linear-gradient(180deg,#0c141cf7,#0a1118fa);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  box-shadow:0 -12px 30px #00000066;display:grid;align-items:start;
+  grid-template-columns:minmax(250px,300px) minmax(0,1fr);
+  gap:10px 18px;padding:12px 16px 14px}
+body.adv .deckpane>*{margin:0!important;min-width:0}
+/* columna izquierda: lo administrativo (nombre, cifras, filtro, comandante);
+   columna derecha: las cartas del mazo, con todo el ancho que sobra */
+body.adv .deckpane .deckhead{grid-column:1;position:static;background:none;padding:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+body.adv .deckpane>*:not(#deckList){grid-column:1}
+body.adv #deckStats{margin-top:0}
+body.adv .deckfilter{margin-top:0}
+body.adv #deckList{grid-column:2;grid-row:1/span 12;align-self:start;margin:0}
+body.adv #deckCmd{grid-column:1;grid-row:auto;border-left:0;padding-left:0;border-top:1px solid #ffffff14;padding-top:10px}
+/* los avisos de validación se quedan en la vista simple: aquí gastan la banda */
+body.adv #deckIssues{display:none}
+/* ruido que no hace falta teniendo los grupos a la vista */
+body.adv #saveHint,body.adv .comprow{display:none}
+/* los botones Probar/Guardar dejan de flotar sobre la columna: van en su sitio */
+body.adv .decktools{position:static;bottom:auto;z-index:auto;margin:10px 0 0;padding:10px 0 0;
+  background:none;border-top:1px solid #ffffff12}
+body.adv .deckfilter{width:100%}
+body.adv .deckfilter .xs{flex:1 1 100%}
+/* el análisis largo se queda en la vista simple */
+body.adv #analysisTabs,body.adv .analysis-panel,body.adv #deckCurve,body.adv #handBox,body.adv #buyBox{display:none}
+/* sin cabecera de marketing del panel: más sitio para las cartas */
+body.adv #panelVirtual>.tagline,body.adv #panelVirtual>h2,body.adv #panelVirtual>.hint,
+body.adv #panelCollection>.tagline,body.adv #panelCollection>h2,body.adv #panelCollection>.hint{display:none}
+
+/* ---------- mazo: columnas por tipo ---------- */
+/* las columnas se reparten el ancho (sin scroll lateral) y cada una tiene sitio
+   para el nombre entero, el tipo y el coste en símbolos */
+body.adv .deckgroups{display:grid;gap:10px;align-items:start;padding:2px 2px 6px}
+body.adv .dgroup{width:auto;min-width:0;margin:0;padding:10px 10px 8px;border-radius:12px;
+  background:#ffffff06;border:1px solid #ffffff14}
+body.adv .dgroup h4{margin:0 0 7px;padding:0 2px 6px;font-size:11px;letter-spacing:.12em;
+  border-bottom:1px solid #ffffff12;background:none}
+body.adv .drow{grid-template-columns:auto minmax(0,1fr) auto auto;gap:4px 8px;align-items:center;
+  font-size:12px;padding:5px 4px;border-radius:8px}
+body.adv .drow:hover{background:#ffffff0d}
+body.adv #deckList:not(.grid) .drow .dthumb,body.adv .drow .pset{display:none}
+body.adv .drow .dname{min-width:0}
+body.adv .drow .dname b{font-size:12px;line-height:1.22;white-space:normal;display:-webkit-box;
+  -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+body.adv .drow .dname small{display:block;margin-top:1px;font-size:10.5px;line-height:1.25;color:#8d9cab;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.adv .drow .dmana{display:inline-flex;align-items:center;gap:2px;font-size:12px}
+body.adv .drow .dmana .mpip{width:14px;height:14px;font-size:8px}
+body.adv .drow .dmana .cpip{width:9px;height:9px}
+body.adv .drow .del{opacity:.5}
+body.adv .drow:hover .del{opacity:1}
+body.adv .qtybox button{width:18px;height:18px;font-size:12px}
+body.adv .qtybox b{min-width:16px;font-size:11.5px}
+body.adv .cmdcard{display:block}
+body.adv .cmdcard img{width:100%;height:auto;border-radius:10px;border:1px solid #ffffff1f}
+body.adv .cmdcard .lab{display:block;margin:6px 0 2px;font:600 9.5px/1 "Hanken Grotesk",sans-serif;letter-spacing:.14em;color:#93a5b8}
+body.adv .cmdcard b{font-size:12px;line-height:1.2}
+body.adv .cmdcard .pset{display:none}
+
+/* ---------- avanzada + «Vista: cartas»: pilas por categoría ----------
+   Como la vista «Stacks» de Archidekt: cada categoría es una pila con su
+   cabecera (nombre, cantidad y precio) y debajo las cartas en grande, una por
+   fila. Las pilas se reparten en columnas desde `stackify()` (capa `adv-view`),
+   no con CSS `columns`: una pila más alta que la columna se partiría y su
+   cabecera quedaría suelta en otra columna. */
+body.adv #deckList.grid{display:flex;justify-content:center;gap:10px;align-items:flex-start;padding:2px}
+body.adv #deckList.grid .dcol{flex:1 1 0;min-width:0;max-width:400px;display:flex;flex-direction:column;gap:10px}
+body.adv #deckList.grid .dgroup{display:block;padding:0;position:relative;z-index:1}
+body.adv #deckList.grid .dgroup:has(.drow:hover){z-index:20}
+body.adv #deckList.grid .dgroup>h4{display:flex;align-items:baseline;gap:8px;margin:0;padding:8px 10px;
+  border-bottom:1px solid #ffffff12;background:#ffffff08;text-transform:none;
+  font:700 12px/1.2 "Hanken Grotesk",system-ui,sans-serif;letter-spacing:.03em;color:#e7eef6}
+body.adv #deckList.grid .dgroup>h4 .n{margin-left:auto;color:#e8c574;font-size:11.5px;font-weight:700;letter-spacing:.02em}
+body.adv #deckList.grid .dgroup>h4 .pr{font-weight:500;letter-spacing:0;text-transform:none;color:#8d9cab;font-size:10.5px}
+/* «Ver»: de cada carta se ve la parte de arriba de su imagen (la barra del
+   nombre), como en las pilas de Archidekt. La fila es una ventana de 30 px
+   sobre la carta entera; al pasar por encima crece hasta la carta completa y
+   empuja hacia abajo a las de debajo. No hay recuadro flotante ni zoom aparte:
+   lo que se ve es siempre la imagen buena de la carta. La fila enseña 32 px de
+   la carta empezando 24 px más abajo (para saltarse el borde negro) y el resto
+   queda tapado hasta que se despliega. */
+body.adv #deckList.grid .drow{position:relative;display:block;width:auto;height:32px;
+  margin:0;padding:0;background:none;border:0;border-radius:6px;overflow:hidden;z-index:1;
+  box-shadow:0 -1px 0 #00000066;
+  transition:height .18s ease,box-shadow .18s ease,border-radius .18s ease}
+body.adv #deckList.grid .drow + .drow{margin-top:1px}
+body.adv #deckList.grid .drow:hover{height:var(--ch,507px);border-radius:10px;z-index:5;
+  box-shadow:0 14px 30px #000000aa}
+/* la imagen, a ancho completo: los 32 px de la fila enseñan la barra del
+   nombre, que empieza 24 px más abajo que el borde de la carta */
+body.adv #deckList.grid .drow .dthumb{position:absolute;left:0;top:0;display:block;
+  width:100%;height:100%;border:0;border-radius:inherit;background-color:#0d151c;
+  background-size:100% auto;background-position:50% -24px;background-repeat:no-repeat;
+  transition:background-position .18s ease}
+body.adv #deckList.grid .drow:hover .dthumb{background-position:50% 0}
+body.adv #deckList.grid .dthumb.noart{display:flex;align-items:flex-start;justify-content:center;
+  padding:8px 10px;text-align:center;font:600 12px/1.3 "Hanken Grotesk",sans-serif;
+  color:#cfdae5;background:#0d151c}
+/* la franja es la propia carta: su nombre y su coste ya se leen en la imagen.
+   Solo se escriben cuando la carta no tiene arte (o no está en la base). */
+body.adv #deckList.grid .dname,
+body.adv #deckList.grid .drow .dmana{display:none}
+body.adv #deckList.grid .drow:has(.dthumb.noart) .dname{position:absolute;left:0;top:0;right:46px;
+  height:32px;display:flex;align-items:center;padding:0 10px;z-index:2}
+body.adv #deckList.grid .drow:has(.dthumb.noart) .dmana{position:absolute;right:6px;top:0;height:32px;
+  display:flex;align-items:center;gap:3px;margin:0;background:none;box-shadow:none;z-index:2;
+  filter:drop-shadow(0 1px 2px #000c)}
+body.adv #deckList.grid .dname b{display:block;font-size:12px;line-height:1.2;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+body.adv #deckList.grid .dname small{display:none}
+body.adv #deckList.grid .drow .dmana .mpip{width:15px;height:15px;font-size:8px}
+body.adv #deckList.grid .drow .dmana .cpip{display:none}
+/* cantidad y borrado, sobre la esquina de la carta ya desplegada */
+body.adv #deckList.grid .qtybox{position:absolute;left:6px;top:6px;bottom:auto;height:24px;z-index:3;
+  border-radius:6px;background:#0b0f14d9;opacity:0;pointer-events:none;transition:opacity .12s}
+body.adv #deckList.grid .drow:hover .qtybox{opacity:1;pointer-events:auto}
+body.adv #deckList.grid .qtybox button{width:20px;height:24px;font-size:13px}
+body.adv #deckList.grid .qtybox b{min-width:16px;font-size:12px}
+body.adv #deckList.grid .del{position:absolute;right:6px;top:6px;bottom:auto;width:22px;height:22px;
+  font-size:14px;z-index:3;background:#0b0f14d9;border-radius:6px;
+  opacity:0;pointer-events:none;transition:opacity .12s}
+body.adv #deckList.grid .drow:hover .del{opacity:1;pointer-events:auto}
+/* la vista de lista sigue con sus columnas por tipo */
+body.adv .deckgroups{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:1150px){
+  body.adv .deckgroups{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:820px){
+  body.adv .deckgroups{grid-template-columns:minmax(0,1fr)}
+}
+
+/* ---------- buscador: cartas en imagen ---------- */
+body.adv .fx-grid{grid-template-columns:238px minmax(0,1fr);gap:14px}
+/* la columna de filtros es larga: se convierte en caja con scrollpara no estirar la página */
+body.adv .fx-side{position:static;max-height:40vh;overflow:auto;padding-right:6px}
+/* el pozo de cartas y la banda del mazo caben en la misma pantalla, como en MTGO */
+body.adv .results{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px;
+  max-height:40vh;min-height:200px;overflow:auto;padding:0 4px 4px 0}
+body.adv .result{display:grid;grid-template-columns:1fr;gap:0;padding:0;overflow:hidden;
+  border-radius:12px;background:#0d151d;border:1px solid #ffffff16}
+body.adv .result:hover{border-color:#ffffff38;background:#101a24}
+body.adv .result .rimg{width:100%;height:auto;aspect-ratio:745/1040;border:0;border-radius:0;
+  background-size:cover;background-position:center top}
+body.adv .result .rmain{padding:7px 8px 8px}
+body.adv .result .rmain b{font-size:11.5px;line-height:1.25;white-space:normal;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+body.adv .result .rmain .meta,body.adv .result .rmain .own{display:none}
+body.adv .result .racts{display:flex;flex-wrap:wrap;gap:4px;padding:0 8px 8px}
+body.adv .result .racts .icobtn{font-size:10.5px;padding:4px 7px}
+body.adv .rnm{flex-wrap:wrap;gap:4px}
+
+/* ---------- color de cada carta dentro del mazo ----------
+   Mismo código que las tarjetas de la búsqueda (capa `mana-icons`): fondo sólido
+   del color de la carta, degradado si es de varios, gris si es incolora, y
+   `--row-ink` con la tinta para que el texto se lea. En las dos vistas. */
+.drow[data-colors]{border-bottom-color:#00000055;border-radius:8px;margin-bottom:2px;padding-left:5px;padding-right:5px}
+.drow[data-colors] .dname b,
+.drow[data-colors] .dmana,
+.drow[data-colors] .del{color:var(--row-ink,#eaf2f8)}
+.drow[data-colors] .dname small{color:var(--row-ink,#c3ced8);opacity:.82}
+body.adv .drow[data-colors] .dname small{color:var(--row-ink,#c3ced8);opacity:.82}
+/* el contador va sobre caja oscura en todas las filas: tinta clara fija, que
+   sobre una fila gris o amarilla la tinta de la fila es oscura */
+.drow[data-colors] .qtybox{background:#0b0f14b8;border-color:#00000038}
+.drow[data-colors] .qtybox b{color:#f4efe2}
+.drow[data-colors] .qtybox button{background:#ffffff14;color:#dbe4ee}
+.drow[data-colors] .qtybox button:hover{background:#ffffff30}
+.drow[data-colors]:hover{filter:brightness(1.06)}
+</style>
+<script id="adv-view">
+/* ===== adv-view · conmutador grande entre editar y ver =====
+   No reescribe el constructor: pone la clase `adv` en <body> (que hace el
+   trabajo de reordenar con CSS), repinta el mazo y cambia las miniaturas del
+   buscador por la imagen entera de la carta. La preferencia se recuerda. */
+(function () {
+  'use strict';
+  var KEY = 'tcg_adv_view';
+  var adv = false;
+  try { adv = localStorage.getItem(KEY) === '1'; } catch (e) {}
+  /* la zona de arriba puede quedarse plegada para mirar el mazo a pantalla
+     completa; se recuerda entre sesiones */
+  var KEY_TOP = 'tcg_adv_top';
+  var topOff = false;
+  try { topOff = localStorage.getItem(KEY_TOP) === '1'; } catch (e) {}
+
+  function setTop(off) {
+    topOff = !!off;
+    document.body.classList.toggle('adv-clean', topOff);
+    try { localStorage.setItem(KEY_TOP, topOff ? '1' : '0'); } catch (e) {}
+  }
+
+  function btnLabel() {
+    return '<button type="button" class="viewbtn" data-adv="0"><b>Editar</b>' +
+      '<span>Buscador en lista, el mazo a la derecha con análisis y curva</span></button>' +
+      '<button type="button" class="viewbtn" data-adv="1"><b>Ver</b>' +
+      '<span>Cartas en imagen grande, apiladas por categoría con su cabecera</span></button>' +
+      '<button type="button" class="fold" data-fold="1" title="Ocultar la barra, el formato y el buscador para ver el mazo entero">' +
+      '<i>▴</i>Ocultar</button>';
+  }
+
+  /* el buscador muestra el recorte de arte; en la vista de cartas se quiere la carta entera */
+  function bigImages() {
+    var list = document.querySelectorAll('.result[data-preview] .rimg');
+    for (var i = 0; i < list.length; i++) {
+      var node = list[i];
+      var host = node.parentNode;
+      var name = host && host.getAttribute('data-preview');
+      if (!name) continue;
+      var card = null;
+      try { card = window.cardFor ? cardFor(name) : null; } catch (e) { card = null; }
+      var url = card && (card.big || card.img || card.art);
+      if (url && node.getAttribute('data-big') !== url) {
+        node.style.backgroundImage = 'url("' + url + '")';
+        node.setAttribute('data-big', url);
+      }
+    }
+  }
+
+  /* «Ver»: las categorías son pilas (cabecera + cartas en grande) y se
+     reparten en columnas, como la vista «Stacks» de Archidekt. El reparto se
+     hace aquí, no con CSS `columns`, porque una pila más alta que la columna se
+     partiría por la mitad y su cabecera acabaría en otra columna. */
+  var order = [];                        /* orden natural de las pilas al pintar */
+  function stackify() {
+    var list = document.getElementById('deckList');
+    if (!list || !adv || !list.classList.contains('grid')) return;
+    var groups = Array.prototype.slice.call(list.querySelectorAll('.dgroup'));
+    var cols = Array.prototype.slice.call(list.querySelectorAll('.dcol'));
+    if (!groups.length) return;
+    if (!cols.length) order = groups;    /* pintado nuevo: las pilas ya vienen en orden */
+    var k = Math.min(groups.length, Math.max(1, Math.min(4, Math.round((list.clientWidth || 0) / 300))));
+    if (cols.length === (k === 1 ? 0 : k)) return;   /* ya está repartido así */
+    groups = order.filter(function (g) { return list.contains(g); });
+    groups.forEach(function (g) { list.appendChild(g); });   /* las saca de su columna */
+    cols.forEach(function (c) { list.removeChild(c); });     /* y tira las columnas vacías */
+    if (k === 1) return;
+    var tops = [];
+    for (var n = 0; n < k; n++) {
+      var box = document.createElement('div');
+      box.className = 'dcol';
+      list.appendChild(box);
+      tops.push({ el: box, h: 0 });
+    }
+    /* la pila más alta va primero: repartiendo de mayor a menor las columnas
+       quedan parejas; después, dentro de cada columna, vuelve el orden del mazo */
+    var rows = function (g) { return g.querySelectorAll('.drow').length + 1; };   /* cabecera incluida */
+    var at = new Map();
+    groups.forEach(function (g, i) { at.set(g, i); });
+    groups.slice().sort(function (a, b) { return rows(b) - rows(a); }).forEach(function (g) {
+      tops.sort(function (a, b) { return a.h - b.h; });
+      tops[0].el.appendChild(g);
+      tops[0].h += rows(g);
+    });
+    tops.forEach(function (t) {
+      Array.prototype.slice.call(t.el.children)
+        .sort(function (a, b) { return at.get(a) - at.get(b); })
+        .forEach(function (g) { t.el.appendChild(g); });
+    });
+  }
+
+  /* la fila crece hasta la carta entera: el alto sale del ancho (proporción
+     745×1040) y, si al desplegarse se saliera por abajo del panel del mazo, se
+     empuja el scroll lo justo para que quepa sin salirse por arriba */
+  function fitRow(row) {
+    var w = row.getBoundingClientRect().width;
+    if (!w) return;
+    row.style.setProperty('--ch', (w * 1040 / 745).toFixed(2) + 'px');
+  }
+  /* ya desplegada, si la carta se sale por abajo del panel se sube el scroll lo
+     justo (sin moverla tanto que la franja se vaya por arriba) */
+  function reveal(row) {
+    var b = row.getBoundingClientRect(), tall = b.width * 1040 / 745;
+    if (Math.abs(b.height - tall) > 4) return;         /* todavía cerrándose */
+    var pane = row.closest('.deckpane');
+    if (!pane) return;
+    var p = pane.getBoundingClientRect();
+    var over = b.top + tall - (Math.min(p.bottom, window.innerHeight) - 6);
+    if (over <= 0) return;
+    var room = b.top - p.top - 6;
+    var step = Math.min(over, Math.max(0, room));
+    if (step > 0) pane.scrollTop += step;
+  }
+  document.addEventListener('mouseover', function (e) {
+    var el = e.target;
+    if (!el || !el.closest || !document.body.classList.contains('adv')) return;
+    var row = el.closest('#deckList .drow');
+    if (row) fitRow(row);
+  });
+  document.addEventListener('transitionend', function (e) {
+    if (e.propertyName !== 'height' || !e.target.closest) return;
+    var row = e.target.closest('#deckList .drow');
+    if (row) reveal(row);
+  });
+
+  function paint() {
+    document.body.classList.toggle('adv', adv);
+    var bs = document.querySelectorAll('#viewBar [data-adv]');
+    for (var i = 0; i < bs.length; i++) {
+      bs[i].classList.toggle('on', (bs[i].getAttribute('data-adv') === '1') === adv);
+    }
+    try { if (typeof window.renderDeck === 'function') renderDeck(); } catch (e) {}
+    stackify();
+    bigImages();
+  }
+
+  function set(on) {
+    adv = !!on;
+    /* «Ver» es la vista de cartas: al entrar se pone la de pilas, aunque la última
+       vez se hubiera dejado la lista */
+    if (adv && typeof S !== 'undefined' && S.deckView !== 'grid') S.deckView = 'grid';
+    try { localStorage.setItem(KEY, adv ? '1' : '0'); } catch (e) {}
+    paint();
+  }
+
+  function mount() {
+    var shell = document.querySelector('main.shell');
+    if (!shell || document.getElementById('viewBar')) return;
+    var bar = document.createElement('div');
+    bar.className = 'viewbar';
+    bar.id = 'viewBar';
+    bar.setAttribute('role', 'group');
+    bar.setAttribute('aria-label', 'Modo del constructor: editar o ver');
+    bar.innerHTML = btnLabel();
+    shell.insertBefore(bar, shell.firstChild);
+    bar.addEventListener('click', function (ev) {
+      if (!ev.target.closest) return;
+      if (ev.target.closest('[data-fold]')) { setTop(true); return; }
+      var b = ev.target.closest('[data-adv]');
+      if (!b) return;
+      set(b.getAttribute('data-adv') === '1');
+    });
+    /* todo lo que va por encima del mazo se pliega junto con la barra */
+    var kids = shell.children;
+    for (var i = 0; i < kids.length; i++) {
+      var k = kids[i];
+      if (k !== bar && !k.classList.contains('deckpane')) k.classList.add('adv-top');
+    }
+    var un = document.createElement('button');
+    un.type = 'button';
+    un.id = 'advUnfold';
+    un.title = 'Volver a mostrar la barra, el formato y el buscador';
+    un.textContent = '▾ Mostrar arriba';
+    un.addEventListener('click', function () { setTop(false); });
+    document.body.appendChild(un);
+    setTop(topOff);
+    paint();
+  }
+
+  /* cada búsqueda repinta resultados: se reaplican las imágenes grandes */
+  if (typeof window.renderResults === 'function') {
+    var rr = window.renderResults;
+    window.renderResults = function () {
+      var out = rr.apply(this, arguments);
+      bigImages();
+      return out;
+    };
+  }
+
+  /* el mazo se repinta por su cuenta al añadir o quitar cartas: al terminar, se
+     vuelven a repartir las pilas en columnas */
+  if (typeof window.renderDeck === 'function') {
+    var rd = window.renderDeck;
+    window.renderDeck = function () {
+      var out = rd.apply(this, arguments);
+      stackify();
+      return out;
+    };
+  }
+  var rt = 0;
+  window.addEventListener('resize', function () {
+    clearTimeout(rt);
+    rt = setTimeout(stackify, 160);
+  });
+
+  window.advView = { set: set, get: function () { return adv; }, bigImages: bigImages, stackify: stackify };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
+  else mount();
+})();
+</script>
+<style id="coll-manager-css">
+/* capa `coll-manager` · pantalla de gestión de la colección física del deckbuilder */
+.cmg-wrap{position:fixed;inset:0;z-index:9500;display:none;align-items:center;justify-content:center;padding:18px}
+.cmg-wrap.on{display:flex}
+.cmg-back{position:absolute;inset:0;background:#04070ac9;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+.cmg-sheet{position:relative;display:flex;flex-direction:column;width:min(1120px,100%);height:min(88vh,860px);
+  border:1px solid #e8c5743d;border-radius:18px;overflow:hidden;
+  background:linear-gradient(168deg,#13202b,#0a1117 62%,#070c11);
+  box-shadow:0 34px 90px #000c,0 0 0 1px #00000066 inset;color:var(--txt,#e9e3d4);
+  font:400 14px/1.5 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif}
+.cmg-head{display:flex;align-items:center;gap:16px;padding:18px 22px 15px;border-bottom:1px solid #ffffff14;
+  background:radial-gradient(ellipse 70% 140% at 12% -40%,#1d3242 0%,transparent 70%)}
+.cmg-title{min-width:0;flex:1}
+.cmg-title p{margin:0;font:600 10px/1 "Hanken Grotesk",sans-serif;letter-spacing:.3em;text-transform:uppercase;color:#a9843c}
+.cmg-title h2{margin:6px 0 0;font:800 clamp(20px,2.2vw,27px)/1.05 "Fraunces",Georgia,serif;letter-spacing:-.01em;color:#f3ecdd}
+.cmg-stats{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.cmg-stats span{display:inline-flex;align-items:baseline;gap:5px;border:1px solid #ffffff1a;border-radius:999px;
+  padding:6px 11px;background:#ffffff07;font-size:11px;color:#93a1ae;white-space:nowrap}
+.cmg-stats b{font:700 14px/1 "Hanken Grotesk",sans-serif;color:#f3e7c8}
+.cmg-x{cursor:pointer;border:1px solid #ffffff1f;background:#ffffff0a;color:#cfd9e2;width:34px;height:34px;
+  border-radius:10px;font-size:14px;line-height:1;flex:0 0 auto}
+.cmg-x:hover{background:#ffffff1c;color:#fff}
+.cmg-body{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);min-height:0;flex:1}
+.cmg-pane{display:flex;flex-direction:column;min-height:0;padding:16px 18px 14px;gap:10px}
+.cmg-add{overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
+.cmg-add:has(.cmg-paste[open]) .cmg-paste textarea{max-height:104px}
+.cmg-add:has(.cmg-paste[open]) .cmg-paste .cmg-hint{display:none}
+.cmg-add{border-right:1px solid #ffffff12}
+.cmg-panehead{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.cmg-panehead h3{margin:0;font:700 12px/1 "Hanken Grotesk",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#e8c574}
+.cmg-langsel{flex:0 0 auto;align-self:center;border:1px solid #ffffff22;border-radius:8px;background:#ffffff0a;
+  color:#dfe8f0;font:600 11px/1 "Hanken Grotesk",sans-serif;padding:5px 6px;cursor:pointer;max-width:172px}
+.cmg-langsel:focus{outline:none;border-color:#e8c57488;box-shadow:0 0 0 3px #e8c57414}
+.cmg-langtag{display:inline-block;margin-left:6px;padding:0 5px;border-radius:5px;border:1px solid #e8c57455;
+  color:#e8c574;font:700 9px/1.6 "Hanken Grotesk",sans-serif;letter-spacing:.08em;vertical-align:1px}
+.cmg-hint{margin:0;font-size:11.5px;color:#8a98a5;line-height:1.45}
+.cmg-searchrow{display:flex;gap:8px}
+.cmg-searchrow input{flex:1;min-width:0}
+.cmg-wrap input[type=search],.cmg-wrap input[type=file],.cmg-wrap textarea{
+  border:1px solid #ffffff1f;border-radius:10px;background:#ffffff08;color:#e9e3d4;padding:9px 11px;font:inherit;font-size:13px}
+.cmg-wrap input[type=search]::placeholder,.cmg-wrap textarea::placeholder{color:#6f7d8a}
+.cmg-wrap textarea{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;line-height:1.5;width:100%}
+.cmg-wrap input[type=search]:focus,.cmg-wrap textarea:focus{outline:none;border-color:#e8c57488;box-shadow:0 0 0 3px #e8c57416}
+.cmg-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:6px;align-items:center}
+.cmg-filters select,.cmg-filters input[type=number]{border:1px solid #ffffff1f;border-radius:8px;background:#ffffff08;
+  color:#dfe8f0;font:500 11.5px/1 "Hanken Grotesk",sans-serif;padding:7px 6px;min-width:0;cursor:pointer}
+.cmg-filters input[type=number]{cursor:text;font-family:"Hanken Grotesk",sans-serif}
+.cmg-filters select:focus,.cmg-filters input[type=number]:focus{outline:none;border-color:#e8c57488;box-shadow:0 0 0 3px #e8c57414}
+.cmg-colors{display:flex;align-items:center;gap:4px;grid-column:span 2}
+.cmg-colors select{flex:1 1 auto;min-width:0}
+.cmg-filters .pip{width:26px;height:26px;border-radius:7px;font-size:11px;font-weight:700;flex:0 0 auto}
+.cmg-clear{cursor:pointer;border:1px solid #ffffff1f;background:#ffffff0a;color:#c6d2dc;border-radius:8px;
+  padding:7px 9px;font:600 11.5px/1 "Hanken Grotesk",sans-serif}
+.cmg-clear:hover{background:#ffffff1a;color:#fff}
+.cmg-clear[disabled]{opacity:.45;cursor:default}
+.cmg-status{margin:0;min-height:16px;font-size:11.5px;color:#9fb0bd}
+.cmg-status b{color:#f3e7c8}
+.cmg-status .spin{display:inline-block;width:11px;height:11px;border-radius:50%;border:2px solid #ffffff33;
+  border-top-color:#e8c574;animation:cmgspin .7s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes cmgspin{to{transform:rotate(360deg)}}
+.cmg-results{flex:1;min-height:90px;overflow:auto;display:flex;flex-direction:column;gap:5px;padding-right:2px}
+.cmg-hit{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:9px;align-items:center;
+  border:1px solid #ffffff12;border-radius:10px;padding:5px 7px;background:#ffffff05}
+.cmg-hit:hover{background:#ffffff0b;border-color:#ffffff26}
+.cmg-thumb{width:34px;height:47px;border-radius:5px;background:#111c25 center/cover no-repeat;border:1px solid #ffffff18;
+  display:block;flex:0 0 auto;overflow:hidden}
+.cmg-thumb.noart{display:flex;align-items:center;justify-content:center;font:700 10px/1 "Hanken Grotesk",sans-serif;color:#5d6b78}
+.cmg-hitmain{min-width:0}
+.cmg-hitmain b{display:block;font-size:13px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmg-hitmain small{display:block;font-size:11px;color:#8a98a5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmg-hitacts{display:flex;align-items:center;gap:6px}
+.cmg-have{font:600 10px/1 "Hanken Grotesk",sans-serif;letter-spacing:.05em;color:#0c2415;background:#6fd08c;
+  border-radius:999px;padding:4px 7px;white-space:nowrap}
+.cmg-notyet{font:600 10px/1 "Hanken Grotesk",sans-serif;letter-spacing:.05em;color:#aab7c3;background:#ffffff10;
+  border:1px solid #ffffff1c;border-radius:999px;padding:4px 7px;white-space:nowrap}
+.cmg-plus{cursor:pointer;border:1px solid #e8c57466;background:#e8c5741c;color:#f6e7bb;border-radius:8px;
+  padding:6px 10px;font:700 12px/1 "Hanken Grotesk",sans-serif;white-space:nowrap}
+.cmg-plus:hover{background:#e8c57430;color:#fff}
+.cmg-empty{border:1px dashed #ffffff1c;border-radius:10px;padding:16px;color:#8a98a5;font-size:12.5px;text-align:center}
+.cmg-results>.cmg-empty{margin:auto 0}
+.cmg-rows>.cmg-empty{margin:auto 0}
+.cmg-paste{margin-top:auto;border:1px solid #ffffff14;border-radius:11px;background:#ffffff04}
+.cmg-paste>summary{cursor:pointer;padding:9px 12px;font-size:12px;font-weight:600;color:#c3d0db;list-style:none}
+.cmg-paste>summary::-webkit-details-marker{display:none}
+.cmg-paste>summary::before{content:"▸ ";color:#a9843c}
+.cmg-paste[open]>summary::before{content:"▾ "}
+.cmg-paste>summary:hover{color:#fff}
+.cmg-paste[open]>summary{border-bottom:1px solid #ffffff12;margin-bottom:10px}
+.cmg-paste>*:not(summary){margin:0 10px 10px}
+.cmg-paste textarea{margin:0 10px 10px;max-height:180px}
+.cmg-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 10px 8px}
+.cmg-row input[type=file]{font-size:11px;max-width:230px;padding:6px 8px;background:transparent}
+.cmg-list{padding-left:16px}
+.cmg-rows{flex:1;min-height:120px;overflow:auto;display:flex;flex-direction:column;gap:3px;padding-right:2px}
+.cmg-rowitem{display:grid;grid-template-columns:26px minmax(0,1fr) auto 26px;gap:8px;align-items:center;
+  border:1px solid #ffffff0f;border-radius:9px;padding:4px 6px;background:#ffffff04}
+.cmg-rowitem:hover{background:#ffffff0a;border-color:#ffffff1f}
+.cmg-rowitem .cmg-thumb{width:26px;height:36px;border-radius:4px}
+.cmg-name{min-width:0}
+.cmg-name b{display:block;font-size:12.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmg-name small{display:block;font-size:10.5px;color:#7f8d9a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmg-qty{display:flex;align-items:center;gap:2px;border:1px solid #ffffff1a;border-radius:8px;background:#ffffff07;padding:1px}
+.cmg-qty b{min-width:20px;text-align:center;font:700 12px/1 "Hanken Grotesk",sans-serif;color:#f3e7c8}
+.cmg-qty button{cursor:pointer;border:0;background:transparent;color:#b9c5d0;width:20px;height:22px;border-radius:6px;
+  font:700 13px/1 "Hanken Grotesk",sans-serif}
+.cmg-qty button:hover{background:#ffffff1a;color:#fff}
+.cmg-drop{cursor:pointer;border:1px solid transparent;background:transparent;color:#6d7b88;border-radius:7px;
+  width:24px;height:24px;font-size:11px;line-height:1}
+.cmg-drop:hover{color:#ffb3ac;background:#f0746a1f;border-color:#f0746a44}
+.cmg-foot{display:flex;align-items:center;gap:12px;padding:12px 20px;border-top:1px solid #ffffff12;background:#070c11a8}
+.cmg-foot .cmg-hint{flex:1}
+.cmg-danger{cursor:pointer;border:1px solid #f0746a55;background:#f0746a16;color:#ffb7b0;border-radius:10px;
+  padding:9px 14px;font:700 12px/1 "Hanken Grotesk",sans-serif;white-space:nowrap}
+.cmg-danger:hover{background:#f0746a2a;color:#fff}
+.cmg-danger.on{background:#f0746a;border-color:#f0746a;color:#23090a;animation:cmgpulse 1.1s ease-in-out infinite}
+@keyframes cmgpulse{50%{filter:brightness(1.2)}}
+#cmgOpen{margin-left:6px}
+@media (max-width:860px){
+  .cmg-wrap{padding:0}
+  .cmg-sheet{width:100%;height:100%;max-height:none;border-radius:0;border:0}
+  .cmg-head{padding:14px 15px 12px;flex-wrap:wrap}
+  .cmg-stats{order:3;width:100%;justify-content:flex-start}
+  .cmg-body{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+  /* con la caja de pegar abierta, el panel de añadir crece y la lista cede sitio */
+  .cmg-body:has(.cmg-paste[open]){grid-template-rows:minmax(0,1.6fr) minmax(0,.6fr)}
+  .cmg-add{border-right:0;border-bottom:1px solid #ffffff12}
+  .cmg-list{padding-left:18px}
+  .cmg-pane{padding:12px 14px}
+}
+@media (prefers-reduced-motion:reduce){
+  .cmg-status .spin,.cmg-danger.on{animation:none}
+}
+</style>
+<script id="coll-manager">
+/* capa `coll-manager` · pantalla para añadir, quitar y vaciar la colección física.
+   Solo escribe COLL (localStorage `mtgb_coll_v1`) y llama a saveColl(), así que el
+   panel «Mi colección» del deckbuilder se repinta igual. No toca el motor ni los mazos. */
+(function(){
+  'use strict';
+  if (typeof COLL === 'undefined' || !COLL) return;
+  if (document.getElementById('cmgWrap')) return;
+
+  var LIMIT = 40, RESULTS = [], opened = false, lastFocus = null, wipeTimer = 0, armed = false, busy = false, searchTimer = 0, pendingSearch = false;
+  var wrap, queryEl, statusEl, resultsEl, rowsEl, filterEl, statsEl, listNote, pasteEl, textEl, fileEl, wipeBtn, footEl;
+
+  /* idioma de las copias que se añaden (las búsquedas pueden venir en cualquier idioma) */
+  var LANGS = [['', 'Automático'], ['es', 'Español'], ['en', 'English'], ['fr', 'Français'], ['de', 'Deutsch'],
+    ['it', 'Italiano'], ['pt', 'Português'], ['ja', '日本語'], ['ko', '한국어'], ['ru', 'Русский'],
+    ['zhs', '简体中文'], ['zht', '繁體中文']];
+  var LANG = '';
+  try { LANG = localStorage.getItem('mtgb_coll_lang') || ''; } catch (e) {}
+  if (LANGS.every(function(x){ return x[0] !== LANG; })) LANG = '';
+  function langLabel(code){
+    for (var i = 0; i < LANGS.length; i++) if (LANGS[i][0] === code) return LANGS[i][1];
+    return code || '';
+  }
+  function cardLang(n){ return ((COLL.cards || {})[n] || {}).lang || ''; }
+  function cardPrinted(n){ return ((COLL.cards || {})[n] || {}).printedName || ''; }
+
+  /* los filtros del mazo virtual, con estado propio: no tocan los del panel de al lado */
+  var F = { type:'all', colorMode:'', colors:new Set(), mv:'', rarity:'', effect:'', yf:'', yt:'' };
+  var TYPE_WORD = { creature:'creature', instant:'instant', sorcery:'sorcery', artifact:'artifact',
+    enchantment:'enchantment', planeswalker:'planeswalker', legendary:'legendary', land:'land' };
+  var EFFECT_Q = {
+    draw:'o:"draw"', discard:'o:"discard"', removal:'(o:"destroy" or o:"exile")',
+    ramp:'(o:"add" or o:"land" or o:"treasure")', tokens:'(o:"create" o:"token")',
+    counter:'o:"+1/+1 counter"', lifegain:'(o:"gain" o:"life")', mill:'o:"mill"',
+    scry:'(o:"scry" or o:"surveil")', protection:'(o:"protection" or o:"indestructible" or o:"hexproof")',
+    recursion:'(o:"from your graveyard" or o:"from the graveyard")', damage:'(o:"deals" and o:"damage")'
+  };
+  var EFFECT_RX = {
+    draw:/draw (a|an|two|three|four|five|six|seven|eight|nine|ten|x|\d)/i, discard:/discard/i,
+    removal:/destroy|exile/i, ramp:/\badd\b|\bland\b|treasure/i, tokens:/create .{0,60}token/i,
+    counter:/\+1\/\+1 counter/i, lifegain:/\bgain\b.{0,30}\blife\b|\blife\b.{0,30}\bgain\b/i,
+    mill:/\bmill\b/i, scry:/scry|surveil/i,
+    protection:/protection|indestructible|hexproof|shroud|ward/i,
+    recursion:/from (your|the) graveyard/i, damage:/deals? .{0,40}damage/i
+  };
+
+  function esc2(s){ return (typeof esc === 'function') ? esc(String(s == null ? '' : s)) : String(s == null ? '' : s); }
+  function qtyOf(n){ return Number(COLL.qty[n] || 0); }
+  function cardOf(n){
+    if (typeof cardFor === 'function'){ var c = cardFor(n); if (c) return c; }
+    return (COLL.cards && COLL.cards[n]) || null;
+  }
+  function ownedNames(){
+    return Object.keys(COLL.qty).filter(function(n){ return COLL.qty[n] > 0; });
+  }
+  function isBasic(n){ return (typeof BASIC_SET !== 'undefined') && BASIC_SET.has(n); }
+
+  function filterActive(){
+    return !!(F.type !== 'all' || F.colorMode || F.colors.size || F.mv || F.rarity || F.effect || F.yf || F.yt);
+  }
+  function localQ(){
+    var p = [];
+    if (F.type !== 'all') p.push('t:' + F.type);
+    if (F.mv) p.push('mv<=' + F.mv);
+    if (F.yf) p.push('year>=' + F.yf);
+    if (F.yt) p.push('year<=' + F.yt);
+    if (F.rarity) p.push('r:' + F.rarity);
+    var colors = [];
+    F.colors.forEach(function(x){ colors.push(x); });
+    colors = colors.join('');
+    if (colors && F.colorMode === 'contain') p.push('c:' + colors.toLowerCase());
+    if (colors && F.colorMode === 'exact') p.push('c=' + colors.toLowerCase());
+    if (colors && F.colorMode === 'identity') p.push('id<=' + colors.toUpperCase());
+    if (F.effect && EFFECT_Q[F.effect]) p.push(EFFECT_Q[F.effect]);
+    return p.join(' ');
+  }
+  function matchesFilters(c){
+    if (!c) return false;
+    if (F.type !== 'all'){
+      var w = TYPE_WORD[F.type] || F.type;
+      if (String(c.type || '').toLowerCase().indexOf(w) < 0) return false;
+    }
+    if (F.mv && Number(c.cmc || 0) > Number(F.mv)) return false;
+    if (F.rarity && c.rarity !== F.rarity) return false;
+    var y = Number(c.year || String(c.released || '').slice(0, 4) || 0);
+    if (F.yf && (!y || y < Number(F.yf))) return false;
+    if (F.yt && (!y || y > Number(F.yt))) return false;
+    if (F.effect && EFFECT_RX[F.effect] && !EFFECT_RX[F.effect].test(String(c.oracle || ''))) return false;
+    if (F.colors.size && F.colorMode){
+      var sel = [], cs = c.colors || [], i;
+      F.colors.forEach(function(x){ sel.push(x); });
+      if (F.colorMode === 'exact'){
+        if (cs.length !== sel.length) return false;
+        for (i = 0; i < sel.length; i++) if (cs.indexOf(sel[i]) < 0) return false;
+      } else if (F.colorMode === 'identity'){
+        var id = (c.ci && c.ci.length) ? c.ci : cs;
+        for (i = 0; i < id.length; i++) if (sel.indexOf(id[i]) < 0) return false;
+      } else {
+        for (i = 0; i < sel.length; i++) if (cs.indexOf(sel[i]) < 0) return false;
+      }
+    }
+    return true;
+  }
+
+  function saveNow(){
+    if (typeof saveColl === 'function') saveColl();
+    else { try { localStorage.setItem('mtgb_coll_v1', JSON.stringify(COLL)); } catch (e) {} }
+  }
+  function stats(){
+    var ns = ownedNames(), total = 0, basics = 0;
+    for (var i = 0; i < ns.length; i++){
+      total += Number(COLL.qty[ns[i]] || 0);
+      if (isBasic(ns[i])) basics += Number(COLL.qty[ns[i]] || 0);
+    }
+    return { unique: ns.length, total: total, basics: basics };
+  }
+  function setStatus(html){
+    if (!statusEl) return;
+    statusEl.innerHTML = html || '';
+  }
+
+  function renderStats(){
+    var s = stats();
+    statsEl.innerHTML = '<span><b>' + s.unique + '</b> únicas</span>' +
+      '<span><b>' + s.total + '</b> copias</span>' +
+      '<span><b>' + (s.total - s.basics) + '</b> no básicas</span>';
+  }
+
+  function renderList(){
+    var f = (filterEl.value || '').trim().toLowerCase();
+    var all = ownedNames().sort(function(a, b){ return a.localeCompare(b, 'es'); });
+    var rows = all.filter(function(n){
+      if (!f) return true;
+      if (n.toLowerCase().indexOf(f) >= 0) return true;
+      var c = cardOf(n);
+      return !!(c && (c.type || '').toLowerCase().indexOf(f) >= 0);
+    });
+    var narrowed = !!(f || filterActive());
+    if (narrowed) rows = rows.filter(function(n){ return matchesFilters(cardOf(n)); });
+
+    listNote.textContent = narrowed
+      ? (rows.length + ' de ' + all.length)
+      : (all.length + (all.length === 1 ? ' nombre' : ' nombres'));
+
+    if (!rows.length){
+      rowsEl.innerHTML = '<div class="cmg-empty">' + (all.length
+        ? 'Ninguna carta coincide con el filtro.'
+        : 'Tu colección está vacía: busca una carta arriba, pega una lista o abre un sobre en «Sobres y álbum».') + '</div>';
+      return;
+    }
+    var MAX = 250, lim = rows.slice(0, MAX);
+    rowsEl.innerHTML = lim.map(function(n){
+      var c = cardOf(n), art = (c && (c.img || c.art || c.big)) || '';
+      var type = (c && c.type) ? String(c.type).split('—')[0].trim() : 'sin datos';
+      var lg = cardLang(n), pr = cardPrinted(n);
+      return '<div class="cmg-rowitem">' +
+        (art
+          ? '<span class="cmg-thumb" style="background-image:url(\'' + esc2(art) + '\')"></span>'
+          : '<span class="cmg-thumb noart">?</span>') +
+        '<span class="cmg-name"><b>' + esc2(n) + '</b><small>' + esc2(type) +
+          (lg ? '<i class="cmg-langtag" title="Copia en ' + esc2(langLabel(lg)) + (pr ? ': ' + esc2(pr) : '') + '">' + esc2(lg.toUpperCase()) + '</i>' : '') +
+        '</small></span>' +
+        '<span class="cmg-qty">' +
+          '<button type="button" data-cmg-minus="' + esc2(n) + '" title="Quitar una copia" aria-label="Quitar una copia de ' + esc2(n) + '">−</button>' +
+          '<b>' + qtyOf(n) + '</b>' +
+          '<button type="button" data-cmg-plus="' + esc2(n) + '" title="Añadir una copia" aria-label="Añadir una copia de ' + esc2(n) + '">+</button>' +
+        '</span>' +
+        '<button type="button" class="cmg-drop" data-cmg-drop="' + esc2(n) + '" title="Quitar del todo" aria-label="Quitar del todo ' + esc2(n) + ' de la colección">✕</button>' +
+      '</div>';
+    }).join('') + (rows.length > MAX
+      ? '<p class="cmg-hint" style="padding:8px 4px">Mostrando las primeras ' + MAX + ' de ' + rows.length + '. Usa el filtro para llegar al resto.</p>'
+      : '');
+  }
+
+  function renderResults(){
+    if (!RESULTS.length){
+      resultsEl.innerHTML = '<div class="cmg-empty">Busca por nombre o con la sintaxis de Scryfall («t:elf», «mv&lt;=2») y pulsa ＋ para añadir copias.</div>';
+      return;
+    }
+    var lim = RESULTS.slice(0, LIMIT);
+    resultsEl.innerHTML = lim.map(function(c, i){
+      var art = c.img || c.art || c.big || '';
+      var have = qtyOf(c.name);
+      var bit = have
+        ? '<span class="cmg-have" title="En tu colección">tienes ' + have + '</span>'
+        : '<span class="cmg-notyet">no la tienes</span>';
+      var printed = c.printedName && c.printedName !== c.name ? c.printedName : '';
+      return '<div class="cmg-hit">' +
+        (art
+          ? '<span class="cmg-thumb" style="background-image:url(\'' + esc2(art) + '\')"></span>'
+          : '<span class="cmg-thumb noart">?</span>') +
+        '<span class="cmg-hitmain"><b' + (printed ? ' title="' + esc2(printed) + '"' : '') + '>' + esc2(c.name) + '</b><small>' +
+          esc2(String(c.type || '').split('—')[0].trim() || 'sin datos') +
+          (c.mana ? ' · ' + esc2(c.mana) : '') +
+          (c.lang ? ' · ' + esc2(c.lang.toUpperCase()) : '') + '</small></span>' +
+        '<span class="cmg-hitacts">' + bit +
+          '<button type="button" class="cmg-plus" data-cmg-add="' + i + '" aria-label="Añadir una copia de ' + esc2(c.name) + '">＋1</button>' +
+        '</span>' +
+      '</div>';
+    }).join('') + (RESULTS.length > LIMIT
+      ? '<button type="button" class="btn sec sm" data-cmg-more="1">Ver más (' + (RESULTS.length - LIMIT) + ' restantes)</button>'
+      : '');
+  }
+
+  function refreshAll(){ renderStats(); renderList(); renderResults(); }
+
+  function addCard(c, n){
+    if (!c || !c.name) return;
+    var key = c.name;
+    var m = (typeof mini === 'function') ? mini(c) : { name:key };
+    if (c.lang){ m.lang = c.lang; m.printedName = c.printedName || ''; }
+    COLL.cards[key] = m;
+    COLL.qty[key] = qtyOf(key) + Math.max(1, n || 1);
+    if (typeof CACHE !== 'undefined'){ try { CACHE.set(key, c); } catch (e) {} }
+    saveNow(); refreshAll();
+    setStatus('<b>' + esc2(key) + '</b>' + (m.lang ? ' (' + esc2(langLabel(m.lang)) + ')' : '') + ': ahora tienes ' + qtyOf(key) + '.');
+  }
+  function bump(n, d){
+    var v = qtyOf(n) + d;
+    if (v <= 0) delete COLL.qty[n]; else COLL.qty[n] = v;
+    saveNow(); refreshAll();
+  }
+  function drop(n){
+    if (!qtyOf(n)) return;
+    delete COLL.qty[n];
+    saveNow(); refreshAll();
+    setStatus('«' + esc2(n) + '» fuera de la colección.');
+  }
+
+  function disarmWipe(){
+    armed = false;
+    clearTimeout(wipeTimer);
+    if (!wipeBtn) return;
+    wipeBtn.classList.remove('on');
+    wipeBtn.textContent = 'Vaciar colección';
+  }
+  function onWipe(){
+    var s = stats();
+    if (!s.total){ setStatus('La colección ya está vacía.'); return; }
+    if (!armed){
+      armed = true;
+      wipeBtn.classList.add('on');
+      wipeBtn.textContent = 'Pulsa otra vez: borrar ' + s.total + ' cartas';
+      setStatus('Se van a borrar <b>' + s.total + '</b> copias de <b>' + s.unique + '</b> cartas. Este clic todavía no borra nada.');
+      wipeTimer = setTimeout(disarmWipe, 5000);
+      return;
+    }
+    disarmWipe();
+    COLL.qty = {};
+    saveNow(); refreshAll();
+    setStatus('Colección vaciada. Las cartas siguen en tu historial de sobres; vuelve a abrir uno o pega una lista para empezar de nuevo.');
+  }
+
+  /* ---------- buscar ---------- */
+  async function doSearch(){
+    var q = (queryEl.value || '').trim();
+    var fq = localQ();
+    if (!q && !fq){ setStatus('Escribe un nombre o elige un filtro.'); queryEl.focus(); return; }
+    if (busy){ pendingSearch = true; return; }
+    busy = true;
+    setStatus('<span class="spin"></span> Buscando ' + (q ? '«' + esc2(q) + '»' : 'con filtros') + '…');
+    try{
+      var order = (document.getElementById('cmgSort') || {}).value || 'name';
+      var lq = LANG ? 'lang:' + LANG : '';
+      var full = (q + ' ' + fq + ' ' + lq).trim();
+      var d = await api(API + '/cards/search?unique=cards&order=' + encodeURIComponent(order) + '&q=' + encodeURIComponent(full));
+      RESULTS = (d.data || [])
+        .filter(function(r){ return ['token', 'emblem', 'art_series', 'double_faced_token', 'planar'].indexOf(r.layout) < 0; })
+        .map(function(r){ var c = normCard(r); if (c){ c.lang = r.lang || ''; c.printedName = r.printed_name || ''; } return c; })
+        .filter(Boolean);
+      LIMIT = 40;
+      var total = Number.isFinite(d.total_cards) ? d.total_cards : RESULTS.length;
+      setStatus(RESULTS.length
+        ? RESULTS.length + ' de ' + total + ' cartas' + (total > RESULTS.length ? ' (primera página)' : '') +
+          (fq ? ' · con filtros' : ' · sin filtros de formato') + (LANG ? ' · en ' + esc2(langLabel(LANG)) : '')
+        : (LANG
+            ? 'Ninguna edición en ' + esc2(langLabel(LANG)) + ' de «' + esc2(q || 'esa búsqueda') + '». Prueba «Automático» u otro idioma.'
+            : 'No hay cartas con «' + esc2(q) + '».'));
+      renderResults();
+      resultsEl.scrollTop = 0;
+    }catch(e){
+      RESULTS = [];
+      if (e && e.code === 404){
+        setStatus(LANG
+          ? 'Ninguna edición en ' + esc2(langLabel(LANG)) + ' de «' + esc2(q || 'esa búsqueda') + '». Prueba «Automático» u otro idioma.'
+          : 'No hay ninguna carta con «' + esc2(q) + '».');
+        renderResults();
+      }
+      else setStatus('No se pudo buscar: ' + esc2(e && e.message ? e.message : e));
+    }finally{
+      busy = false;
+      if (pendingSearch){ pendingSearch = false; doSearch(); }
+    }
+  }
+
+  /* ---------- pegar lista o subir archivo ---------- */
+  function canonMap(out){
+    var m = {};
+    Object.keys(out).forEach(function(k){ m[k.toLowerCase()] = k; });
+    return m;
+  }
+  /* ediciones en el idioma elegido: una búsqueda por tanda de 8 nombres (Scryfall no acepta lang en /cards/collection) */
+  async function langPrints(names, lang){
+    var out = {};
+    for (var i = 0; i < names.length; i += 8){
+      var batch = names.slice(i, i + 8);
+      var q = '(' + batch.map(function(n){ return '!"' + String(n).replace(/"/g, '') + '"'; }).join(' or ') + ') lang:' + lang;
+      var d = null;
+      try { d = await api(API + '/cards/search?unique=prints&order=released&q=' + encodeURIComponent(q)); } catch (e) {}
+      if (d && d.data) d.data.forEach(function(r){ if (r && r.name && !out[r.name]) out[r.name] = r; });
+      if (i + 8 < names.length) await sleep(110);
+    }
+    return out;
+  }
+
+  /* ManaBox («Exportar → Texto»): «3 Nombre de carta (SET) 123», con números de
+     coleccionista que pueden llevar letras (C25, 146a) y fichas en sets TM20/TM21. */
+  function manaboxRows(txt){
+    var lines = String(txt || '').replace(/\r\n?/g, '\n').split('\n');
+    var rows = [], total = 0;
+    lines.forEach(function(l){
+      l = l.trim();
+      if (!l) return;
+      total++;
+      var m = l.match(/^(\d+)\s+(.+?)\s+\(([A-Za-z0-9]{2,6})\)\s+([A-Za-z0-9★-]{1,6})$/);
+      if (!m) return;
+      rows.push({
+        qty: Math.max(1, +m[1]),
+        name: m[2].replace(/\s+/g, ' ').trim(),
+        set: m[3].toLowerCase(),
+        num: m[4],
+        key: m[3].toLowerCase() + '|' + m[4]
+      });
+    });
+    return (total && rows.length / total >= 0.6) ? rows : null;
+  }
+
+  /* edición + número es exacto: no depende del nombre y trae también las fichas */
+  async function resolveByPrint(rows){
+    var found = {}, left = [];
+    for (var i = 0; i < rows.length; i += 75){
+      var chunk = rows.slice(i, i + 75);
+      var r = null;
+      try{
+        r = await api(API + '/cards/collection', {
+          method:'POST',
+          headers:{ 'Content-Type':'application/json' },
+          body:JSON.stringify({ identifiers: chunk.map(function(e){ return { set:e.set, collector_number:e.num }; }) })
+        });
+      }catch(e){ left = left.concat(chunk); continue; }
+      (r.data || []).forEach(function(raw){
+        var c = normCard(raw);
+        if (!c) return;
+        found[String(raw.set || '').toLowerCase() + '|' + raw.collector_number] = c;
+      });
+      chunk.forEach(function(e){ if (!found[e.key]) left.push(e); });
+      await sleep(100);
+    }
+    return { found:found, left:left };
+  }
+
+  async function importText(txt){
+    txt = String(txt || '').trim();
+    if (!txt){ setStatus('Pega una lista o elige un archivo.'); return; }
+    /* una tabla pegada desde Excel trae tabulaciones: sin cabecera no se sabe qué columna es el nombre,
+       así que se avisa en vez de inventar cientos de nombres imposibles */
+    var tabRows = txt.split('\n').filter(function(l){ return l.indexOf('\t') >= 0; });
+    if (tabRows.length >= 2){
+      var head = tabRows[0].toLowerCase();
+      if (!(/name|card|carta|nombre/.test(head) && /qty|quantity|count|cantidad/.test(head))){
+        setStatus('Eso parece una tabla con tabulaciones y sin cabecera de columnas: no sé cuál es el nombre. En ManaBox usa «Exportar → Texto» (<i>3 Nombre (SET) 123</i>), o el CSV cuya primera fila tenga «Name» y «Quantity». No se ha añadido nada.');
+        return;
+      }
+    }
+    var rows = manaboxRows(txt);
+    var parsed = rows ? null : parseList(txt);
+    var names = parsed ? Object.keys(parsed.list) : [];
+    if (parsed){
+      if (parsed.commander && !parsed.list[parsed.commander]) names.push(parsed.commander);
+      if (!names.length){ setStatus('No encuentro cartas en ese texto.'); return; }
+    }
+    /* si acaba de lanzarse una búsqueda (p. ej. al cambiar de idioma), se espera a que acabe */
+    for (var w = 0; w < 30 && busy; w++) await sleep(150);
+    if (busy){ setStatus('Ocupado ahora mismo: vuelve a pulsar «Añadir a la colección» en un momento.'); return; }
+    busy = true;
+    setStatus('<span class="spin"></span> ' + (rows
+      ? 'Resolviendo ' + rows.length + ' cartas por edición y número…'
+      : 'Resolviendo ' + names.length + ' nombres con Scryfall…'));
+    try{
+      var out = {}, qty = {}, miss = [];
+      if (rows){
+        var rp = await resolveByPrint(rows);
+        var leftNames = [], seenL = {};
+        rows.forEach(function(e){
+          if (rp.found[e.key]) return;
+          var lk = e.name.toLowerCase();
+          if (seenL[lk]) return;
+          seenL[lk] = 1; leftNames.push(e.name);
+        });
+        var byName = leftNames.length ? await resolveNames(leftNames) : { out:{}, missing:[] };
+        var canonB = canonMap(byName.out || {});
+        var missSeen = {};
+        rows.forEach(function(e){
+          var c = rp.found[e.key];
+          var key = c ? c.name : canonB[e.name.toLowerCase()];
+          if (!key){
+            if (!missSeen[e.name]){ missSeen[e.name] = 1; miss.push(e.name); }
+            return;
+          }
+          qty[key] = (qty[key] || 0) + e.qty;
+          if (c){ out[key] = mini(c); if (typeof CACHE !== 'undefined'){ try { CACHE.set(key, c); } catch (x) {} } }
+          else if (byName.out[key]) out[key] = byName.out[key];
+        });
+      } else {
+        var r = await resolveNames(names);
+        var canon = canonMap(r.out || {});
+        Object.keys(parsed.list).forEach(function(n){
+          /* solo entra lo que Scryfall confirma: un nombre inventado no se guarda como carta fantasma */
+          var key = (r.out && r.out[n]) ? n : canon[n.toLowerCase()];
+          if (!key) return;
+          qty[key] = (qty[key] || 0) + Math.max(1, Number(parsed.list[n]) || 1);
+        });
+        if (parsed.commander){
+          var ck = (r.out && r.out[parsed.commander]) ? parsed.commander : canon[parsed.commander.toLowerCase()];
+          if (ck && !qty[ck]) qty[ck] = 1;
+        }
+        if (r.out) Object.keys(r.out).forEach(function(k){ out[k] = r.out[k]; });
+        miss = r.missing || [];
+      }
+      var added = 0, copies = 0, confirmed = [];
+      Object.keys(qty).forEach(function(k){
+        COLL.qty[k] = qtyOf(k) + qty[k];
+        confirmed.push(k);
+        added++; copies += qty[k];
+      });
+      Object.keys(out).forEach(function(k){ COLL.cards[k] = out[k]; });
+
+      /* la copia se guarda en el idioma elegido; la lista puede venir en cualquier idioma */
+      var noLang = [];
+      /* las fichas no tienen edición en otros idiomas: se quedan con su impresión original */
+      var idioma = confirmed.filter(function(k){ return !/token/i.test(String((COLL.cards[k] || {}).type || '')); });
+      if (LANG && idioma.length){
+        setStatus('<span class="spin"></span> Buscando las ' + idioma.length + ' cartas en ' + esc2(langLabel(LANG)) + '…');
+        var printed = await langPrints(idioma, LANG);
+        idioma.forEach(function(k){
+          var raw = printed[k];
+          if (!raw){ noLang.push(k); return; }
+          var pc = normCard(raw);
+          if (!pc) return;
+          pc.lang = raw.lang || LANG;
+          pc.printedName = raw.printed_name || '';
+          var pm = (typeof mini === 'function') ? mini(pc) : { name:k };
+          pm.lang = pc.lang; pm.printedName = pc.printedName;
+          COLL.cards[k] = pm;
+          if (typeof CACHE !== 'undefined'){ try { CACHE.set(k, pc); } catch (e) {} }
+        });
+      }
+
+      saveNow(); refreshAll();
+      var tail = miss.length
+        ? ' Sin encontrar, no se añaden: ' + esc2(miss.slice(0, 4).join(', ')) + (miss.length > 4 ? ' y ' + (miss.length - 4) + ' más' : '') + '.'
+        : '';
+      var langTail = (LANG && added ? ' en ' + esc2(langLabel(LANG)) : '');
+      var noLangTail = noLang.length
+        ? ' Sin edición en ese idioma: ' + esc2(noLang.slice(0, 4).join(', ')) + (noLang.length > 4 ? ' y ' + (noLang.length - 4) + ' más' : '') + ' (se guardan en el idioma por defecto).'
+        : '';
+      setStatus(added
+        ? '<b>' + added + '</b> cartas (' + copies + ' copias) añadidas' + langTail + '.' + tail + noLangTail
+        : 'No se ha añadido nada.' + tail);
+      if (textEl) textEl.value = '';
+      if (fileEl) fileEl.value = '';
+      if (miss.length) console.warn('Sin encontrar:', miss);
+    }catch(e){
+      setStatus('No se pudo añadir: ' + esc2(e && e.message ? e.message : e));
+    }finally{ busy = false; }
+  }
+
+  /* nombres que aún no están en la caché: se resuelven al abrir, unos 75 por petición */
+  var resolving = false;
+  async function resolvePending(){
+    if (resolving) return;
+    resolving = true;
+    try{
+      for (var i = 0; i < 20; i++){
+        /* «sin datos» incluye las fichas antiguas que solo traían tipo y coste: los filtros
+           de rareza, año y efecto necesitan la ficha completa de Scryfall */
+        var pend = ownedNames().filter(function(n){
+          if (isBasic(n)) return false;
+          var c = cardOf(n);
+          return !c || !c.rarity;
+        });
+        if (!pend.length) break;
+        var before = Object.keys(COLL.cards || {}).length;
+        setStatus('<span class="spin"></span> Resolviendo ' + pend.length + ' nombres con Scryfall…');
+        var r = await resolveNames(pend.slice(0, 75));
+        if (r && r.out) Object.keys(r.out).forEach(function(k){ COLL.cards[k] = r.out[k]; });
+        saveNow(); refreshAll();
+        if (Object.keys(COLL.cards || {}).length === before) break;
+      }
+      setStatus('');
+    }catch(e){ setStatus(''); }
+    resolving = false;
+  }
+
+  /* ---------- abrir / cerrar ---------- */
+  function focusables(){
+    return Array.prototype.slice.call(wrap.querySelectorAll('button,input,textarea,summary,[tabindex]:not([tabindex="-1"])'))
+      .filter(function(el){ return !el.disabled && el.offsetParent !== null; });
+  }
+  function open(){
+    if (opened) return;
+    opened = true;
+    lastFocus = document.activeElement;
+    wrap.classList.add('on');
+    document.body.style.overflow = 'hidden';
+    disarmWipe();
+    renderStats(); renderList(); renderResults();
+    setStatus('');
+    setTimeout(function(){ try { queryEl.focus(); } catch (e) {} }, 30);
+    resolvePending();
+  }
+  function close(){
+    if (!opened) return;
+    opened = false;
+    disarmWipe();
+    wrap.classList.remove('on');
+    document.body.style.overflow = '';
+    if (lastFocus && lastFocus.focus) { try { lastFocus.focus(); } catch (e) {} }
+  }
+
+  function onKey(e){
+    if (!opened) return;
+    if (e.key === 'Escape'){
+      if (pasteEl.open){ pasteEl.open = false; return; }
+      e.preventDefault(); close(); return;
+    }
+    if (e.key === 'Tab'){
+      var f = focusables();
+      if (!f.length) return;
+      var i = f.indexOf(document.activeElement);
+      if (e.shiftKey && (i <= 0)){ e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && (i === f.length - 1 || i < 0)){ e.preventDefault(); f[0].focus(); }
+    }
+  }
+
+  function mount(){
+    wrap = document.createElement('div');
+    wrap.id = 'cmgWrap';
+    wrap.className = 'cmg-wrap';
+    wrap.innerHTML = [
+      '<div class="cmg-back" data-cmg-close></div>',
+      '<section class="cmg-sheet" role="dialog" aria-modal="true" aria-labelledby="cmgTitle">',
+        '<header class="cmg-head">',
+          '<div class="cmg-title"><p>Colección física</p><h2 id="cmgTitle">Lo que tienes en casa</h2></div>',
+          '<div class="cmg-stats" id="cmgStats"></div>',
+          '<button type="button" class="cmg-x" data-cmg-close aria-label="Cerrar">✕</button>',
+        '</header>',
+        '<div class="cmg-body">',
+          '<div class="cmg-pane cmg-add">',
+            '<div class="cmg-panehead"><h3>Añadir cartas</h3>',
+              '<select id="cmgLang" class="cmg-langsel" aria-label="Idioma de las copias que añades" title="Idioma de las copias que añades. La búsqueda puede hacerse con nombres en cualquier idioma.">',
+                LANGS.map(function(x){ return '<option value="' + x[0] + '"' + (x[0] === LANG ? ' selected' : '') + '>' + x[1] + '</option>'; }).join(''),
+              '</select>',
+            '</div>',
+            '<div class="cmg-searchrow">',
+              '<input id="cmgQuery" type="search" autocomplete="off" spellcheck="false" placeholder="Nombre, tipo o texto («bolt», «t:elf»)">',
+              '<button type="button" class="btn sm" id="cmgGo">Buscar</button>',
+            '</div>',
+            '<div class="cmg-filters" id="cmgFilters">',
+              '<select id="cmgType" aria-label="Tipo de carta" title="Tipo de carta">',
+                '<option value="all">Todo tipo</option>',
+                '<option value="creature">Criaturas</option>',
+                '<option value="instant">Instantáneos</option>',
+                '<option value="sorcery">Conjuros</option>',
+                '<option value="artifact">Artefactos</option>',
+                '<option value="enchantment">Encantamientos</option>',
+                '<option value="planeswalker">Planeswalkers</option>',
+                '<option value="legendary">Legendarias</option>',
+                '<option value="land">Tierras</option>',
+              '</select>',
+              '<span class="cmg-colors">',
+                '<select id="cmgColorMode" aria-label="Filtro de color" title="Filtro de color">',
+                  '<option value="">Color</option>',
+                  '<option value="contain">Contiene</option>',
+                  '<option value="exact">Exacto</option>',
+                  '<option value="identity">Identidad</option>',
+                '</select>',
+                '<button type="button" class="pip" data-c="W" data-cmg-color="W" title="Blanco">W</button>',
+                '<button type="button" class="pip" data-c="U" data-cmg-color="U" title="Azul">U</button>',
+                '<button type="button" class="pip" data-c="B" data-cmg-color="B" title="Negro">B</button>',
+                '<button type="button" class="pip" data-c="R" data-cmg-color="R" title="Rojo">R</button>',
+                '<button type="button" class="pip" data-c="G" data-cmg-color="G" title="Verde">G</button>',
+              '</span>',
+              '<select id="cmgMv" aria-label="Coste máximo" title="Coste máximo">',
+                '<option value="">Coste</option>',
+                '<option value="1">1 o menos</option>',
+                '<option value="2">2 o menos</option>',
+                '<option value="3">3 o menos</option>',
+                '<option value="4">4 o menos</option>',
+                '<option value="5">5 o menos</option>',
+              '</select>',
+              '<select id="cmgRarity" aria-label="Rareza" title="Rareza">',
+                '<option value="">Rareza</option>',
+                '<option value="common">Común</option>',
+                '<option value="uncommon">Infrecuente</option>',
+                '<option value="rare">Rara</option>',
+                '<option value="mythic">Mítica</option>',
+                '<option value="special">Especial</option>',
+              '</select>',
+              '<select id="cmgEffect" aria-label="Efecto" title="Efecto">',
+                '<option value="">Efecto</option>',
+                '<option value="draw">Robar cartas</option>',
+                '<option value="discard">Descarte</option>',
+                '<option value="removal" title="Destruir o exiliar">Destruir/exiliar</option>',
+                '<option value="ramp">Rampa de maná</option>',
+                '<option value="tokens">Fichas</option>',
+                '<option value="counter">Contadores +1/+1</option>',
+                '<option value="lifegain">Ganar vida</option>',
+                '<option value="mill">Moler</option>',
+                '<option value="scry">Scry o surveil</option>',
+                '<option value="protection">Protección</option>',
+                '<option value="recursion">Recursión</option>',
+                '<option value="damage">Daño</option>',
+              '</select>',
+              '<input type="number" id="cmgYearFrom" min="1993" max="2030" placeholder="Desde" aria-label="Año desde" title="Año desde">',
+              '<input type="number" id="cmgYearTo" min="1993" max="2030" placeholder="Hasta" aria-label="Año hasta" title="Año hasta">',
+              '<select id="cmgSort" aria-label="Ordenar por" title="Ordenar por">',
+                '<option value="name">Nombre</option>',
+                '<option value="edhrec">Más jugadas</option>',
+                '<option value="cmc">Coste</option>',
+                '<option value="released">Recientes</option>',
+              '</select>',
+              '<button type="button" class="cmg-clear" id="cmgClear" title="Quitar todos los filtros">Limpiar</button>',
+            '</div>',
+            '<p class="cmg-status" id="cmgStatus" role="status" aria-live="polite"></p>',
+            '<div class="cmg-results" id="cmgResults"></div>',
+            '<details class="cmg-paste" id="cmgPaste">',
+              '<summary>Pegar una lista o subir un archivo</summary>',
+              '<textarea id="cmgText" rows="5" spellcheck="false" placeholder="4 Lightning Bolt&#10;1 Atraxa, Praetors\' Voice (2XM) 210&#10;12 Plains"></textarea>',
+              '<div class="cmg-row">',
+                '<input type="file" id="cmgFile" accept=".txt,.csv,text/plain,text/csv">',
+                '<button type="button" class="btn sm" id="cmgImport">Añadir a la colección</button>',
+              '</div>',
+              '<p class="cmg-hint">Una carta por línea con su cantidad. Vale lo que exportan ManaBox, Moxfield o Archidekt, y CSV con cabecera Qty y Name. Se suma a lo que ya tengas.</p>',
+            '</details>',
+          '</div>',
+          '<div class="cmg-pane cmg-list">',
+            '<div class="cmg-panehead"><h3>Tus cartas</h3><span class="cmg-hint" id="cmgListNote"></span></div>',
+            '<input id="cmgFilter" type="search" autocomplete="off" spellcheck="false" placeholder="Filtrar por nombre o tipo">',
+            '<div class="cmg-rows" id="cmgRows"></div>',
+          '</div>',
+        '</div>',
+        '<footer class="cmg-foot">',
+          '<button type="button" class="cmg-danger" id="cmgWipe">Vaciar colección</button>',
+          '<span class="cmg-hint" id="cmgFoot">Se guarda en este navegador (localStorage). Las básicas cuentan como ilimitadas al construir.</span>',
+          '<button type="button" class="btn sec sm" data-cmg-close>Cerrar</button>',
+        '</footer>',
+      '</section>'
+    ].join('');
+    document.body.appendChild(wrap);
+
+    queryEl = document.getElementById('cmgQuery');
+    statusEl = document.getElementById('cmgStatus');
+    resultsEl = document.getElementById('cmgResults');
+    rowsEl = document.getElementById('cmgRows');
+    filterEl = document.getElementById('cmgFilter');
+    statsEl = document.getElementById('cmgStats');
+    listNote = document.getElementById('cmgListNote');
+    pasteEl = document.getElementById('cmgPaste');
+    textEl = document.getElementById('cmgText');
+    fileEl = document.getElementById('cmgFile');
+    wipeBtn = document.getElementById('cmgWipe');
+    footEl = document.getElementById('cmgFoot');
+
+    wrap.addEventListener('click', function(ev){
+      var t = ev.target;
+      if (t.closest('[data-cmg-close]')){ close(); return; }
+      var add = t.closest('[data-cmg-add]');
+      if (add){ var c = RESULTS[+add.getAttribute('data-cmg-add')]; if (c) addCard(c, 1); return; }
+      if (t.closest('[data-cmg-more]')){ LIMIT += 40; renderResults(); return; }
+      var plus = t.closest('[data-cmg-plus]');
+      if (plus){ bump(plus.getAttribute('data-cmg-plus'), 1); return; }
+      var minus = t.closest('[data-cmg-minus]');
+      if (minus){ bump(minus.getAttribute('data-cmg-minus'), -1); return; }
+      var dropBtn = t.closest('[data-cmg-drop]');
+      if (dropBtn){ drop(dropBtn.getAttribute('data-cmg-drop')); return; }
+    });
+
+    document.getElementById('cmgGo').onclick = doSearch;
+    queryEl.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); doSearch(); } });
+    filterEl.addEventListener('input', renderList);
+
+    /* filtros del mazo virtual (estado propio, no tocan los del panel) */
+    var fType = document.getElementById('cmgType'), fMode = document.getElementById('cmgColorMode');
+    var fMv = document.getElementById('cmgMv'), fRarity = document.getElementById('cmgRarity');
+    var fEffect = document.getElementById('cmgEffect'), fYf = document.getElementById('cmgYearFrom');
+    var fYt = document.getElementById('cmgYearTo'), fClear = document.getElementById('cmgClear');
+    var pips = [].slice.call(document.querySelectorAll('#cmgFilters [data-cmg-color]'));
+
+    function readFilters(){
+      F.type = fType.value || 'all';
+      F.colorMode = fMode.value || '';
+      F.mv = fMv.value || '';
+      F.rarity = fRarity.value || '';
+      F.effect = fEffect.value || '';
+      F.yf = fYf.value || '';
+      F.yt = fYt.value || '';
+      fClear.disabled = !filterActive();
+    }
+    function onFilterChange(){
+      readFilters();
+      renderList();
+      var q = (queryEl.value || '').trim();
+      if (!q && !localQ()) return;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(function(){ doSearch(); }, 320);
+    }
+    [fType, fMode, fMv, fRarity, fEffect, fYf, fYt].forEach(function(el){
+      el.addEventListener('change', onFilterChange);
+    });
+    fYf.addEventListener('input', onFilterChange);
+    fYt.addEventListener('input', onFilterChange);
+    pips.forEach(function(b){
+      b.onclick = function(){
+        var k = b.getAttribute('data-cmg-color');
+        if (F.colors.has(k)){ F.colors.delete(k); b.classList.remove('on'); }
+        else { F.colors.add(k); b.classList.add('on'); }
+        if (F.colors.size && !fMode.value){ fMode.value = 'contain'; }
+        if (!F.colors.size && fMode.value){ fMode.value = ''; }
+        onFilterChange();
+      };
+    });
+    fClear.onclick = function(){
+      F.colors.clear();
+      pips.forEach(function(b){ b.classList.remove('on'); });
+      fType.value = 'all'; fMode.value = ''; fMv.value = ''; fRarity.value = '';
+      fEffect.value = ''; fYf.value = ''; fYt.value = '';
+      readFilters();
+      renderList();
+      if ((queryEl.value || '').trim()) doSearch();
+    };
+    readFilters();
+
+    /* idioma de las copias que se añaden; se recuerda entre visitas */
+    var langSel = document.getElementById('cmgLang');
+    if (langSel){
+      langSel.value = LANG;
+      langSel.addEventListener('change', function(){
+        LANG = langSel.value || '';
+        try { localStorage.setItem('mtgb_coll_lang', LANG); } catch (e) {}
+        if ((queryEl.value || '').trim() || localQ() || RESULTS.length) doSearch();
+      });
+    }
+    document.getElementById('cmgImport').onclick = function(){ importText(textEl.value); };
+    wipeBtn.onclick = onWipe;
+    fileEl.addEventListener('change', function(){
+      var f = fileEl.files && fileEl.files[0];
+      if (!f) return;
+      if (f.text) f.text().then(function(t){ textEl.value = t; importText(t); })
+        .catch(function(){ setStatus('No se pudo leer el archivo.'); });
+      else {
+        var fr = new FileReader();
+        fr.onload = function(){ textEl.value = String(fr.result || ''); importText(textEl.value); };
+        fr.onerror = function(){ setStatus('No se pudo leer el archivo.'); };
+        fr.readAsText(f);
+      }
+    });
+    document.addEventListener('keydown', onKey);
+
+    /* botón de entrada en el panel «Mi colección» */
+    var head = document.querySelector('#fxSideColl .fx-side-head');
+    if (head && !document.getElementById('cmgOpen')){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.id = 'cmgOpen';
+      b.className = 'btn sec sm';
+      b.textContent = 'Gestionar';
+      b.title = 'Abrir la pantalla para añadir, quitar o vaciar la colección';
+      b.onclick = open;
+      head.appendChild(b);
+    }
+    /* segunda entrada, en la barra de la derecha, para no depender del panel lateral */
+    var bar = document.querySelector('#panelCollection .fx-main .genbar');
+    if (bar && !document.getElementById('cmgOpen2')){
+      var b2 = document.createElement('button');
+      b2.type = 'button';
+      b2.id = 'cmgOpen2';
+      b2.className = 'btn sec sm';
+      b2.textContent = 'Gestionar colección';
+      b2.onclick = open;
+      bar.appendChild(b2);
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
+  else mount();
+
+  window.collManager = { open: open, close: close };
 })();
 </script>
 </body>

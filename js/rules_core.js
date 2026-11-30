@@ -15,9 +15,16 @@
         turno.
      4. «enters tapped» al crear el permanente.
 
-   Lo que NO cubre todavía: destello (el motor juega por turnos),
-   protección contra un color, y el coste de sacrificio en hechizos
-   con modo o con X (esos se lanzan por otra vía).
+   Lo que NO cubre todavía: destello (el motor juega por turnos) y el coste
+   con X (esos hechizos se lanzan por otra vía).
+
+   5. Protección DEBT completa, prevención de daño, modos («Choose one — • …»)
+      y copias de hechizo/permanente (30-11-2026), con la clase de Forge de
+      referencia en cada bloque.
+
+   6. Restricciones estáticas (3.5): «can't cast» (Rule of Law, Nullhide Ferox,
+      Lavinia, Yuriko y las condiciones del propio hechizo) y «can't lose the
+      game» (Herald of Eternal Dawn, Lich's Mastery).
 
    Todo se puede desactivar borrando este bloque. Cada versión deja
    copia del HTML en tmp/versions/.
@@ -25,8 +32,13 @@
 (() => {
   if (typeof G === 'undefined' || typeof applySpell !== 'function') return;
 
-  const VERSION = 'rules-core 3.1';
+  const VERSION = 'rules-core 3.5';
   const low = s => String(s == null ? '' : s).toLowerCase();
+  /* El reglamento se interpreta SIEMPRE en inglés. Scryfall guarda el texto de
+     reglas en `oracle` (inglés) y la capa guarda la copia explícita en `en`;
+     la versión impresa traducida (es/fr) vive aparte, en `LOC[*].text`, y solo
+     sirve para mostrar la carta. Aquí nunca se lee `text`. */
+  const enText = c => String((c && (c.en || c.oracle_en || c.oracle)) || '');
   const T = (k, v) => { try { return typeof t === 'function' ? t(k, v) : k; } catch (e) { return k; } };
   const log = (txt, who) => { try { logLine(txt, who); } catch (e) {} };
   const who = P => (P && P === G.you ? 'you' : 'ai');
@@ -130,6 +142,10 @@
     catch (e) { return false; }
   };
 
+
+  /* playFromHand ya cobró un «as an additional cost … sacrifice» de este hechizo:
+     applySpell no debe volver a cobrarlo. */
+  let sacCostPending = false;
 
   /* ---------- selector flotante propio ---------- */
   /* `art`: imagen de la carta que se está decidiendo (scry/surveil).
@@ -257,6 +273,18 @@
       run(sp, 'opponents');
       return stripClause(oracle, /each opponent sacrifices?[^.]*\.?/i);
     }
+    /* «target player sacrifices an attacking or blocking creature» (Celestial Flare).
+       Forge: SacValid$ Creature.attacking,Creature.blocking — si no hay ninguna, no
+       se sacrifica nada. */
+    if (/sacrifices? (?:an? )?attacking (?:or blocking )?creature/.test(o)) {
+      const pool = (F.bf || []).filter(x => x.attacking || x.blocking);
+      if (pool.length) {
+        const victim = pool.slice().sort((a, b) => valOf(a) - valOf(b))[0];
+        sacrifice(F, victim);
+      } else log(T('r.sacNo', { c: srcName }), who(P));
+      return stripClause(oracle, /sacrifices? (?:an? )?attacking (?:or blocking )?creature[^.]*\.?/i);
+    }
+
     /* «target player sacrifices» / «that player sacrifices» / «its controller sacrifices» */
     if (/(target|that|its controller|defending) player sacrifices?/.test(o)) {
       const sp = (o.match(/(?:target|that|its controller|defending) player sacrifices? (?:a|an|one|two)?\s*([a-z]+)/) || [])[1] || 'creature';
@@ -305,10 +333,10 @@
     return (c.cmc || 0) <= 4 || Math.random() < 0.5;
   }
 
-  function applyScry(P, kind, n, srcName, quiet) {
+  function applyScry(P, kind, n, srcName, quiet, done) {
     n = Math.max(0, Math.min(12, n | 0));
     const cards = topN(P, n);
-    if (!cards.length) return 0;
+    if (!cards.length) { if (typeof done === 'function') { try { done(); } catch (e) {} } return 0; }
     const surveil = kind === 'surveil';
     const finish = (keep, rest) => {
       if (keep.length) P.lib.unshift.apply(P.lib, keep);
@@ -317,6 +345,9 @@
       log(surveil ? T('r.surveilDone', { n: cards.length, k: keep.length, b: rest.length })
                   : T('r.scryDone', { n: cards.length, k: keep.length, b: rest.length }), who(P));
       try { renderBoard(); } catch (e) {}
+      /* el resto del hechizo («…, then draw two cards») espera a que las cartas
+         vuelvan a la biblioteca: si no, se robaría de debajo de las miradas. */
+      if (typeof done === 'function') { try { done(); } catch (e) {} }
     };
     if (P === G.you && !quiet && !autoPilot()) {
       const keep = [], rest = [];
@@ -372,37 +403,42 @@
     const manualTargetBase = bestTargets;
     bestTargets = function (P, role) {
       const list = manualTargetBase.call(this, P, role) || [];
-      if (role === 'foe' && G._manualTarget) {
-        return [G._manualTarget, ...list.filter(x => x !== G._manualTarget)];
-      }
-      if(role==='foe'){
-        return list.filter(target=>{
+      if(role!=='foe')return list;
+      /* el objetivo elegido a mano también pasa por protección y guardia: antes
+         esta rama devolvía sin mirarlas, así que la guardia no hacía nada al
+         apuntar a mano (ni el jugador ni la IA pagaban nunca). */
+      let pool=list;
+      if(G._manualTarget)pool=[G._manualTarget,...list.filter(x=>x!==G._manualTarget)];
+      {
+        return pool.filter(target=>{
           if(!target||!target.card)return true;
-          const o=low(target.card.oracle||'');
-          const protection=/protection from ([a-z]+|artifact|instant|sorcery|planeswalker|creature)/i.exec(o);
-          if(protection){
-            const p=low(protection[1]);
-            const src=G._src;
-            const srcCard=src&&src.card;
-            const srcText=low(srcCard&&srcCard.oracle);
-            const srcType=low(srcCard&&srcCard.type);
-            const srcCi=(srcCard&&srcCard.ci||[]).join('').toLower();
-            const colorMap={white:'w',blue:'u',black:'b',red:'r',green:'g'};
-            if(p===srcType||srcText.includes(p)||srcType.includes(p)||(colorMap[p]&&srcCi.includes(colorMap[p])))return false;
+          const o=low(enText(target.card));
+          /* DEBT · T: no puede ser objetivo de lo que la protege. Acepta varias
+             cualidades («from black and from red») y colores/tipos reales; antes
+             esto llamaba a .toLower() —que no existe en JS— y lanzaba TypeError. */
+          if(protectedFrom(target,G._src&&G._src.card)){
+            try{log(T('r.protTag',{c:cardNameOf(G._src&&G._src.card)||'?',t:cardNameOf(target.card)}),'you')}catch(e){}
+            return false;
           }
           const ward=o.match(/ward[—:\u2014 -]+(?:pay )?((?:\{[^}]+\})+|\d+ life)/i);
           if(!ward)return true;
-          if(P===G.you){
+          {
+            /* paga quien lanza: sirve igual para el jugador y para la IA */
+            /* una sola vez por hechizo: el motor pide objetivos más de una vez
+               y, sin sello, el lanzador pagaba dos veces. */
+            if(target._wardAt && Date.now()-target._wardAt<60)return true;
+            target._wardAt=Date.now();
             const cost=ward[1];
             if(/\blife\b/i.test(cost)){
               const n=parseInt(cost,10)||0;
-              if(G.you.life<=n)return false;
-              G.you.life-=n;
-              log('Ward: '+n+' life paid.', 'you');
+              if(!P||P.life<=n){log('Ward: payment unavailable.', P?who(P):'you');return false}
+              P.life-=n;
+              log('Ward: '+n+' life paid.', who(P));
+              try{checkLife()}catch(e){}
             }else{
               const c=costOf({mana:cost});
-              if(!canPay(G.you,c,0)){log('Ward: payment unavailable.', 'you');return false}
-              payMana(G.you,c,0);
+              if(!P||!canPay(P,c,0)){log('Ward: payment unavailable.', P?who(P):'you');return false}
+              payMana(P,c,0);
             }
           }
           return true;
@@ -412,11 +448,17 @@
     };
   }
   const aplBase = applySpell;
-  applySpell = function (P, card, srcName, quiet) {
+  applySpell = function rulesApplySpell(P, card, srcName, quiet) {
     if (!P || !card) return aplBase.apply(this, arguments);
-    let oracle = String(card.oracle || '');
+    let oracle = enText(card);
     if (!oracle) return aplBase.apply(this, arguments);
     let changed=false;
+    /* último hechizo resuelto, para «copy target spell» (no cuenta la propia copia) */
+    try {
+      if (!quiet && !card.creature && !card.land && !/copy target [^.]*spell/i.test(low(oracle))) {
+        G._lastSpell = { card: card, by: P };
+      }
+    } catch (e) {}
     /* vida: variantes que el motor antiguo no resolvía. */
     const lowOracle=low(oracle);
     if (/you lose (\d+|one|two|three|four|five) life/i.test(lowOracle)) {
@@ -449,9 +491,54 @@
       oracle=stripClause(oracle,/target player gains (?:\d+|one|two|three|four|five) life[^.]*\.?/i);changed=true;
       if(!oracle.trim())return true;
     }
-    if (/prevent (?:all )?(?:the next )?\d* ?damage that would be dealt|prevent all damage/i.test(low(oracle))) {
-      P._preventDamageNext = true;
-      log(T('r.prevent') || 'Daño preventivo preparado.', who(P));
+    /* prevención de daño de verdad (antes solo se marcaba una bandera muerta) */
+    if (/prevent (?:all )?(?:the next )?\d* ?(?:combat )?damage/i.test(lowOracle)) {
+      if (applyPrevention(oracle, P, card)) {
+        oracle = stripClause(oracle, /prevent (?:all |the next )?[^.]*damage[^.]*\.?/i);
+        changed = true;
+        if (!oracle.trim()) return true;
+      }
+    }
+    /* modos («Choose one — • …», Forge: CharmEffect) */
+    {
+      const md = modesOf(oracle);
+      if (md) {
+        const chosen = [];
+        const run = () => {
+          chosen.forEach(ix => {
+            try { rulesApplySpell.call(this, P, Object.assign({}, card, { oracle: md.modes[ix] }), srcName, quiet); } catch (e) {}
+          });
+          if (md.before.trim()) {
+            try { aplBase.call(this, P, Object.assign({}, card, { oracle: md.before.trim() }), srcName, quiet); } catch (e) {}
+          }
+          try { checkDeaths(); renderBoard(); } catch (e) {}
+        };
+        if (autoPilot() || quiet || P !== G.you || md.n > 1) {
+          for (let i = 0; i < md.n; i++) chosen.push(i);
+          run();
+          return true;
+        }
+        picker(T('r.modeHd'), T('r.modeSub', { c: srcName || cardNameOf(card) }),
+          md.modes.map(txt => ({ label: txt, tip: txt })),
+          i => { chosen.push(i); run(); });
+        return true;
+      }
+    }
+    /* daño con protección y prevención (Forge: DamageDealEffect + ReplaceDamage) */
+    {
+      const afterDmg = handleSpellDamage(P, oracle, card, srcName || cardNameOf(card));
+      if (afterDmg !== oracle) {
+        oracle = afterDmg; changed = true;
+        if (!oracle.trim()) return true;
+      }
+    }
+    /* copias (Forge: CopySpellAbilityEffect / CopyPermanentEffect) */
+    {
+      const afterCopy = handleCopy.call(this, P, oracle, card, srcName || cardNameOf(card), !!quiet, rulesApplySpell);
+      if (afterCopy !== oracle) {
+        oracle = afterCopy; changed = true;
+        if (!oracle.trim()) return true;
+      }
     }
     if (/counter target (?:noncreature )?spell/i.test(lowOracle)) {
       P._counterReady = true;
@@ -467,7 +554,9 @@
           pool.map(x => ({ label:`${cardNameOf(x.card)} · ${pOf(x)}/${tOf(x)}`, tip:cardNameOf(x.card), img:(typeof cardImg==='function'?cardImg(x.card):'') })),
           i => {
             G._manualTarget = pool[i] || pool[0] || null;
-            try { aplBase.call(this, P, Object.assign({}, card, { oracle }), srcName, true); }
+            /* se vuelve a entrar en esta capa (no en el motor) para que los
+               manejadores de pelea/cementerio usen el objetivo elegido */
+            try { rulesApplySpell.call(this, P, Object.assign({}, card, { oracle }), srcName, true); }
             catch(e){}
             finally { G._manualTarget=null; try{checkDeaths();renderBoard()}catch(e){} }
           });
@@ -475,6 +564,16 @@
       }
     }
     try {
+      /* «As an additional cost to cast this spell, sacrifice a creature»
+         (Blood for Bones): en juego normal lo cobra playFromHand, así que
+         aquí solo se cobra cuando el hechizo llega por otra vía. */
+      if (!sacCostPending && /as an additional cost to cast [^.]{0,80}sacrific/i.test(oracle)) {
+        const addSac = oracle.match(/as an additional cost to cast [^.]{0,80}?sacrifice (?:a|an|another|one) ([a-z]+)/i);
+        if (addSac) sacrificeFor(P, low(addSac[1]), srcName || cardNameOf(card), !quiet && P === G.you);
+        oracle = stripClause(oracle, /as an additional cost to cast [^.]*\.?/i);
+        changed = true;
+        if (!oracle.trim()) return true;
+      }
       if (/sacrific/i.test(oracle)) {
         const rest = handleSacrifice(P, card, srcName || cardNameOf(card), oracle, !!quiet);
         if (rest !== oracle) { oracle = rest; changed = true; }
@@ -484,12 +583,33 @@
       if (after !== oracle) { oracle = after; changed = true; }
       const afterEx = handleExile(P, oracle, srcName || cardNameOf(card));
       if (afterEx !== oracle) { oracle = afterEx; changed = true; }
+      const afterMill = handleMill(P, oracle, srcName || cardNameOf(card));
+      if (afterMill !== oracle) { oracle = afterMill; changed = true; }
+      const afterFight = handleFight(P, oracle, srcName || cardNameOf(card));
+      if (afterFight !== oracle) { oracle = afterFight; changed = true; }
+      const afterRe = handleReanimate(P, oracle, srcName || cardNameOf(card));
+      if (afterRe !== oracle) { oracle = afterRe; changed = true; }
       if (!oracle.trim()) return true;
       const m = oracle.match(/\b(scry|surveil)\s+(\d+)\b/i);
       if (m) {
-        applyScry(P, low(m[1]), +m[2], srcName || cardNameOf(card), !!quiet);
-        oracle = stripClause(oracle, /\b(scry|surveil)\s+\d+\b\.?/i);
+        /* El texto entre paréntesis es recordatorio: el motor antiguo tiene su
+           propia rama de scry y, al leer «To scry 2, …», hacía un segundo scry
+           que mandaba al fondo la carta de debajo. */
+        oracle = stripClause(oracle, /\b(scry|surveil)\s+\d+\b\.?/i)
+          .replace(/\([^)]*\)/g, ' ').replace(/\s{2,}/g, ' ').trim();
         changed = true;
+        const src = srcName || cardNameOf(card);
+        /* «Scry N, then draw …»: primero el scry, después el robo (regla real). */
+        if (/^(?:,?\s*then\s*)?draw\s+(?:a|one|two|three|four|five|\d+)\s+cards?\.?$/i.test(oracle)) {
+          const rest = oracle;
+          applyScry(P, low(m[1]), +m[2], src, !!quiet, () => {
+            try { aplBase.call(this, P, Object.assign({}, card, { oracle: rest }), srcName, quiet); }
+            catch (e) {}
+            finally { try { checkDeaths(); renderBoard(); } catch (e) {} }
+          });
+          return true;
+        }
+        applyScry(P, low(m[1]), +m[2], src, !!quiet);
         if (!oracle.trim()) return true;
       }
     } catch (e) { changed = false; }
@@ -501,7 +621,9 @@
       if (!hasCast && !quiet && !card.creature && !card.land && card.mana !== undefined && card.mana !== '') prowessPump(P);
     } catch (e) {}
 
-    return aplBase.call(this, P, changed ? Object.assign({}, card, { oracle: oracle }) : card, srcName, quiet);
+    /* el 5.º argumento es el permanente que dispara la habilidad: si no se
+       reenvía, «this creature» se pierde y el efecto cae en otra criatura. */
+    return aplBase.call(this, P, changed ? Object.assign({}, card, { oracle: oracle }) : card, srcName, quiet, arguments[4]);
   };
 
   /* «enters tapped» al crear cualquier permanente */
@@ -510,7 +632,7 @@
     instantiate = function (name, token, deck) {
       const perm = instBase.apply(this, arguments);
       try {
-        if (perm && perm.card && !token && ENTERS_TAPPED.test(String(perm.card.oracle || ''))) perm.tapped = true;
+        if (perm && perm.card && !token && ENTERS_TAPPED.test(String(enText(perm.card) || ''))) perm.tapped = true;
       } catch (e) {}
       return perm;
     };
@@ -530,7 +652,7 @@
      ============================================================ */
   function sacAbilities(card) {
     const out = [];
-    String((card && card.oracle) || '').split('\n').forEach(line => {
+    String((card && enText(card)) || '').split('\n').forEach(line => {
       const s = line.trim();
       if (!s || /^\[/.test(s)) return;
       const m = s.match(/^([^:]{1,130}):\s*(.+)$/);
@@ -561,7 +683,7 @@
      esas las lee sacAbilities y las de descarte/exilio la capa adv-rules-2) */
   function generalAbilities(card) {
     const out = [];
-    String((card && card.oracle) || '').split('\n').forEach(line => {
+    String((card && enText(card)) || '').split('\n').forEach(line => {
       const s = line.trim();
       if (!s || /^\[/.test(s)) return;
       const m = s.match(/^([^:]{1,120}):\s*(.+)$/);
@@ -571,23 +693,41 @@
       if (/sacrifice|discard|exile .*from your graveyard|return .*from your graveyard/i.test(cost)) return;
       if (!/\{|pay \d+ life/i.test(cost)) return;
       if (/add \{/i.test(eff)) return;                       /* fuentes de maná: las usa el motor */
-      if (!/draw|gain \d+ life|lose \d+ life|damage|destroy|exile|tap |untap|gets [+-]|gain lifelink|gains lifelink|counter|token|mill|scry|surveil|discard|put .*onto the battlefield|return .*hand/i.test(eff)) return;
+      if (!/draw|gain \d+ life|lose \d+ life|damage|destroy|exile|tap |untap|gets [+-]|gain lifelink|gains lifelink|counter|token|mill|scry|surveil|discard|put .*onto the battlefield|return .*hand|return .*from your graveyard|adapt \d|monstrosity/i.test(eff)) return;
       const syms = cost.match(/\{[^}]+\}/g) || [];
       const mana = syms.filter(x => !/^\{[TQXS]\}$/i.test(x)).join('');
       out.push({
         cost, eff, mana, tap: /\{T\}/i.test(cost),
-        life: +((cost.match(/pay (\d+) life/i) || [])[1] || 0), sac: 'none'
+        life: +((cost.match(/pay (\d+) life/i) || [])[1] || 0), sac: 'none',
+        gy: /from your graveyard to/i.test(eff)
       });
     });
     return out.slice(0, 5);
   }
   const allAbilities = card => sacAbilities(card).concat(generalAbilities(card));
 
+  /* cartas del cementerio a las que puede apuntar una habilidad de retorno
+     (Gravewaker: «target creature card from your graveyard») */
+  function gyTargets(P, eff) {
+    const m = /from your graveyard to/i.test(String(eff || ''))
+      ? /(?:return )?(?:target |up to \w+ target )?(\w+) cards? from your graveyard/i.exec(String(eff || ''))
+      : null;
+    const type = m ? low(m[1]) : '';
+    return (((P && P.gy) || [])).filter(nm => {
+      if (!type || type === 'card') return true;
+      let c = null;
+      try { c = cardOfSafe(nm); } catch (e) {}
+      if (!c) return false;
+      return type === 'permanent' || String(c.type || '').toLowerCase().indexOf(type) >= 0;
+    });
+  }
+
   function canUse(P, perm, a) {
     if (!P || !perm || !a) return false;
     if (!a.tap && !a.mana && !a.life && perm._rulesTurn === G.turnNo) return false;
     if (a.tap && (perm.tapped || (isCrea(perm) && perm.summoning))) return false;
     if (a.life && P.life <= a.life) return false;
+    if (a.gy && !gyTargets(P, a.eff).length) return false;
     if (a.mana && typeof canPay === 'function' && !canPay(P, costOf({ mana: a.mana }), 0)) return false;
     if (a.sac === 'other' && poolFor(P, a.sacWhat || 'creature').filter(x => x !== perm).length === 0) return false;
     return true;
@@ -603,6 +743,23 @@
     /* Vito: «Creatures you control gain lifelink until end of turn» */
     if (/creatures you control gain lifelink until end of turn/i.test(eff) && P && P.bf) {
       P.bf.filter(isCrea).forEach(x => { x._kwLifelinkTurn = G.turnNo; });
+      try { renderBoard(); } catch (e) {}
+      return true;
+    }
+    /* Adapt N (Benthic Biomancer): solo pone contadores si no tenía ninguno */
+    const adapt = eff.match(/^adapt (\d+)/i);
+    if (adapt) {
+      const n = +adapt[1];
+      if ((perm.a || 0) === 0) {
+        /* los contadores van aquí (no por applySpell): hay que disparar a mano
+           «whenever one or more +1/+1 counters are put on ~» */
+        const snap = new Map();
+        try { [].concat(G.you.bf || [], G.ai.bf || []).forEach(x => snap.set(x.id, (x.a || 0) + (x.b || 0))); } catch (e) {}
+        perm.a = (perm.a || 0) + n;
+        perm.b = (perm.b || 0) + n;
+        log(T('r.counters', { n, t: cardNameOf(perm.card) }), who(P));
+        try { runCounterTriggers(snap); } catch (e) {}
+      }
       try { renderBoard(); } catch (e) {}
       return true;
     }
@@ -697,12 +854,12 @@
 
   function unblockable(x) {
     if (!x || !x.card) return false;
-    const o = low(x.card.oracle);
+    const o = low(enText(x.card));
     if (kwOf(x).includes('unblockable')) return true;
     return /can'?t be blocked|cannot be blocked|can not be blocked|\bunblockable\b/.test(o);
   }
   function evasionOf(x) {
-    const o = low((x && x.card && x.card.oracle) || '');
+    const o = low((x && x.card && enText(x.card)) || '');
     if (/\bfear\b/.test(o)) return 'fear';
     if (/\bintimidate\b/.test(o)) return 'intimidate';
     return '';
@@ -712,7 +869,7 @@
      el bloqueador siempre está en el campo de quien defiende. */
   const LANDWALK = ['plains', 'island', 'swamp', 'mountain', 'forest'];
   function landwalkOf(x) {
-    const o = low(((x && x.card && x.card.oracle) || '') + ' ' + kwOf(x).join(' '));
+    const o = low(((x && x.card && enText(x.card)) || '') + ' ' + kwOf(x).join(' '));
     for (let i = 0; i < LANDWALK.length; i++) {
       if (new RegExp('\\b' + LANDWALK[i] + 'walk\\b').test(o)) return LANDWALK[i];
     }
@@ -741,7 +898,7 @@
     if (!a || !b || !a.card || !b.card) return true;
     if (unblockable(a)) return false;
     if (landwalkBlocked(a, b)) return false;
-    if (/can'?t block\b/.test(low(b.card.oracle))) return false;
+    if (/can'?t block\b/.test(low(enText(b.card)))) return false;
     const ev = evasionOf(a);
     const bArt = /artifact/.test(low(b.card.type));
     if (ev === 'fear') return bArt || colsOf(b).includes('B');
@@ -788,7 +945,7 @@
      7 · CONTADORES Y EXILIO GENÉRICOS
      ============================================================ */
   const numOf = s => /^\d+$/.test(String(s)) ? +s : (NUMW[s] || 1);
-  const NUMW = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
+  const NUMW = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
 
   function handleCounters(P, oracle, srcName) {
     const o = low(oracle);
@@ -806,6 +963,23 @@
       (P.bf || []).filter(isCrea).forEach(x => put(x, n));
       log(T('r.counters', { n, t: 'todas tus criaturas' }), who(P));
       return stripClause(oracle, /put (?:a|one|two|three|four|five|\d+|x) \+1\/\+1 counters? on each (?:other )?creature you control[^.]*\.?/i);
+    }
+    /* +1/+1 a «up to two target creatures» (Gird for Battle y similares) */
+    m = o.match(/put (?:a|one|two|three|four|five|\d+) \+1\/\+1 counters? on (?:each of )?up to (one|two|three|four|\d+) target creatures?/);
+    if (m) {
+      const n = Math.min(8, numOf(m[1] === 'x' ? 1 : m[1]));
+      /* «up to two target creatures» (Forge: ValidTgts$ Creature): cualquiera,
+         primero las tuyas y luego las del rival */
+      const pool = (P.bf || []).filter(isCrea).sort((a, b) => pOf(b) - pOf(a))
+        .concat((F.bf || []).filter(isCrea).sort((a, b) => pOf(b) - pOf(a)));
+      const chosen = [];
+      const first = G._manualTarget && pool.indexOf(G._manualTarget) >= 0 ? G._manualTarget : null;
+      if (first) chosen.push(first);
+      pool.forEach(x => { if (chosen.length < n && x !== first) chosen.push(x); });
+      chosen.forEach(x => put(x, 1));
+      if (chosen.length) log(T('r.counters', { n: chosen.length, t: 'tus criaturas' }), who(P));
+      try { checkDeaths(); } catch (e) {}
+      return stripClause(oracle, /put (?:a|one|two|three|four|five|\d+) \+1\/\+1 counters? on (?:each of )?up to (?:one|two|three|four|\d+) target creatures?[^.]*\.?/i);
     }
     /* -1/-1 a cada criatura (todas) */
     m = o.match(/put (?:a|one|two|three|\d+) -1\/-1 counters? on each creature/);
@@ -848,6 +1022,51 @@
   /* exilio de tipos que el motor no contemplaba (artefacto, encantamiento, tierra) */
   function handleExile(P, oracle, srcName) {
     const o = low(oracle);
+    const F0 = others(P);
+    const take = (tg) => {
+      if (!tg) return;
+      F0.bf = F0.bf.filter(x => x !== tg);
+      F0.bf.forEach(y => { if (y.equipTo === tg.id) y.equipTo = null; });
+      if (!tg.token) F0.exile.push(tg.name);
+      log(T('r.exile', { c: srcName, t: cardNameOf(tg.card) }), who(P));
+      try { checkDeaths(); renderBoard(); } catch (e) {}
+    };
+    /* «exile target permanent with mana value 1» (Isolate) */
+    const mv = o.match(/exile target ((?:nonland )?(?:permanent|creature)) with (?:mana value|converted mana cost) (\d+|x)/);
+    if (mv) {
+      const n = /^x$/i.test(mv[2]) ? 0 : +mv[2];
+      const pool = (F0.bf || []).filter(x => (!/nonland/.test(mv[1]) || !isLnd(x)) &&
+        (/permanent/.test(mv[1]) ? !isLnd(x) : isCrea(x)) && (Number(x.card && x.card.cmc) || 0) === n);
+      if (P === G.you && pool.length > 1) {
+        picker(T('r.exile', { c: srcName, t: 'permanent' }), T('r.sacPickSub', { c: srcName }),
+          pool.map(x => ({ label: `${cardNameOf(x.card)} · ${pOf(x)}/${tOf(x)}`, tip: cardNameOf(x.card), img: (typeof cardImg === 'function' ? cardImg(x.card) : '') })),
+          i => take(pool[i]));
+      } else {
+        take(pool[0] || null);
+      }
+      return stripClause(oracle, /exile target (?:nonland )?(?:permanent|creature) with (?:mana value|converted mana cost) [^.]*\.?/i);
+    }
+    /* «exile target player's graveyard» (Angel of Finality) */
+    if (/exile (?:target|that) (?:player|opponent)'?s graveyard/.test(o)) {
+      const gone = (F0.gy || []).length;
+      (F0.gy || []).forEach(nm => { if (!(F0.exile || []).includes(nm)) F0.exile.push(nm); });
+      F0.gy = [];
+      log(T('r.exile', { c: srcName, t: F0.name || 'the graveyard' }), who(P));
+      try { checkDeaths(); renderBoard(); } catch (e) {}
+      return stripClause(oracle, /exile (?:target|that) (?:player|opponent)'?s graveyard[^.]*\.?/i);
+    }
+    /* «exile target attacking or blocking creature» (Devouring Light) */
+    if (/exile target (?:an )?attacking (?:or blocking )?creature/.test(o)) {
+      const pool = (F0.bf || []).filter(x => x.attacking || x.blocking);
+      if (P === G.you && pool.length > 1) {
+        picker(T('r.exile', { c: srcName, t: 'creature' }), T('r.sacPickSub', { c: srcName }),
+          pool.map(x => ({ label: `${cardNameOf(x.card)} · ${pOf(x)}/${tOf(x)}`, tip: cardNameOf(x.card), img: (typeof cardImg === 'function' ? cardImg(x.card) : '') })),
+          i => take(pool[i]));
+      } else {
+        take(pool.sort((a, b) => (valOf(b) - valOf(a)))[0] || null);
+      }
+      return stripClause(oracle, /exile target (?:an )?attacking (?:or blocking )?creature[^.]*\.?/i);
+    }
     if (!/exile target (artifact|enchantment|land|nonland permanent|creature or planeswalker)/.test(o)) return oracle;
     const F = others(P);
     const want = (o.match(/exile target (artifact|enchantment|land|nonland permanent|creature or planeswalker)/) || [])[1] || 'permanent';
@@ -877,22 +1096,186 @@
     return stripClause(oracle, /exile target[^.]*\.?/i);
   }
 
+  /* «Target opponent mills seven cards» (Mind Sculpt): el motor solo muele al
+     lanzador y solo con números de una cifra; aquí se muele al objetivo. */
+  function handleMill(P, oracle, srcName) {
+    const o = low(oracle);
+    const m = o.match(/(target|each|that) (?:player|opponent)s? mills? (x|a|an|one|two|three|four|five|six|seven|eight|nine|ten|\d+) cards?/);
+    if (!m) return oracle;
+    const n = m[2].toLowerCase() === 'x' ? millX(P, o) : numOf(m[2]);
+    const F = others(P);
+    const targets = m[1] === 'each' ? [P, F] : [F];
+    targets.forEach(tp => {
+      if (!tp) return;
+      millCards(tp, n);
+      try {
+        if (typeof logLine === 'function' && typeof t === 'function') logLine(t('game.mill', { p: tp.name, n }), who(P));
+      } catch (e) {}
+    });
+    try { checkDeaths(); renderBoard(); } catch (e) {}
+    return stripClause(oracle, /(?:target|each|that) (?:player|opponent)s? mills? (?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|\d+) cards?[^.]*\.?/i);
+  }
+
+  /* Cuánto vale la X de «mills X cards»: la cláusula «where X is …» dice de qué.
+     Sin cláusula reconocida, 1 (lo mínimo que imprime el corpus). */
+  function millX(P, o) {
+    const t = low(o);
+    try {
+      if (/number of lands you control/.test(t)) return (P.bf || []).filter(x => isLand(x)).length;
+      if (/creature cards? in your graveyard/.test(t)) {
+        return (P.gy || []).filter(nm => {
+          const c = (typeof cardOfSafe === 'function') ? cardOfSafe(nm) : null;
+          return c && c.creature;
+        }).length;
+      }
+      if (/cards? in your graveyard/.test(t)) return (P.gy || []).length;
+      if (/cards? in (?:their|your opponents?) hands?/.test(t)) {
+        return (others(P).hand || []).length;
+      }
+      if (/charge counters/.test(t)) return 1;
+      const num = t.match(/where x is (?:the )?number of ([a-z ]+)/);
+      if (num) {
+        const what = num[1].trim();
+        const n = (P.bf || []).filter(x => {
+          const ty = low(x.card && x.card.type), nm2 = low(x.card && x.card.name);
+          return ty.indexOf(what.replace(/s$/, '')) >= 0 || nm2.indexOf(what.replace(/s$/, '')) >= 0;
+        }).length;
+        if (n) return n;
+      }
+    } catch (e) {}
+    return 1;
+  }
+
+  /* «X fights Y» (Hunt the Weak). Forge: DB$ Fight | Defined$ ParentTarget |
+     ValidTgts$ Creature.YouDontCtrl → cada una hace daño igual a su fuerza a
+     la otra, y el contador previo («Put a +1/+1 counter on target creature you
+     control») cuenta para ese daño. */
+  function handleFight(P, oracle, srcName) {
+    const o = low(oracle);
+    if (!/fights? (?:target|up to one target|another target) creature/.test(o)) return oracle;
+    const F = others(P);
+    const mine = (P.bf || []).filter(isCrea);
+    const theirs = (F.bf || []).filter(isCrea);
+    if (!mine.length || !theirs.length) return oracle;
+    /* el mismo criterio que usa el motor para «target creature you control» */
+    let me = (G._manualTarget && mine.indexOf(G._manualTarget) >= 0) ? G._manualTarget : null;
+    if (!me && typeof bestTargets === 'function') {
+      const bt = bestTargets(P, 'self');
+      if (bt && bt[0] && mine.indexOf(bt[0]) >= 0) me = bt[0];
+    }
+    if (!me) me = mine.slice().sort((a, b) => pOf(b) - pOf(a))[0];
+    let foe = (G._manualTarget && theirs.indexOf(G._manualTarget) >= 0) ? G._manualTarget : null;
+    if (!foe && typeof bestTargets === 'function') {
+      const bt = bestTargets(P, 'foe');
+      if (bt && bt[0] && theirs.indexOf(bt[0]) >= 0) foe = bt[0];
+    }
+    if (!foe) foe = theirs.slice().sort((a, b) => valOf(b) - valOf(a))[0];
+    let text = oracle;
+    /* «gets +N/+N until end of turn» antes de pelear: cuenta para el daño */
+    const bump = o.match(/(?:gets|get) \+(\d+)\/\+(\d+) until end of turn/);
+    if (bump) {
+      me.a = (me.a || 0) + (+bump[1]);
+      me.b = (me.b || 0) + (+bump[2]);
+      try { log(T('game.pump', { c: srcName, t: cardNameOf(me.card), a: bump[1], b: bump[2] }), who(P)); } catch (e) {}
+      text = stripClause(text, /(?:target creature you control |it )?(?:gets|get) \+\d+\/\+\d+ until end of turn[^.]*\.?/i);
+    }
+    const pre = o.match(/put (a|one|two|three|four|five|\d+) \+1\/\+1 counters? on target creature you control/);
+    if (pre) {
+      const n = numOf(pre[1]);
+      me.a = (me.a || 0) + n;
+      me.b = (me.b || 0) + n;
+      try { log(T('r.counters', { n, t: cardNameOf(me.card) }), who(P)); } catch (e) {}
+      text = stripClause(text, /put (?:a|one|two|three|four|five|\d+) \+1\/\+1 counters? on target creature you control[^.]*\.?/i);
+    }
+    me.dmg = (me.dmg || 0) + pOf(foe);
+    foe.dmg = (foe.dmg || 0) + pOf(me);
+    try {
+      const head = (typeof LANG === 'string' && LANG === 'fr') ? 'Combat : '
+        : ((typeof LANG === 'string' && LANG === 'en') ? 'Fight: ' : 'Pelea: ');
+      log(head + cardNameOf(me.card) + ' ↔ ' + cardNameOf(foe.card), who(P));
+    } catch (e) {}
+    try { checkDeaths(); renderBoard(); } catch (e) {}
+    text = stripClause(text, /(?:then |and )?(?:that|this|it) fights? (?:target|up to one target|another target) creature[^.]*\.?/i);
+    text = stripClause(text, /fights? (?:target|up to one target|another target) creature[^.]*\.?/i);
+    return text;
+  }
+
+  /* «Return a creature card from your graveyard to the battlefield, then return
+     another creature card from your graveyard to your hand» (Blood for Bones).
+     Forge: dos ChangeZone encadenados (Battlefield y luego Hand). El motor
+     devolvía una sola y, como el texto lleva «to your hand», la mandaba a la mano. */
+  function handleReanimate(P, oracle, srcName) {
+    const o = low(oracle);
+    if (!/from your graveyard to the battlefield/.test(o) || !/from your graveyard to your hand/.test(o)) return oracle;
+    const taken = {};
+    const pick = (re) => {
+      const m = o.match(re);
+      if (!m) return null;
+      const type = m[1] ? m[1].replace(/s$/, '') : '';
+      const ok = c => !type || type === 'permanent' || low(c && c.type).indexOf(type) >= 0;
+      return (P.gy || []).slice()
+        .map(nm => ({ nm, c: (typeof cardOfSafe === 'function' ? cardOfSafe(nm) : null) }))
+        .filter(e => e.c && !taken[e.nm] && ok(e.c))
+        .sort((a, b) => (b.c.cmc || 0) - (a.c.cmc || 0))[0] || null;
+    };
+    const a = pick(/return (?:a|one|another|target)?\s*(creature|artifact|enchantment|permanent|land)?\s*cards? from your graveyard to the battlefield/);
+    if (a && gyReturn(P, a.c, a.nm, false, false)) taken[a.nm] = 1;
+    const b = pick(/return (?:another|a second|one other|a|one|target)?\s*(creature|artifact|enchantment|permanent|land)?\s*cards? from your graveyard to your hand/);
+    if (b) gyReturn(P, b.c, b.nm, true, false);
+    try { checkDeaths(); renderBoard(); } catch (e) {}
+    let text = stripClause(oracle, /return (?:a|one|another|target)?\s*(?:creature|artifact|enchantment|permanent|land)?\s*cards? from your graveyard to the battlefield[^.]*\.?/i);
+    text = stripClause(text, /return (?:another|a second|one other|a|one)?\s*(?:creature|artifact|enchantment|permanent|land)?\s*cards? from your graveyard to your hand[^.]*\.?/i);
+    return text.replace(/^[,;\s]*then[,;\s]*/i, '').trim();
+  }
+
   /* ============================================================
      8 · COSTE MENOS Y FICHAS CON HABILIDAD
      ============================================================ */
+  /* Reducción de coste como en Forge: la estática del permanente
+     (`S:Mode$ ReduceCost | ValidCard$ Creature.powerGE4 | Amount$ 2`) se aplica
+     a los hechizos que lanzas mientras está en el campo, y «This spell costs
+     {N} less…» solo al propio hechizo. Antes se aplicaba la línea del propio
+     texto a cualquier carta, así que un Jace's Sanctum lanzado costaba 1 menos
+     y Goreclaw se reducía a sí mismo desde la mano. */
   const costBase = costOf;
   costOf = function (card) {
     const c = costBase.apply(this, arguments);
     try {
-      const o = low(card && card.oracle);
-      const m = o.match(/costs? \{(\d+)\} less/);
-      if (m && c.generic > 0) {
-        const P = (G && G.turn === 'you' ? G.you : G.ai);
-        const cond = o.match(/if you control (?:a|an|at least one) ([a-z]+)/);
-        let ok = true;
-        if (cond && P && P.bf) ok = P.bf.some(x => !isLnd(x) && typeOf(x).includes(cond[1]));
-        if (ok) c.generic = Math.max(0, c.generic - (+m[1] || 1));
-      }
+      const P = (G && G.turn === 'you' ? G.you : G.ai);
+      const o = low(card && enText(card));
+      const ty = low(card && card.type);
+      const isCrea = /creature/.test(ty) || !!(card && card.creature);
+      const isIn = /instant/.test(ty), isSor = /sorcery/.test(ty);
+      const isArt = /artifact/.test(ty), isEnc = /enchantment/.test(ty);
+      /* ¿la condición de la estática casa con el hechizo que se lanza? */
+      const okFor = (txt) => {
+        const powc = txt.match(/creature spells you cast with power (\d+) or greater/);
+        if (powc) return isCrea && ((card && card.pow) || 0) >= +powc[1];
+        if (/instant (?:and|or) sorcery spells you cast|instant and sorcery spells you cast/.test(txt)) return isIn || isSor;
+        if (/instant spells you cast/.test(txt)) return isIn;
+        if (/sorcery spells you cast/.test(txt)) return isSor;
+        if (/creature spells you cast/.test(txt)) return isCrea;
+        if (/artifact spells you cast/.test(txt)) return isArt;
+        if (/enchantment spells you cast/.test(txt)) return isEnc;
+        if (/noncreature spells you cast/.test(txt)) return !isCrea;
+        return true;
+      };
+      const ctrl = (txt) => {
+        const cond = txt.match(/if you control (?:a|an|at least one) ([a-z]+)/);
+        if (!cond) return true;
+        return !!(P && P.bf && P.bf.some(x => !isLnd(x) && typeOf(x).includes(cond[1])));
+      };
+      let less = 0;
+      const self = o.match(/this spell costs? \{(\d+)\} less/);
+      if (self && ctrl(o)) less += +self[1];
+      if (P && P.bf) P.bf.forEach(perm => {
+        const po = low(perm.card && enText(perm.card));
+        if (!/spells you cast[^.]*costs? \{\d+\} less/.test(po)) return;
+        const m2 = po.match(/spells you cast[^.]*?costs? \{(\d+)\} less/);
+        if (!m2 || !okFor(po) || !ctrl(po)) return;
+        less += +m2[1];
+      });
+      if (less && c.generic > 0) c.generic = Math.max(0, c.generic - less);
     } catch (e) {}
     return c;
   };
@@ -925,6 +1308,7 @@
   if (typeof playFromHand === 'function') {
     const playBase = playFromHand;
     playFromHand = function (P, idx, asCommander) {
+      let paidSac = false;
       try {
         const foe=P===G.you?G.ai:G.you;
         if(P&&foe&&foe._counterReady&&!asCommander&&idx>=0){
@@ -944,7 +1328,7 @@
       try {
         if (P && !asCommander && idx >= 0) {
           const card = typeof cardOfSafe === 'function' ? cardOfSafe(P.hand[idx]) : null;
-          const o = low(card && card.oracle);
+          const o = low(card && enText(card));
           const add = o.match(/as an additional cost to (?:cast|activate)[^.]*?sacrifice ([a-z ]{3,24})/);
           const modalLike = /\{x\}/i.test(String((card && card.mana) || '')) || /choose (one|two|one or both|up to one)/i.test(o);
           if (add && !modalLike) {
@@ -955,11 +1339,43 @@
               return false;
             }
             sacrifice(P, victim);
+            paidSac = true;
           }
         }
       } catch (e) {}
-      return playBase.apply(this, arguments);
+      /* el coste ya está cobrado: applySpell no debe cobrarlo otra vez */
+      sacCostPending = paidSac;
+      try { return playBase.apply(this, arguments); }
+      finally { sacCostPending = false; }
     };
+  }
+
+  /* 「Whenever one or more +1/+1 counters are put on CARDNAME, …」 (Benthic
+     Biomancer; Forge: T:Mode$ CounterAddedOnce | CounterType$ P1P1). El motor
+     no lo dispara: se comparan los contadores antes y después del hechizo. */
+  function runCounterTriggers(before) {
+    if (!before || typeof G === 'undefined' || !G.you) return;
+    const all = [].concat(G.you.bf || [], G.ai.bf || []);
+    all.forEach(x => {
+      const now = (x.a || 0) + (x.b || 0), was = before.get(x.id);
+      if (was === undefined || now <= was) return;
+      const o = low(x.card && enText(x.card));
+      const m = o.match(/whenever one or more \+1\/\+1 counters are put on ([^,.]{1,60}),\s*([^.]*)/);
+      if (!m) return;
+      const subject = m[1].trim();
+      const selfName = low(x.card && x.card.name);
+      if (subject !== 'this creature' && subject !== 'it' && subject !== selfName) return;
+      const eff = m[2];
+      const owner = (G.you.bf || []).indexOf(x) >= 0 ? G.you : G.ai;
+      try { log(cardNameOf(x.card) + ' → ' + eff.trim(), owner === G.you ? 'you' : 'ai'); } catch (e) {}
+      if (/draw (?:a|one|\d+) cards?/.test(eff) && typeof draw === 'function') {
+        try { draw(owner, 1); } catch (e) {}
+      }
+      if (/discard (?:a|one|\d+) cards?/.test(eff) && typeof discardOne === 'function') {
+        try { discardOne(owner); } catch (e) {}
+      }
+      try { renderBoard(); } catch (e) {}
+    });
   }
 
   /* ---------- «Whenever you gain life» (Vito y similares) ----------
@@ -970,21 +1386,49 @@
     const lifeBase = applySpell;
     applySpell = function (P, card, srcName, quiet) {
       const before = P ? (P.life || 0) : 0;
+      /* potencia de Ajani's Pridemate y similares antes de que el motor dispare
+         sus propios «whenever you gain life» (solo en s/c/b); si no sube, el
+         motor no lo hizo (captain) y lo hacemos aquí. */
+      const pridBefore = new Map();
+      (P && P.bf || []).forEach(perm => {
+        const o = String((perm.card && enText(perm.card)) || '');
+        if (/whenever you gain life/i.test(o) && /put a \+1\/\+1 counter on (?:this creature|it)/i.test(o)) {
+          pridBefore.set(perm.id, perm.a || 0);
+        }
+      });
+      /* «Whenever one or more +1/+1 counters are put on ~» (Benthic Biomancer):
+         foto de los contadores de todas las criaturas para dispararlo después. */
+      const cntBefore = new Map();
+      try {
+        [...(G.you.bf || []), ...(G.ai.bf || [])].forEach(x => cntBefore.set(x.id, (x.a || 0) + (x.b || 0)));
+      } catch (e) {}
       const r = lifeBase.apply(this, arguments);
+      try { runCounterTriggers(cntBefore); } catch (e) {}
       const lost = P ? before - (P.life || 0) : 0;
       if (lost > 0) {
         try { triggerLifeLost(P, lost); } catch (e) {}
       }
-      let gained = P ? (P.life || 0) - before : 0;
+      let gained = settleGain(P, P ? (P.life || 0) - before : 0);
       if (gained > 0 && P && (P.bf || []).some(perm =>
         /angel of vitality/i.test(cardNameOf(perm.card)) ||
-        /if you would gain life/i.test(low(perm.card && perm.card.oracle))
+        /if you would gain life/i.test(low(perm.card && enText(perm.card)))
       )) {
         P.life += 1;
         gained += 1;
       }
       if (gained > 0) {
-        try { triggerLifeGain(P, gained); } catch (e) {}
+        (P && P.bf || []).forEach(perm => {
+          const o = String((perm.card && enText(perm.card)) || '');
+          if (!/whenever you gain life/i.test(o) || !/put a \+1\/\+1 counter on (?:this creature|it)/i.test(o)) return;
+          const prev = pridBefore.get(perm.id);
+          if (prev !== undefined && (perm.a || 0) > prev) return;   /* ya lo hizo el motor */
+          perm.a = (perm.a || 0) + 1;
+          perm.b = (perm.b || 0) + 1;
+          try { log(`${cardNameOf(perm.card)} gains a +1/+1 counter.`, who(P)); } catch (e) {}
+        });
+      }
+      if (gained > 0) {
+        try { triggerLifeGain(P, gained); } catch (e) {}   /* solo Vito y similares */
       }
       return r;
     };
@@ -992,13 +1436,7 @@
       const foe = P === G.you ? G.ai : G.you;
       if (!foe) return;
       (P.bf || []).forEach(perm => {
-        const oracle = String((perm.card && perm.card.oracle) || '').replace(/\n/g, ' ');
-        if (/whenever you gain life/i.test(oracle) &&
-            /put a \+1\/\+1 counter on (?:this creature|it)/i.test(oracle)) {
-          perm.a = (perm.a || 0) + 1;
-          perm.b = (perm.b || 0) + 1;
-          try { log(`${cardNameOf(perm.card)} gains a +1/+1 counter.`, who(P)); } catch (e) {}
-        }
+        const oracle = String((perm.card && enText(perm.card)) || '').replace(/\n/g, ' ');
         oracle.split(/\.\s+/).forEach(s => {
           const m = s.match(/^whenever you gain life,\s*(.+)$/i);
           if (!m) return;
@@ -1017,7 +1455,7 @@
     var triggerLifeLost = function(P,n){
       if(!P||n<=0)return;
       (P.bf||[]).forEach(perm=>{
-        const oracle=String((perm.card&&perm.card.oracle)||'').replace(/\n/g,' ');
+        const oracle=String((perm.card&&enText(perm.card))||'').replace(/\n/g,' ');
         oracle.split(/\.\s+/).forEach(s=>{
           const m=s.match(/^whenever you lose life,\s*(.+)$/i);
           if(!m)return;
@@ -1059,13 +1497,81 @@
         try { setTimeout(() => { perm._lifeEtbKey = ''; }, 50); } catch (e) {}
         (P.bf || []).forEach(src => {
           if (!src || src === perm || !src.card) return;
-          const gain = etbLifeGain(low(src.card.oracle || ''));
+          const gain = etbLifeGain(low(enText(src.card) || ''));
           if (!gain) return;
-          P.life += gain;
+          const got = gainLife(P, gain);
           try { log(`${cardNameOf(src.card)}: you gain ${gain} life.`, who(P)); } catch (e) {}
-          try { triggerLifeGain(P, gain); } catch (e) {}
+          if (got > 0) try { triggerLifeGain(P, got); } catch (e) {}
         });
       }
+      return r;
+    };
+  }
+
+  /* ---------- vida: Tainted Remedy ----------
+     «If an opponent would gain life, that player loses that much life instead.»
+     El motor suma vida en varios sitios, así que el reemplazo se aplica en los
+     tres caminos que esta capa ya mide: la ganancia de un hechizo o habilidad
+     (`settleGain`, recompone lo que el motor ya sumó), el vínculo vital del
+     combate (también `settleGain`) y las ganancias que la propia capa suma
+     (`gainLife`: disparos de entrada y mantenimiento). */
+  function taintedRemedyOf(P) {
+    const foe = others(P);
+    if (!foe) return null;
+    return (foe.bf || []).find(x => x && x.card && /if an opponent would gain life/i.test(low(enText(x.card)))) || null;
+  }
+  function taintedLoss(P, n, alreadyAdded, src) {
+    P.life -= alreadyAdded ? n * 2 : n;   /* deshace lo ganado y lo cobra como pérdida */
+    try { log(`${cardNameOf(src && src.card)}: ${P.name || ''} loses ${n} life instead.`, who(P)); } catch (e) {}
+    try { if (typeof checkLife === 'function') checkLife(); } catch (e) {}
+    return 0;
+  }
+  /* suma n vidas y devuelve las que se ganaron de verdad (0 si se reemplazan) */
+  function gainLife(P, n) {
+    if (!P || !(n > 0)) return 0;
+    const src = taintedRemedyOf(P);
+    if (src) return taintedLoss(P, n, false, src);
+    P.life += n;
+    return n;
+  }
+  /* la vida ya la había sumado el motor: se recompone si hay reemplazo */
+  function settleGain(P, gained) {
+    if (!P || !(gained > 0)) return 0;
+    const src = taintedRemedyOf(P);
+    if (src) return taintedLoss(P, gained, true, src);
+    return gained;
+  }
+
+  /* ---------- Mentor of the Meek ----------
+     «Whenever another creature you control with power N or less enters, you may
+     pay {M}. If you do, draw a card.» El motor solo dispara la variante «enters
+     the battlefield under your control» y no cobra el pago opcional; esta
+     versión se queda con la redacción nueva («enters, you may pay …») y paga de
+     verdad antes de robar. */
+  function mentorEtb(P, perm) {
+    if (!P || !perm || !isCrea(perm)) return;
+    const pw = typeof pOf === 'function' ? pOf(perm) : (perm.pow || 0);
+    (P.bf || []).forEach(src => {
+      if (!src || src === perm || !src.card) return;
+      const o = low(enText(src.card));
+      if (/enters the battlefield/.test(o)) return;   /* esa variante la dispara el motor */
+      const m = o.match(/whenever another creature you control with power (\d+) or less enters[^.]*you may pay (\{[^}]+\})\. if you do, draw (a|one|two|\d+) cards?/);
+      if (!m) return;
+      if (pw > +m[1]) return;
+      let cost = null;
+      try { cost = costOf({ mana: m[2] }); } catch (e) { return; }
+      try { if (typeof canPay !== 'function' || !canPay(P, cost, 0)) return; } catch (e) { return; }
+      try { if (typeof payMana !== 'function' || !payMana(P, cost, 0)) return; } catch (e) { return; }
+      const n = /^\d+$/.test(m[3]) ? +m[3] : ({ a: 1, one: 1, two: 2 }[m[3]] || 1);
+      for (let i = 0; i < n; i++) { try { draw(P, 1); } catch (e) {} }
+      try { log(`${cardNameOf(src.card)}: pays ${m[2]} and draws ${n} card${n === 1 ? '' : 's'}.`, who(P)); } catch (e) {}
+    });
+  }
+  if (typeof applyTrigger === 'function') {
+    const mentorBase = applyTrigger;
+    applyTrigger = function (P, perm, kind) {
+      const r = mentorBase.apply(this, arguments);
+      if (kind === 'etb') { try { mentorEtb(P, perm); } catch (e) {} }
       return r;
     };
   }
@@ -1079,10 +1585,11 @@
       (P.bf || []).forEach(src => {
         if (!src || !src.card) return;
         if (/fountain of renewal/i.test(cardNameOf(src.card)) ||
-            /at the beginning of (?:your|each) upkeep,? you gain 1 life/i.test(low(src.card.oracle || ''))) {
-          P.life += 1;
-          try { log(`${cardNameOf(src.card)}: you gain 1 life.`, who(P)); } catch (e) {}
-          try { triggerLifeGain(P, 1); } catch (e) {}
+            /at the beginning of (?:your|each) upkeep,? you gain 1 life/i.test(low(enText(src.card) || ''))) {
+          if (gainLife(P, 1) > 0) {
+            try { log(`${cardNameOf(src.card)}: you gain 1 life.`, who(P)); } catch (e) {}
+            try { triggerLifeGain(P, 1); } catch (e) {}
+          }
         }
       });
       try { if (typeof renderBoard === 'function') renderBoard(); } catch (e) {}
@@ -1101,7 +1608,7 @@
       [G.you, G.ai].filter(Boolean).forEach(Q => {
         (Q.bf || []).forEach(src => {
           if (!src || !src.card) return;
-          const o = low(src.card.oracle || '').replace(/\n/g, ' ');
+          const o = low(enText(src.card) || '').replace(/\n/g, ' ');
           if (/blood artist|whenever (?:blood artist or )?(?:a|another) creature dies/i.test(o)) {
             Q.life += 1;
             const foe = Q === G.you ? G.ai : G.you;
@@ -1140,8 +1647,10 @@
         defP._preventDamageNext = false;
       }
       try {
-        if (atkP && atkP.life - a0 > 0) triggerLifeGain(atkP, atkP.life - a0);
-        if (defP && defP.life - d0 > 0) triggerLifeGain(defP, defP.life - d0);
+        const ga = atkP ? settleGain(atkP, atkP.life - a0) : 0;
+        if (ga > 0) triggerLifeGain(atkP, ga);
+        const gd = defP ? settleGain(defP, defP.life - d0) : 0;
+        if (gd > 0) triggerLifeGain(defP, gd);
       } catch (e) {}
       return r;
     };
@@ -1152,8 +1661,14 @@
   if (typeof handOk === 'function') {
     const flashHandBase = handOk;
     handOk = function (card) {
-      if (card && /\bflash\b/i.test(String(card.oracle||''))) {
-        return G.turn==='you'&&typeof castable==='function'?castable(G.you,card,0):flashHandBase(card);
+      if (card && /\bflash\b/i.test(String(enText(card)||''))) {
+        /* `castable` vuelve a comprobar la fase (de ahí el false en combate): se
+           mira solo el coste, que es lo que el destello relaja. */
+        try {
+          if (G.turn === 'you' && typeof costOf === 'function' && typeof canPay === 'function'
+              && canPay(G.you, costOf(card), 0)) return true;
+        } catch (e) {}
+        return flashHandBase(card);
       }
       return flashHandBase(card);
     };
@@ -1166,7 +1681,7 @@
       if(P===G.you){
         const pool=(P.bf||[]).filter(x=>isCrea(x)&&x!==perm);
         if(pool.length>1){
-          const o=low(card&&card.oracle);
+          const o=low(card&&enText(card));
           const m=o.match(/equip (?:\u2014|—|:)? ?((?:\{[^}]+\})+)/i);
           const cost=m?costOf({mana:m[1]}):{generic:0,colors:{}};
           if(!canPay(P,cost,0)){if(typeof toast==='function')toast(T('r.needMana',{c:cardNameOf(card)}));return false}
@@ -1189,12 +1704,839 @@
     };
   }
 
+  /* ---------- mecánicas `par`: lo que faltaba ---------- */
+
+  /* «this creature» de una habilidad disparada = el permanente que la dispara. */
+  let SELF_P = null;
+  if (typeof bestTargets === 'function') {
+    const btSelf = bestTargets;
+    bestTargets = function (P, role) {
+      if (role === 'self' && SELF_P) return [SELF_P];
+      return btSelf.apply(this, arguments);
+    };
+  }
+  if (typeof applySpell === 'function') {
+    const selfSpell = applySpell;
+    applySpell = function (P, card, srcName, quiet, self) {
+      const prev = SELF_P;
+      if (self) SELF_P = self;
+      try { return selfSpell.apply(this, arguments); }
+      finally { SELF_P = prev; }
+    };
+  }
+
+  /* Histórico: artefacto, legendario o saga. */
+  if (typeof castTriggers === 'function') {
+    const castHist = castTriggers;
+    castTriggers = function (P, card) {
+      const r = castHist.apply(this, arguments);
+      try {
+        if (!P || !card) return r;
+        const ty = String(card.type || ''), nm = String(card.name || '');
+        if (!/artifact|legendary|saga/i.test(ty) && !/legendar/i.test(nm)) return r;
+        (P.bf || []).forEach(y => {
+          if (!y || !y.card) return;
+          const o = low(y.card.oracle);
+          if (!/historic/.test(o)) return;
+          String(o).replace(/\n/g, ' ').split(/\.\s+/)
+            .filter(s => /whenever you cast a historic spell/i.test(s))
+            .forEach(s => {
+              const eff = s.replace(/^.*?whenever you cast a historic spell,?\s*/i, '').trim();
+              if (!eff) return;
+              try { applySpell(P, Object.assign({}, y.card, { oracle: eff }), cardNameOf(y.card), true, y); } catch (e) {}
+            });
+        });
+      } catch (e) {}
+      return r;
+    };
+  }
+
+  /* Dominio (fuerza = tipos de básica). `pwOf` es `const` y no se puede
+     reasignar, pero su fórmula es `pow + a + bonusOf(x,'p')`: el bono es el punto
+     correcto, y además vale para el combate y para la interfaz. */
+  if (typeof bonusOf === 'function') {
+    const bonusBase = bonusOf;
+    bonusOf = function (x, kind) {
+      try {
+        if (kind === 'p' && x && x.card &&
+            /power is equal to the number of basic land types among lands you control/i.test(low(x.card.oracle))) {
+          const P = (typeof ownerOf === 'function') ? ownerOf(x) : null;
+          const types = {};
+          ((P && P.bf) || []).forEach(l => {
+            const ty = String((l.card && l.card.type) || '');
+            if (!/\bland\b/i.test(ty)) return;
+            const after = ty.split(/[\u2014]/)[1] || '';
+            after.split(/\s+/).forEach(k => {
+              const w = k.toLowerCase();
+              if (/^(plains|island|swamp|mountain|forest)$/.test(w)) types[w] = 1;
+            });
+          });
+          const n = Object.keys(types).length;
+          if (n) return n;
+        }
+      } catch (e) {}
+      return bonusBase.apply(this, arguments);
+    };
+  }
+
+  /* «create a Food token» y subestimación también en las habilidades disparadas
+     (el motor no crea fichas de Comida y `upgradeToken` sí les da la habilidad
+     una vez existen). */
+  function undergrowthText(P, text) {
+    if (!/undergrowth/i.test(text) || !/for each creature card in your graveyard/i.test(text)) return text;
+    const n = (P.gy || []).filter(nm => {
+      const c = (typeof cardOfSafe === 'function') ? cardOfSafe(nm) : null;
+      return c && c.creature;
+    }).length;
+    return text
+      .replace(/deals? (\d+) damage/gi, (m, d) => 'deals ' + (+d * Math.max(1, n)) + ' damage')
+      .replace(/for each creature card in your graveyard/gi, '');
+  }
+  if (typeof applySpell === 'function') {
+    const tokSpell = applySpell;
+    applySpell = function (P, card, srcName, quiet, self) {
+      let c2 = card;
+      try {
+        let o = String((c2 && (c2.oracle || c2.text)) || '');
+        if (o) {
+          let touched = false;
+          const mk = o.match(/create (a|an|one|two|three|four) (food|treasure|clue) tokens?/i);
+          if (mk) {
+            const n = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4 }[mk[1].toLowerCase()] || 1;
+            const kind = mk[2].charAt(0).toUpperCase() + mk[2].slice(1).toLowerCase();
+            for (let i = 0; i < n; i++) {
+              try {
+                spawnToken(P, { name: kind, creature: false, cols: [], kw: [], pt: null });
+              } catch (e) {}
+            }
+            try { log(kind + ' token', who(P)); } catch (e) {}
+            o = o.replace(/create (?:a|an|one|two|three|four) (?:food|treasure|clue) tokens?[^.]*\.?/i, '');
+            touched = true;
+          }
+          /* «this creature gains <keyword> until end of turn» (alianza): la
+             palabra clave va al permanente que dispara. */
+          const gk = /this creature gains ([a-z]+) until end of turn/i.exec(o);
+          if (gk && self) {
+            const w = gk[1].toLowerCase();
+            self.tempKw = (self.tempKw || []).concat([w]);
+            /* `hasKw` lee `card.kw`: se apunta también ahí (la carta del
+               permanente no se comparte entre copias en mesa). */
+            if (self.card) self.card.kw = (self.card.kw || []).concat([w]);
+            o = o.replace(/this creature gains [a-z]+ until end of turn[^.]*\.?/i, '');
+            touched = true;
+          }
+          const o2 = undergrowthText(P, o);
+          if (o2 !== o) { o = o2; touched = true; }
+          if (touched) c2 = Object.assign({}, c2, { oracle: o });
+        }
+      } catch (e) { c2 = card; }
+      return tokSpell.call(this, P, c2, srcName, quiet, self);
+    };
+  }
+
+  /* Batallón: `attackTriggers` no es global; el motor sí llama a `applyTrigger`
+     con tipo 'attack' por cada atacante, así que ahí se comprueba la condición
+     («this creature and at least two other creatures attack»). */
+  if (typeof applyTrigger === 'function') {
+    const trigBat = applyTrigger;
+    applyTrigger = function (P, perm, kind) {
+      const r = trigBat.apply(this, arguments);
+      try {
+        if (P && perm && kind === 'attack') {
+          const attackers = (P.bf || []).filter(x => x && x.card && x.card.creature && x.tapped).length;
+          if (attackers >= 3) {
+            (P.bf || []).forEach(src => {
+              if (!src || !src.card) return;
+              const o = low(src.card.oracle);
+              if (!/battalion/.test(o)) return;
+              String(o).replace(/\n/g, ' ').split(/\.\s+/)
+                .filter(s => /battalion/i.test(s))
+                .forEach(s => {
+                  const eff = s.replace(/^battalion\s*[\u2014:-]?\s*/i, '')
+                    .replace(/^whenever [^,]+,\s*/i, '');
+                  if (!eff) return;
+                  try { applySpell(P, Object.assign({}, src.card, { oracle: eff }), (src.card && src.card.name) || '', true, src); } catch (e) {}
+                });
+            });
+          }
+        }
+      } catch (e) {}
+      return r;
+    };
+  }
+
+  /* Histórico: `castTriggers` tampoco es global; se dispara al lanzar desde la
+     mano (artefacto, legendario o saga), que es el camino real de la mesa. */
+  if (typeof playFromHand === 'function') {
+    const playHist = playFromHand;
+    playFromHand = function (P, idx, quiet) {
+      let nm = null, hist = false;
+      try {
+        nm = P && P.hand && P.hand[idx];
+        const card = nm && typeof cardOfSafe === 'function' ? cardOfSafe(nm) : null;
+        hist = !!card && (/artifact|legendary|saga/i.test(String(card.type || '')) || /legendar/i.test(String(card.name || '')));
+      } catch (e) {}
+      const r = playHist.apply(this, arguments);
+      try {
+        if (hist && P && nm && (P.hand || []).indexOf(nm) < 0) {
+          (P.bf || []).forEach(y => {
+            if (!y || !y.card || !/historic/.test(low(y.card.oracle))) return;
+            String(low(y.card.oracle)).replace(/\n/g, ' ').split(/\.\s+/)
+              .filter(s => /whenever you cast a historic spell/i.test(s))
+              .forEach(s => {
+                const eff = s.replace(/^.*?whenever you cast a historic spell,?\s*/i, '').trim();
+                if (!eff) return;
+                try { applySpell(P, Object.assign({}, y.card, { oracle: eff }), (y.card && y.card.name) || '', true, y); } catch (e) {}
+              });
+          });
+        }
+      } catch (e) {}
+      return r;
+    };
+  }
+
+  /* Batallón: `attackTriggers` es local; `resolveCombat` sí es global y es donde
+     el motor lanza los disparos de ataque, así que ahí se comprueba la condición
+     («this creature and at least two other creatures attack»). */
+  if (typeof resolveCombat === 'function') {
+    const combatBat = resolveCombat;
+    resolveCombat = function (atkP, defP, attackers, blocks) {
+      try {
+        if (atkP && attackers && attackers.length >= 3) {
+          (atkP.bf || []).forEach(src => {
+            if (!src || !src.card) return;
+            const o = low(src.card.oracle);
+            if (!/battalion/.test(o)) return;
+            String(o).replace(/\n/g, ' ').split(/\.\s+/)
+              .filter(s => /battalion/i.test(s))
+              .forEach(s => {
+                const eff = s.replace(/^battalion\s*[\u2014:-]?\s*/i, '')
+                  .replace(/^whenever [^,]+,\s*/i, '');
+                if (!eff) return;
+                try { applySpell(atkP, Object.assign({}, src.card, { oracle: eff }), (src.card && src.card.name) || '', true, src); } catch (e) {}
+              });
+          });
+        }
+      } catch (e) {}
+      return combatBat.apply(this, arguments);
+    };
+  }
+
+  /* ============================================================
+     5 · protección contra daño, prevención, modos y copias
+     ============================================================
+     Referencias de Forge (forge/ ya descargado), una por bloque:
+       · keyword/Protection.java              DEBT (D daño, E encantar/equipar,
+                                              B bloquear, T objetivo)
+       · effects/DamageDealEffect.java        daño de hechizo o habilidad
+       · replacement/ReplaceDamage.java       prevención de daño (escudos)
+       · effects/CharmEffect.java             «Choose one — • …»
+       · effects/CopySpellAbilityEffect.java  copiar un hechizo
+       · effects/CopyPermanentEffect.java     ficha copia de un permanente
+     Todo envuelve el motor existente: no cambia ids, ni pintado, ni turnos.
+     ============================================================ */
+
+  /* ---------- textos ---------- */
+  try {
+    if (typeof I18N === 'object' && I18N && I18N.es) {
+      Object.assign(I18N.es, {
+        'r.protDmg': 'Protección: {c} no daña a {t}.',
+        'r.protBlock': 'Protección: {t} no bloquea a {c}.',
+        'r.protTag': 'Protección: {t} no puede ser objetivo de {c}.',
+        'r.prevent': 'Daño prevenido.',
+        'r.preventN': 'Se previenen {n} de daño.',
+        'r.modeHd': 'Elige un modo',
+        'r.modeSub': 'Modos de {c}.',
+        'r.copySpell': '{c} copia {t}.',
+        'r.copyToken': '{n} ficha(s) copia de {t}.',
+        'r.copyNone': 'No hay hechizo que copiar.'
+      });
+      Object.assign(I18N.en, {
+        'r.protDmg': 'Protection: {c} deals no damage to {t}.',
+        'r.protBlock': 'Protection: {t} cannot block {c}.',
+        'r.protTag': 'Protection: {t} cannot be targeted by {c}.',
+        'r.prevent': 'Damage prevented.',
+        'r.preventN': '{n} damage prevented.',
+        'r.modeHd': 'Choose a mode',
+        'r.modeSub': 'Modes of {c}.',
+        'r.copySpell': '{c} copies {t}.',
+        'r.copyToken': '{n} token copy of {t}.',
+        'r.copyNone': 'No spell to copy.'
+      });
+      Object.assign(I18N.fr, {
+        'r.protDmg': 'Protection : {c} n’inflige pas de blessures à {t}.',
+        'r.protBlock': 'Protection : {t} ne bloque pas {c}.',
+        'r.protTag': 'Protection : {t} ne peut pas être ciblé par {c}.',
+        'r.prevent': 'Blessures prévenues.',
+        'r.preventN': '{n} blessures prévenues.',
+        'r.modeHd': 'Choisissez un mode',
+        'r.modeSub': 'Modes de {c}.',
+        'r.copySpell': '{c} copie {t}.',
+        'r.copyToken': '{n} jeton(s) copie de {t}.',
+        'r.copyNone': 'Aucun sort à copier.'
+      });
+    }
+  } catch (e) {}
+
+  /* ---------- protección (DEBT) ---------- */
+  const COLOR_OF = { white: 'w', blue: 'u', black: 'b', red: 'r', green: 'g' };
+
+  /* Una carta puede tener varias cualidades: «protection from black and from red». */
+  function protQualities(card) {
+    const o = low(enText(card));
+    if (!o || o.indexOf('protection from') < 0) return [];
+    const out = [];
+    const re = /protection from ([a-z][a-z ,'-]*?)(?=[.;\n]|$)/g;
+    let m;
+    while ((m = re.exec(o))) {
+      String(m[1]).split(/,? and (?:from )?/).forEach(q => {
+        q = low(q).replace(/^from /, '').trim();
+        if (q && out.indexOf(q) < 0) out.push(q);
+      });
+    }
+    return out;
+  }
+
+  function srcHasQuality(srcCard, q) {
+    if (!srcCard) return false;
+    const s = low(q).replace(/s$/, '');
+    const ci = (srcCard.ci || []).map(x => low(x)).join('');
+    const cols = (srcCard.colors || []).map(x => low(x));
+    if (COLOR_OF[s]) return ci.indexOf(COLOR_OF[s]) >= 0 || cols.indexOf(s) >= 0;
+    if (s === 'multicolored') return cols.length > 1;
+    if (s === 'colorless') return cols.length === 0;
+    if (s === 'everything') return true;
+    const ty = low(srcCard.type);
+    if (s === 'artifact' || s === 'creature' || s === 'enchantment' || s === 'instant' ||
+        s === 'sorcery' || s === 'planeswalker' || s === 'land') return ty.indexOf(s) >= 0;
+    if (s === 'permanent') return ty.indexOf('instant') < 0 && ty.indexOf('sorcery') < 0;
+    /* tipo de criatura («from zombies») o nombre propio */
+    return ty.indexOf(s) >= 0 || low(srcCard.name).indexOf(s) >= 0;
+  }
+
+  function protectedFrom(perm, srcCard) {
+    if (!perm || !perm.card || !srcCard) return false;
+    const qs = protQualities(perm.card);
+    for (let i = 0; i < qs.length; i++) if (srcHasQuality(srcCard, qs[i])) return true;
+    return false;
+  }
+
+  /* ---------- escudos de prevención ---------- */
+  /* Todos los escudos del corpus duran «this turn»: se tiran al cambiar de turno. */
+  function shields() {
+    const turn = (G.turnNo == null ? -1 : G.turnNo);
+    if (!G._preventShields || G._preventTurn !== turn) {
+      G._preventShields = [];
+      G._preventTurn = turn;
+    }
+    return G._preventShields;
+  }
+
+  function addShield(target, amount, scope, keep) {
+    shields().push({ target, amount: amount, scope: scope || 'all', keep: keep || 0 });
+  }
+
+  /* Devuelve cuánto daño de `n` absorben los escudos de `target`. */
+  function consumeShield(target, n, kind) {
+    if (!n || n <= 0) return 0;
+    let left = n, prevented = 0;
+    const k = kind || 'all';
+    shields().forEach(s => {
+      if (left <= 0 || !s || s.target !== target) return;
+      if (s.scope !== 'all' && s.scope !== k) return;
+      const pass = s.keep ? Math.min(left, s.keep) : 0;   /* «prevent all but 1» */
+      const take = Math.min(left - pass, s.amount);
+      if (take > 0) { prevented += take; s.amount -= take; left -= take; }
+      if (s.amount <= 0) s.dead = true;
+    });
+    G._preventShields = shields().filter(s => !s.dead);
+    return prevented;
+  }
+
+  /* Embudo único de daño (Forge: ReplaceDamage delante de DamageDeal). */
+  function dealDamage(P, target, n, srcCard, srcName, kind) {
+    if (!target || !n || n <= 0) return 0;
+    const toPlayer = !!(target.bf);
+    if (!toPlayer && protectedFrom(target, srcCard)) {
+      log(T('r.protDmg', { c: srcName || cardNameOf(srcCard), t: cardNameOf(target.card) }), who(P));
+      return 0;
+    }
+    const prev = consumeShield(target, n, kind);
+    if (prev > 0) log(T('r.preventN', { n: prev }), who(P));
+    const d = n - prev;
+    if (d <= 0) return 0;
+    if (toPlayer) { target.life -= d; try { checkLife(); } catch (e) {} }
+    else { target.dmg += d; try { checkDeaths(); } catch (e) {} }
+    return d;
+  }
+
+  /* «Deals N damage to …» (Forge: DamageDealEffect). Se resuelve aquí para que la
+     protección y los escudos se consulten antes de tocar `dmg` o la vida. Dos formas:
+
+     1. La del motor (`applySpell`, rama `multi`): «deals A damage to any target and B
+        damage to each of up to K other targets». Se reparte igual que él (`pool[0]`
+        o la cara, después `pool.slice(1, 1+K)`), pero cada golpe por `dealDamage`, así
+        que la protección y los escudos valen también para el segundo.
+     2. Cualquier otra: la carta se parte **frase a frase** y cada «deals N damage to
+        X» se resuelve con `clauseTargets()`, que copia las expresiones del motor
+        (`toPlayer`, `toAny`, `thOf`) para no apuntar a otro sitio que él.
+
+     Si aparece una frase de daño que no sabemos partir, se devuelve el oracle intacto
+     y decide el motor entero: nunca medio reparto. */
+  function handleSpellDamage(P, oracle, card, srcName) {
+    if (typeof bestTargets !== 'function') return oracle;
+    const label = srcName || cardNameOf(card);
+    const foe = others(P);
+    const plan = [];
+    let text = oracle;
+    /* 1 · la forma «multi» del motor, con su mismo reparto */
+    const multi = /deals? (\d+) damage to any target and (\d+) damage to each of up to (one|two|three) other targets?/.exec(low(text));
+    if (multi) {
+      const extra = { one: 1, two: 2, three: 3 }[multi[3]] || 1;
+      const pool = bestTargets(P, 'foe');
+      plan.push({ n: +multi[1], targets: [pool[0] || foe] });
+      if (pool.length > 1) plan.push({ n: +multi[2], targets: pool.slice(1, 1 + extra) });
+      text = stripClause(text, /deals? \d+ damage to any target and \d+ damage to each of up to (?:one|two|three) other targets?\.?/i);
+    }
+    /* 2 · el resto, una frase de daño cada vez. Una sola expresión localiza y
+       recorta, así que la frase clasificada y la recortada son siempre la misma. */
+    const DMG = /deals? (\d+) damage to ([^.;]+)/i;
+    for (let m = DMG.exec(text); m; m = DMG.exec(text)) {
+      const clause = m[2].trim();
+      /* dos daños dentro de la misma frase: que la parta el motor */
+      if (/\d+ damage/.test(clause)) return oracle;
+      plan.push({ n: +m[1], targets: clauseTargets(P, +m[1], clause, foe) });
+      text = stripClause(text, DMG);
+    }
+    if (!plan.length) return oracle;
+    if (/\d+ damage/.test(low(text))) return oracle;   /* queda daño sin partir */
+    plan.forEach(seg => spreadDamage(P, seg.n, seg.targets, card, label));
+    return text;
+  }
+
+  /* Reparte n de daño de la capa a cada objetivo por el embudo: protección →
+     escudos → `dmg`/vida (y `checkLife`/`checkDeaths` dentro de `dealDamage`). */
+  function spreadDamage(P, n, targets, card, label) {
+    (targets || []).forEach(tg => {
+      if (!tg) return;
+      const able = dealDamage(P, tg, n, card, label, 'spell');
+      if (able > 0) log(T('game.dmgTo', { c: label, n: able, t: tg.bf ? tg.name : cardNameOf(tg.card) }), who(P));
+    });
+  }
+
+  /* Objetivos de UNA frase de daño. El caso de un solo objetivo usa las cuentas del
+     motor (`applySpell`, rama `else if(dmg)`): `toPlayer`, `toAny` y `thOf`. */
+  function clauseTargets(P, n, clause, foe) {
+    const to = clause.replace(/^\s*to\s+/, '').trim();
+    /* desvío declarado: el motor golpea a UNA criatura rival con «to each …»; la capa
+       sí reparte a todas (sweep, más cerca de lo que dice la carta). */
+    if (/^each creature you control/.test(to)) return (P.bf || []).filter(isCrea);
+    if (/^each creature (?:you don't control|an? opponents? controls?|your opponents control)/.test(to))
+      return (foe.bf || []).filter(isCrea);
+    if (/^each creature/.test(to)) return (G.you.bf || []).concat(G.ai.bf || []).filter(isCrea);
+    if (/^each opponent/.test(to)) return [foe];
+    if (/^each player/.test(to)) return [G.you, G.ai].filter(Boolean);
+    /* desvío declarado: «to you» y «to a creature you control» (Rile) van a lo tuyo,
+       donde el motor se llevaría por delante una criatura rival. */
+    if (/^you control/.test(to)) return bestTargets(P, 'self').slice(0, 1);
+    if (/^you\b/.test(to)) return [P];
+    if (/controller|that player/.test(to)) return [foe];
+    const tg = G._manualTarget || bestTargets(P, 'foe')[0];
+    const face = /target player|target opponent|the player or planeswalker/.test(to) ||
+      !tg || (/any target|target creature or player/.test(to) && n < tOf(tg));
+    return [face ? foe : tg];
+  }
+
+  /* ---------- prevención de daño (Forge: ReplaceDamage) ---------- */
+  function applyPrevention(oracle, P, card) {
+    const o = low(oracle);
+    const pickTg = () => {
+      if (G._manualTarget) return G._manualTarget;
+      const mine = (P.bf || []).filter(isCrea).sort((a, b) => pOf(a) - pOf(b));
+      return mine[0] || null;
+    };
+    if (/prevent all (?:combat )?damage that would be dealt to you/.test(o)) { addShield(P, 999, 'all'); return true; }
+    if (/prevent all combat damage that would be dealt this turn/.test(o)) {
+      [G.you, G.ai].filter(Boolean).forEach(q => addShield(q, 999, 'combat'));
+      return true;
+    }
+    const m = /prevent the next (\d+) damage that would be dealt to (target creature|any target|target permanent|you)/.exec(o);
+    if (m) {
+      const tg = m[2] === 'you' ? P : pickTg();
+      if (tg) { addShield(tg, +m[1], 'all'); return true; }
+    }
+    if (/prevent all damage that would be dealt to (?:target creature|target permanent)/.test(o)) {
+      const tg = pickTg();
+      if (tg) { addShield(tg, 999, 'all'); return true; }
+    }
+    const keep = /prevent all but (\d+) of that damage/.exec(o);
+    if (keep) { addShield(P, 999, 'all', +keep[1]); return true; }
+    return false;
+  }
+
+  /* ---------- modos «Choose one — • …» (Forge: CharmEffect) ---------- */
+  function modesOf(oracle) {
+    const m = /choose (one|two|three|one or both)(?: of any combination)?\s*[—–\-:]/i.exec(oracle);
+    if (!m) return null;
+    const cut = m.index + m[0].length;
+    const parts = String(oracle.slice(cut)).split(/[\u2022•]/).map(s => s.trim()).filter(Boolean);
+    if (parts.length < 2) return null;
+    const w = low(m[1]);
+    const n = w === 'two' ? 2 : w === 'three' ? 3 : 1;
+    return { n: Math.min(n, parts.length), modes: parts, before: oracle.slice(0, m.index) };
+  }
+
+  /* ---------- copias ---------- */
+  function copyPerm(P, src) {
+    const c = Object.assign({}, src.card, { token: true });
+    let id;
+    try { id = ++gid; } catch (e) { id = (Date.now() % 1000000) + Math.floor(Math.random() * 1000); }
+    const perm = {
+      id: id, name: src.name, card: c, tapped: false, dmg: 0, token: true,
+      summoning: (c.kw || []).indexOf('haste') < 0,
+      pow: src.pow, tou: src.tou, a: src.a || 0, b: src.b || 0, attached: null
+    };
+    P.bf.push(perm);
+    return perm;
+  }
+
+  /* Copia de hechizo y copia de permanente en el mismo manejador:
+     «copy target spell» y «create a token that's a copy of …». */
+  function handleCopy(P, oracle, card, srcName, quiet, reapply) {
+    const o = low(oracle);
+    if (o.indexOf('copy') < 0) return oracle;
+    const restSpell = stripClause(oracle, /copy target [^.]*spell[^.]*\.?/i);
+    if (restSpell !== oracle) {
+      const last = G._lastSpell;
+      if (last && last.card) {
+        log(T('r.copySpell', { c: srcName || cardNameOf(card), t: cardNameOf(last.card) }), who(P));
+        try {
+          if (typeof reapply === 'function') reapply.call(this, P, Object.assign({}, last.card), (srcName || '') + ' (copia)', quiet);
+        } catch (e) {}
+      } else log(T('r.copyNone'), who(P));
+      return restSpell;
+    }
+    const m = /create (?:a|one|two|three|\d+) tokens? that(?:'s| is| are) (?:a )?cop(?:y|ies) of ([^.,;]+)/.exec(o);
+    if (m) {
+      const desc = m[1];
+      const many = /\btwo\b|\b2\b/.test(m[0]) ? 2 : 1;
+      let src = G._manualTarget || null;
+      if (!src && /you control/.test(desc) && typeof bestTargets === 'function') src = bestTargets(P, 'self')[0];
+      if (!src && typeof bestTargets === 'function') src = bestTargets(P, 'foe')[0];
+      let made = 0;
+      for (let i = 0; i < many && src; i++) { copyPerm(P, src); made++; }
+      if (made) log(T('r.copyToken', { n: made, t: src ? cardNameOf(src.card) : '' }), who(P));
+      return stripClause(oracle, /create (?:a|one|two|three|\d+) tokens? that(?:'s| is| are) (?:a )?cop(?:y|ies) of [^.]*\.?/i);
+    }
+    return oracle;
+  }
+
+  /* ---------- combate: protección (B y D) y escudos ---------- */
+  const combatRulesBase = (typeof resolveCombat === 'function') ? resolveCombat : null;
+  if (combatRulesBase) {
+    resolveCombat = function rulesCombat(atkP, defP, attackers, blocks) {
+      const list = (attackers || []).filter(Boolean);
+      const anyProt = list.some(a => protQualities(a.card).length) ||
+        (defP && (defP.bf || []).some(x => protQualities(x.card).length));
+      if (!anyProt && !shields().length) return combatRulesBase.apply(this, arguments);
+      const origA = [];                       /* potencias tocadas, para restaurar */
+      const down = (x, n) => {
+        const b = x.a || 0;
+        if (!origA.some(u => u.x === x)) origA.push({ x: x, a: b });
+        x.a = b - Math.min(pwOf(x), n);
+      };
+      const map = Object.assign({}, blocks || {});
+      try {
+        list.forEach(a => {
+          const ids = [].concat(map[a.id] == null ? [] : map[a.id]);
+          if (!ids.length) return;
+          const bs = ids.map(id => (defP.bf || []).find(x => x.id === id)).filter(Boolean);
+          const legal = bs.filter(b => !protectedFrom(a, b.card));
+          if (legal.length !== bs.length) {
+            const bad = bs.filter(b => legal.indexOf(b) < 0)[0];
+            if (bad) log(T('r.protBlock', { c: cardNameOf(a.card), t: cardNameOf(bad.card) }), who(atkP));
+            if (legal.length) map[a.id] = legal.length === 1 ? legal[0].id : legal.map(b => b.id);
+            else delete map[a.id];
+          }
+          if (!legal.length) return;
+          /* el daño del bloqueador a una criatura protegida de él no llega */
+          if (legal.every(b => protectedFrom(b, a.card))) down(a, pwOf(a));
+          else legal.forEach(b => { if (protectedFrom(b, a.card)) down(b, pwOf(b)); });
+          /* escudos «prevent the next N damage» sobre los bloqueadores */
+          legal.forEach(b => {
+            if (protectedFrom(b, a.card)) return;
+            const prev = consumeShield(b, pwOf(a), 'combat');
+            if (prev > 0) down(a, prev);
+          });
+        });
+        /* «prevent all damage» sobre un jugador: se le devuelve la vida perdida */
+        const before = defP ? defP.life : null;
+        const shielded = shields().some(s => s.target === defP && s.amount >= 999 && (s.scope === 'all' || s.scope === 'combat'));
+        const out = combatRulesBase.call(this, atkP, defP, list, map);
+        if (shielded && defP && before != null && defP.life < before) {
+          defP.life = before;
+          log(T('r.prevent'), who(atkP));
+          try { checkLife(); } catch (e) {}
+        }
+        return out;
+      } finally {
+        origA.forEach(u => { try { u.x.a = u.a; } catch (e) {} });
+      }
+    };
+  }
+
+  /* ============================================================
+     10 · RESTRICCIONES ESTÁTICAS DE LANZAMIENTO Y DE DERROTA
+     ============================================================
+     Referencias de Forge:
+       · staticability/StaticAbilityCantCast.java   «can't cast»: Rule of Law,
+         Nullhide Ferox, Nikya, Lavinia y Yuriko, más las condiciones del
+         propio hechizo (Illusory Angel, Proft).
+       · staticability/StaticAbilityCantLose.java   «you can't lose the game» /
+         «your opponents can't win the game»: Herald of Eternal Dawn y Lich's
+         Mastery. La partida no termina y la vida se queda como está.
+     La comprobación va ANTES de pagar maná (es el envoltorio exterior de
+     `playFromHand`), así que una carta rechazada no cuesta nada ni sale de la
+     mano. El contador de hechizos del turno lo lleva la capa (el motor no lo
+     tiene) y se reinicia solo al cambiar `G.turnNo`.
+     Fuera de alcance por ahora: Alhammarret (exige el nombre elegido al
+     entrar), Grafdigger's Cage (el motor no lanza desde cementerio ni
+     biblioteca) y Single Combat (prohibición temporal de un hechizo).
+     ============================================================ */
+
+  /* ---------- textos ---------- */
+  try {
+    if (typeof I18N === 'object' && I18N && I18N.es) {
+      Object.assign(I18N.es, {
+        'r.cantCast': '{c} no se puede lanzar ahora: {why}.',
+        'r.whyRule': 'solo un hechizo por turno',
+        'r.whyNonCrea': 'no puedes lanzar hechizos que no sean criatura',
+        'r.whyCrea': 'no puedes lanzar hechizos de criatura',
+        'r.whyLands': 'su valor de maná supera tus tierras',
+        'r.whyCombat': 'no se lanzan hechizos durante el combate',
+        'r.whySelf': 'antes tienes que lanzar otro hechizo este turno',
+        'r.whyGy': 'faltan cartas en tu cementerio',
+        'r.cantLose': '{p} no puede perder la partida ({c}).'
+      });
+      Object.assign(I18N.en, {
+        'r.cantCast': '{c} cannot be cast right now: {why}.',
+        'r.whyRule': 'only one spell per turn',
+        'r.whyNonCrea': 'you cannot cast noncreature spells',
+        'r.whyCrea': 'you cannot cast creature spells',
+        'r.whyLands': 'its mana value is greater than your lands',
+        'r.whyCombat': 'spells cannot be cast during combat',
+        'r.whySelf': 'another spell must be cast this turn first',
+        'r.whyGy': 'not enough cards in your graveyard',
+        'r.cantLose': '{p} cannot lose the game ({c}).'
+      });
+      Object.assign(I18N.fr, {
+        'r.cantCast': '{c} ne peut pas être lancé maintenant : {why}.',
+        'r.whyRule': 'un seul sort par tour',
+        'r.whyNonCrea': 'vous ne pouvez pas lancer de sorts non-créature',
+        'r.whyCrea': 'vous ne pouvez pas lancer de sorts de créature',
+        'r.whyLands': 'sa valeur de mana dépasse vos terrains',
+        'r.whyCombat': 'aucun sort pendant le combat',
+        'r.whySelf': 'il faut lancer un autre sort ce tour-ci avant',
+        'r.whyGy': 'pas assez de cartes dans votre cimetière',
+        'r.cantLose': '{p} ne peut pas perdre la partie ({c}).'
+      });
+    }
+  } catch (e) {}
+
+  /* ---------- contador de hechizos del turno ---------- */
+  const CASTS = new Map();
+  const spellsThisTurn = P => {
+    const e = P && CASTS.get(P);
+    return e && e.turn === G.turnNo ? e.n : 0;
+  };
+  const noteSpell = P => { if (P) CASTS.set(P, { turn: G.turnNo, n: spellsThisTurn(P) + 1 }); };
+
+  const isCreaCard = c => !!(c && !c.land && (c.creature || /creature/i.test(String(c.type || ''))));
+  const WORD_N = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+  const permTexts = () => {
+    const out = [];
+    [G.you, G.ai].forEach(Q => {
+      if (!Q) return;
+      (Q.bf || []).forEach(x => { if (x && x.card) out.push({ t: low(enText(x.card)), ctrl: Q }); });
+    });
+    return out;
+  };
+
+  /* Por qué no puede lanzarse `card`: null = se puede, si no la clave del motivo. */
+  function castRefusal(P, card) {
+    if (!P || !card || card.land) return null;
+    const o = low(enText(card));
+    const crea = isCreaCard(card);
+    const lands = (P.bf || []).filter(x => x && x.card && x.card.land).length;
+    const n = spellsThisTurn(P);
+    const combat = /combat/i.test(String(G.phase || ''));
+    let why = null;
+    permTexts().forEach(s => {
+      if (why || !s.t) return;
+      const mine = s.ctrl === P;
+      if (/can.t cast more than one spell each turn/.test(s.t)) {
+        /* «each player» vale para los dos; «your opponents» solo para el rival
+           de quien lo controla; «you can't» solo para quien lo controla */
+        const each = /each player/.test(s.t), opp = /opponents?/.test(s.t);
+        if ((each || (opp ? !mine : mine)) && n >= 1) why = 'r.whyRule';
+        return;
+      }
+      if (/you can.t cast (?:noncreature|creature) spells/.test(s.t)) {
+        const nonCrea = /noncreature spells/.test(s.t);
+        if (mine && (nonCrea ? !crea : crea)) why = nonCrea ? 'r.whyNonCrea' : 'r.whyCrea';
+        return;
+      }
+      if (/each opponent can.t cast noncreature spells with mana value greater than the number of lands that player controls/.test(s.t)
+        && !mine && !crea && (card.cmc || 0) > lands) { why = 'r.whyLands'; return; }
+      if (/during combat, players can.t cast spells/.test(s.t) && combat) why = 'r.whyCombat';
+    });
+    if (!why && /cast this spell only if you.ve cast another spell this turn/.test(o) && n < 1) why = 'r.whySelf';
+    if (!why) {
+      const m = o.match(/you can.t cast this spell unless there are ([a-z0-9]+) or more cards in your graveyard/);
+      if (m && (P.gy || []).length < (WORD_N[m[1]] || (+m[1] || 0))) why = 'r.whyGy';
+    }
+    return why;
+  }
+
+  /* ---------- lanzar: se mira antes de pagar ---------- */
+  if (typeof playFromHand === 'function') {
+    const playRestrict = playFromHand;
+    playFromHand = function (P, idx, asCommander) {
+      let card = null;
+      try {
+        const nm = asCommander ? (P && P.cmd && P.cmd.name) : (P && P.hand && idx >= 0 ? P.hand[idx] : null);
+        card = nm && typeof cardOfSafe === 'function' ? cardOfSafe(nm) : null;
+      } catch (e) { card = null; }
+      let why = null;
+      try { why = card ? castRefusal(P, card) : null; } catch (e) { why = null; }
+      if (why) {
+        const msg = T('r.cantCast', { c: cardNameOf(card), why: T(why) });
+        if (P === G.you && typeof toast === 'function') toast(msg);
+        log(msg, who(P));
+        return false;
+      }
+      /* el hechizo cuenta si la carta sale de la mano; se miran las copias de
+         ese nombre, no el largo de la mano (un robo de ETB lo compensa) */
+      const nm0 = asCommander ? null : (P && P.hand && idx >= 0 ? P.hand[idx] : null);
+      const copies = () => (nm0 != null && P && P.hand ? P.hand.filter(x => x === nm0).length : 0);
+      const c0 = copies();
+      const r = playRestrict.apply(this, arguments);
+      try {
+        if (r && !(card && card.land) && (asCommander || copies() < c0)) noteSpell(P);
+      } catch (e) {}
+      return r;
+    };
+  }
+
+  /* ---------- no perder la partida ---------- */
+  const loseSaid = new Set();
+  function cannotLose(P) {
+    if (!P) return false;
+    const foe = P === G.you ? G.ai : G.you;
+    const has = (Q, rx) => !!Q && (Q.bf || []).some(x => x && x.card && rx.test(low(enText(x.card))));
+    return has(P, /you can.t lose the game/) || has(foe, /opponents can.t win the game/);
+  }
+  if (typeof endGame === 'function') {
+    const endBase = endGame;
+    endGame = function (winner) {
+      try {
+        const loser = winner === 'you' ? G.ai : (winner === 'ai' ? G.you : null);
+        if (loser && !G.over && cannotLose(loser)) {
+          let src = null;
+          [loser, loser === G.you ? G.ai : G.you].forEach(Q => {
+            (Q && Q.bf || []).forEach(x => {
+              if (!src && x && x.card && /you can.t lose the game|opponents can.t win the game/.test(low(enText(x.card)))) src = x;
+            });
+          });
+          const key = who(loser) + ':' + G.turnNo;
+          if (!loseSaid.has(key)) {
+            loseSaid.add(key);
+            log(T('r.cantLose', { p: loser.name || who(loser), c: src ? cardNameOf(src.card) : '' }), who(loser));
+          }
+          return;
+        }
+      } catch (e) {}
+      return endBase.apply(this, arguments);
+    };
+  }
+
+  /* ---------- el clic de la mano ----------
+     `adv-rules-2` ata las cartas de la mano a `castFromHand` (su función
+     interna), que llama al `playFromHand` anterior a esta capa: ese camino se
+     salta el envoltorio de arriba, así que la restricción se mira también
+     aquí. Sin tocar el modo/X: si se puede lanzar, manda el manejador de
+     siempre; solo se corta lo que la regla prohíbe. */
+  if (typeof bindBoardEvents === 'function') {
+    const bindRestrict = bindBoardEvents;
+    bindBoardEvents = function () {
+      const r = bindRestrict.apply(this, arguments);
+      try {
+        $$('#jYouHand .hcard').forEach(el => {
+          const prev = el.onclick;
+          if (!prev || prev._rcCastGuard) return;
+          const guard = function (ev) {
+            try {
+              if (!G.over && G.turn === 'you') {
+                const idx = +el.dataset.hand;
+                const card = idx >= 0 && G.you.hand[idx] != null ? cardOfSafe(G.you.hand[idx]) : null;
+                const why = card ? castRefusal(G.you, card) : null;
+                if (why) {
+                  const msg = T('r.cantCast', { c: cardNameOf(card), why: T(why) });
+                  if (typeof toast === 'function') toast(msg);
+                  log(msg, 'you');
+                  return;
+                }
+                const h0 = G.you.hand.length;
+                const out = prev.call(el, ev);
+                if (!(card && card.land) && G.you.hand.length < h0) noteSpell(G.you);
+                return out;
+              }
+            } catch (e) {}
+            return prev.call(el, ev);
+          };
+          guard._rcCastGuard = true;
+          el.onclick = guard;
+        });
+      } catch (e) {}
+      return r;
+    };
+  }
+
+  /* ---------- hechizos con modos o con X del jugador ----------
+     `castFromHand` los resuelve por su cuenta (`castResolved` de
+     `adv-rules-2`), sin pasar por el `playFromHand` de arriba: para que cuenten
+     también, se escucha el clic que confirma el modo o el valor de X, que sí es
+     de esta capa. Solo cuenta si la carta sale de la mano (cerrar el selector
+     con × no cuenta nada) y nunca una tierra. */
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('click', function (ev) {
+      try {
+        const btn = ev && ev.target && ev.target.closest ? ev.target.closest('#advPick [data-i]') : null;
+        if (!btn || !G || !G.you || !G.you.hand) return;
+        const h0 = G.you.hand.length;
+        setTimeout(() => {
+          try { if (G.you && G.you.hand.length < h0) noteSpell(G.you); } catch (e) {}
+        }, 0);
+      } catch (e) {}
+    }, true);
+  }
+
   /* ---------- API para el banco de pruebas ---------- */
   window.RULES = {
     version: VERSION,
     sacrifice, sacrificeFor, pickVictim, poolFor,
     applyScry, sacAbilities, generalAbilities, allAbilities, canUse, use, prowessPump, prowessClear, handleSacrifice,
     unblockable, canItBlock, handleCounters, handleExile, upgradeToken,
-    landwalkOf, landwalkBlocked
+    landwalkOf, landwalkBlocked,
+    finishUse, gyTargets, mentorEtb, gainLife, settleGain, taintedRemedyOf,
+    protectedFrom, protQualities, dealDamage, shields, addShield, consumeShield,
+    applyPrevention, modesOf, handleSpellDamage, handleCopy, copyPerm,
+    /* el `applySpell` que envuelve la capa: el banco lo llama para comparar la
+       predicción de objetivo de `handleSpellDamage` con la del motor */
+    baseApplySpell: aplBase,
+    /* restricciones estáticas (3.5): el banco las consulta con cartas sintéticas
+       y reinicia el contador del turno entre casos */
+    castRefusal, cannotLose, spellsThisTurn,
+    resetSpells: P => { CASTS.delete(P); }
   };
 })();

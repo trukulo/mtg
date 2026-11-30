@@ -26,15 +26,21 @@
 
   const VERSION = 'rules-more 2';
   const low = s => String(s == null ? '' : s).toLowerCase();
+  /* Reglas siempre en inglés: `en` (copia explícita) u `oracle` (Scryfall).
+     El texto traducido de la carta se queda en la capa de vista. */
+  const enText = c => String((c && (c.en || c.oracle_en || c.oracle)) || '');
   const T = (k, v) => { try { return typeof t === 'function' ? t(k, v) : k; } catch (e) { return k; } };
   const log = (txt, who) => { try { logLine(txt, who); } catch (e) {} };
   const who = P => (P && P === G.you ? 'you' : 'ai');
   const foeOf = P => (P && P === G.you ? G.ai : G.you);
   const nameOf = x => { try { return cardName(x && x.card ? x.card : x); } catch (e) { return (x && (x.name || (x.card && x.card.name))) || ''; } };
   const cardOf2 = n => { try { return typeof cardOfSafe === 'function' ? cardOfSafe(n) : null; } catch (e) { return null; } };
+  /* Texto de reglas en inglés: `en` es la copia explícita y `oracle` el texto
+     de Scryfall. La versión traducida que se muestra (fuera de aquí) no se
+     interpreta nunca. */
   const textOf = c => {
-    let s = String((c && c.oracle) || '');
-    ((c && c.faces) || []).forEach(f => { if (f && f.oracle) s += '\n' + f.oracle; });
+    let s = String((c && (c.en || c.oracle_en || c.oracle)) || '');
+    ((c && c.faces) || []).forEach(f => { if (f && enText(f)) s += '\n' + enText(f); });
     return s;
   };
   const isCrea = x => { try { return typeof isCreature === 'function' ? isCreature(x) : !!(x && x.card && x.card.creature); } catch (e) { return false; } };
@@ -268,7 +274,7 @@
 
   /* ---------- cartas partidas, cementerio, tripular, cambiante ---------- */
   const isSplit = c => !!(c && /\/\//.test(String(c.type || '')) && (c.faces || []).length === 2 && !c.creature);
-  const splitFaces = c => ((c && c.faces) || []).filter(f => f && (f.oracle || f.mana));
+  const splitFaces = c => ((c && c.faces) || []).filter(f => f && (enText(f) || f.mana));
 
   function flashbackInfo(card) {
     const o = textOf(card);
@@ -489,7 +495,7 @@
   const applyBase = applySpell;
   applySpell = function (P, card, srcName, quiet) {
     if (!P || !card) return applyBase.apply(this, arguments);
-    let oracle = String(card.oracle || '');
+    let oracle = textOf(card);
     if (!oracle) return applyBase.apply(this, arguments);
     let mod = oracle, changed = false;
     try {
@@ -798,7 +804,7 @@
     payMana(P, cost, 0);
     perm._prep = false;
     log(T('rm.preparedCast', { c: face.name || nameOf(perm) }), who(P));
-    applySpell(P, { name: face.name || perm.card.name, type: face.type || '', oracle: face.oracle || '', creature: false, land: false, mana: face.mana || '', colors: perm.card.colors || [], kw: [], faces: [] }, face.name || nameOf(perm), false);
+    applySpell(P, { name: face.name || perm.card.name, type: face.type || '', oracle: enText(face) || '', creature: false, land: false, mana: face.mana || '', colors: perm.card.colors || [], kw: [], faces: [] }, face.name || nameOf(perm), false);
     try { checkDeaths(); renderBoard(); } catch (e) {}
     return true;
   }
@@ -839,7 +845,7 @@
     const faces = splitFaces(card);
     let best = 0, bs = -1;
     faces.forEach((f, i) => {
-      const o = low(f.oracle);
+      const o = low(enText(f));
       let s = 0;
       if (/destroy|deals? \d+ damage|exile target/.test(o)) s += 3;
       if (/draw (a|two|three) card/.test(o)) s += 2;
@@ -862,7 +868,7 @@
     payMana(P, cost, 0);
     P.hand.splice(idx, 1);
     log(T('rm.actUse', { c: f.name || name, a: (f.mana || '') }), who(P));
-    applySpell(P, { name: f.name || card.name, type: f.type || '', oracle: f.oracle || '', creature: false, land: false, mana: f.mana || '', colors: card.colors || [], kw: [], faces: [] }, f.name || nameOf(card));
+    applySpell(P, { name: f.name || card.name, type: f.type || '', oracle: enText(f) || '', creature: false, land: false, mana: f.mana || '', colors: card.colors || [], kw: [], faces: [] }, f.name || nameOf(card));
     P.gy.push(card.name || name);
     try { renderBoard(); } catch (e) {}
     return true;
@@ -938,7 +944,7 @@
           if (G._splitBusy) return false;
           G._splitBusy = true;
           picker(T('rm.splitPick'), T('rm.splitSub', { c: nameOf(card) }),
-            faces.map(f => ({ label: (f.name || card.name) + ' \u00b7 ' + (f.mana || ''), tip: f.oracle })),
+            faces.map(f => ({ label: (f.name || card.name) + ' \u00b7 ' + (f.mana || ''), tip: enText(f) })),
             i => {
               G._splitBusy = false;
               if (G.turn !== 'you' || G.over) return;
@@ -1098,7 +1104,7 @@
     perm.card=Object.assign({},old, {
       name:face.name||old.name,
       type:face.type||old.type,
-      oracle:face.oracle||old.oracle||'',
+      oracle:enText(face)||enText(old)||'',
       mana:face.mana||old.mana||'',
       cmc:face.cmc!=null?face.cmc:old.cmc,
       pow:face.pow!=null?face.pow:old.pow,
@@ -1269,7 +1275,8 @@
           if(!/alliance/i.test(o))return;
           String(o).replace(/\n/g,' ').split(/\.\s+/).filter(s=>/alliance/i.test(s)).forEach(s=>{
             const eff=s.replace(/^alliance\s*[—:-]?\s*/i,'');
-            try{applySpell(P,Object.assign({},src.card,{oracle:eff}),nameOf(src),true)}catch(e){}
+            /* el efecto es de `src`: se pasa para que «this creature» sea suya */
+            try{applySpell(P,Object.assign({},src.card,{oracle:eff}),nameOf(src),true,src)}catch(e){}
           });
         });
       }
@@ -1289,7 +1296,7 @@
         if(!/battalion/i.test(o))return;
         String(o).replace(/\n/g,' ').split(/\.\s+/).filter(s=>/battalion/i.test(s)).forEach(s=>{
           const eff=s.replace(/^battalion\s*[—:-]?\s*/i,'');
-          try{applySpell(P,Object.assign({},src.card,{oracle:eff}),nameOf(src),true)}catch(e){}
+          try{applySpell(P,Object.assign({},src.card,{oracle:eff}),nameOf(src),true,src)}catch(e){}
         });
       });
       return r;

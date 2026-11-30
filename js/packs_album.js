@@ -198,7 +198,7 @@
 
   function tile(card, isNew, count) {
     return '<div class="pkcard r-' + escH(card.rarity) + (isNew && isNew !== 'old' ? ' new' : '') + '">' +
-      '<span class="pkmana">' + escH(card.mana || '') + '</span>' +
+      '<span class="pkmana">' + (window.manaPipsHtml ? manaPipsHtml(card.mana) : escH(card.mana || '')) + '</span>' +
       (isNew && isNew !== 'old' ? '<span class="pknew">nueva</span>' : '') +
       '<b>' + escH(card.name) + '</b>' +
       '<span class="pktype">' + escH(card.type) + '</span>' +
@@ -238,7 +238,7 @@
         var n = owned(a, open.set, card.name);
         return '<div class="pkslot' + (n ? ' have' : '') + ' r-' + escH(card.rarity) + '" title="' +
           escH(card.name + ' · ' + card.type + (n ? ' · tienes ' + n : ' · no la tienes')) + '">' +
-          '<span class="pkmana">' + escH(card.mana || '') + '</span>' +
+          '<span class="pkmana">' + (window.manaPipsHtml ? manaPipsHtml(card.mana) : escH(card.mana || '')) + '</span>' +
           '<b>' + (n ? escH(card.name) : '?') + '</b>' +
           (n ? '<span class="pkslotq">×' + n + '</span>' : '') +
           '</div>';

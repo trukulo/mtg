@@ -499,10 +499,12 @@
       var src = im.normal || im.large || im.small || '';
       var mana = c.mana_cost || (c.card_faces && c.card_faces[0].mana_cost) || '';
       var pt = (c.power != null && c.toughness != null) ? (c.power + '/' + c.toughness) : '';
-      return '<button type="button" class="ds-card" data-name="' + esc(c.name) + '" title="' + esc(c.name) + '">' +
+      var sym = (window.cardManaHtml ? window.cardManaHtml({mana: mana, colors: c.colors, ci: c.color_identity}) : '');
+      var rowBg = (window.colorRowAttr ? window.colorRowAttr({mana: mana, colors: c.colors, ci: c.color_identity}) : '');
+      return '<button type="button" class="ds-card" data-name="' + esc(c.name) + '"' + rowBg + ' title="' + esc(c.name) + '">' +
         (src ? '<img loading="lazy" src="' + esc(src) + '" alt="">' : '<span class="ds-noimg">' + esc(c.name) + '</span>') +
-        '<span class="ds-cmeta"><b>' + esc(c.name) + '</b><span>' + esc(c.type_line || '') + '</span>' +
-        '<em>' + esc(mana) + (pt ? ' · ' + esc(pt) : '') + ' · ' + esc(String(c.set || '').toUpperCase()) + '</em></span>' +
+        '<span class="ds-cmeta"><span class="ds-nm"><b>' + esc(c.name) + '</b>' + sym + '</span><span>' + esc(c.type_line || '') + '</span>' +
+        '<em>' + (pt ? esc(pt) + ' · ' : '') + esc(String(c.set || '').toUpperCase()) + '</em></span>' +
         '<span class="ds-add">+</span></button>';
     }).join('') : emptyState(tx('none'), tx('noneHint'));
     setPager();

@@ -2,11 +2,376 @@
 <html lang="es">
 <!-- versión 2026-11-29 12:35 · los cuatro tableros van al día a la vez -->
 <meta charset="utf-8">
+<script id="boot-diag">
+/* ===== Autodiagnóstico de arranque · los cuatro tableros =====
+   Qué hace: si el tablero no arranca o no tiene sus datos, lo dice EN PANTALLA
+   (barra fija arriba) con el motivo concreto y cómo arreglarlo. Si todo va bien
+   no aparece nada.
+
+   Por qué va en línea (tmp/inject_boot_diag.py) y no en js/: el caso que hay que
+   diagnosticar es justo el de una página que no encuentra css/ ni js/ — ahí un
+   archivo externo tampoco cargaría. Los estilos de la barra van inline por lo
+   mismo: tiene que verse aunque no haya hoja de estilos.
+
+   Qué comprueba:
+     1. origen: file:// (doble clic) frente a http://127.0.0.1:8124
+     2. datos guardados: localStorage (bloqueado / corrupto / cuánto hay)
+     3. hoja de estilos aplicada (si falta, la página sale en blanco)
+     4. scripts de js/ que no cargan (error de red o archivo ausente)
+     5. arranque real: la portada #inicio se ha pintado
+     6. red de cartas: api.scryfall.com (CORS desde file://, sin Internet)
+     7. errores de JavaScript y promesas rechazadas durante el arranque
+
+   En consola: __tcgDiag() devuelve el informe como objeto. */
+(function () {
+  'use strict';
+  if (window.__tcgDiag) return;
+  var V = '20261130c';
+  var isFile = location.protocol === 'file:';
+  var board = (location.pathname.split('/').pop() || 'index').replace(/\.html?$/i, '');
+  var ORDER = ['origen', 'datos', 'estilos', 'recursos', 'arranque', 'red', 'errores'];
+  var R = {};
+  var resFail = [], jsErr = [], closed = false;
+  var flags = { css: false, res: false, store: false, boot: false, net: false };
+  var counts = { cards: 0, packs: 0 };
+  var panel = null, listEl = null, hintEl = null, titleEl = null, subEl = null;
+
+  function row(kind, key, label, msg) { R[key] = { kind: kind, label: label, msg: msg }; }
+  function bad(key, label, msg) { row('bad', key, label, msg); }
+  function ok(key, label, msg) { row('ok', key, label, msg); }
+  function warn(key, label, msg) { row('warn', key, label, msg); }
+
+  /* ---------------------------------------------------------------- la barra */
+  function ensure() {
+    if (panel) return panel;
+    if (!document.body) return null;
+    panel = document.createElement('div');
+    panel.id = 'tcgDiag';
+    panel.setAttribute('role', 'alert');
+    panel.setAttribute('aria-live', 'polite');
+    panel.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:2147483647;' +
+      'background:#12181f;color:#e9e3d4;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;' +
+      'border-bottom:2px solid #e8c574;box-shadow:0 18px 40px rgba(0,0,0,.65);' +
+      'max-height:76vh;overflow:auto;padding:14px 18px 16px;text-align:left';
+
+    var head = document.createElement('div');
+    head.style.cssText = 'display:flex;gap:12px;align-items:baseline;flex-wrap:wrap';
+    titleEl = document.createElement('strong');
+    titleEl.style.cssText = 'color:#f0c96a;font-size:15px;letter-spacing:.2px';
+    subEl = document.createElement('span');
+    subEl.style.cssText = 'color:#98a4b0;font-size:12.5px';
+
+    var close = document.createElement('button');
+    close.type = 'button';
+    close.textContent = 'Cerrar';
+    close.style.cssText = 'margin-left:auto;background:#1d2836;color:#e9e3d4;border:1px solid #3a4653;' +
+      'border-radius:7px;padding:4px 12px;font:inherit;font-size:12.5px;cursor:pointer';
+    close.onclick = function () { closed = true; panel.style.display = 'none'; };
+
+    head.appendChild(titleEl);
+    head.appendChild(subEl);
+    head.appendChild(close);
+
+    listEl = document.createElement('ul');
+    listEl.style.cssText = 'list-style:none;margin:10px 0 0;padding:0;display:grid;gap:3px';
+    hintEl = document.createElement('div');
+    hintEl.style.cssText = 'margin-top:12px;padding:10px 12px;border-left:3px solid #e8c574;' +
+      'background:#0b1117;color:#cfd8e0;font-size:13px;line-height:1.55';
+
+    panel.appendChild(head);
+    panel.appendChild(listEl);
+    panel.appendChild(hintEl);
+    document.body.insertBefore(panel, document.body.firstChild);
+    return panel;
+  }
+
+  function hints() {
+    var out = [];
+    if (isFile) {
+      out.push('Estás abriendo el HTML con <b>doble clic</b> (<b>file://</b>). Los mazos, sobres y cartas que ' +
+        'guarda la app viven en el origen del servidor (<b>http://127.0.0.1:8124</b>): aquí «Sobres», «Jugar» y ' +
+        'la lista del mazo salen vacíos aunque allí los tengas. Arranca el servidor local en la carpeta del ' +
+        'proyecto (<code>python -m http.server 8124</code>) y entra por ' +
+        '<code>http://127.0.0.1:8124/' + board + '.html</code>.');
+    }
+    if (flags.css) out.push('La hoja de estilos no se ha aplicado: este HTML tiene que estar en la carpeta del ' +
+      'proyecto, <b>junto a css/ y js/</b>. Sin ellos la página sale en blanco aunque el HTML esté entero.');
+    if (flags.res) out.push('Algún archivo de <code>js/</code> o <code>css/</code> no ha cargado: revisa que la ' +
+      'carpeta esté completa y recarga con Ctrl+F5.');
+    if (flags.store) out.push('El navegador bloquea el almacenamiento local: permite los datos del sitio (o sal ' +
+      'del modo privado) y recarga; sin él no se pueden guardar mazos, sobres ni cartas.');
+    if (flags.boot) out.push('La app no terminó de arrancar. Recarga con Ctrl+F5; si vuelve a pasar, el detalle ' +
+      'completo está en la consola (F12) y en <code>__tcgDiag()</code>.');
+    if (flags.net && !isFile) out.push('Sin datos de cartas: la app pide cartas a <code>api.scryfall.com</code>. ' +
+      'Comprueba la conexión (o el bloqueador de anuncios) y recarga.');
+    out.push('Informe completo en la consola: <code>__tcgDiag()</code>.');
+    return out.join('<br>');
+  }
+
+  function draw() {
+    if (closed) return;
+    var rows = [], i, r, k;
+    for (i = 0; i < ORDER.length; i++) { k = R[ORDER[i]]; if (k) rows.push(k); }
+    if (!rows.length) return;
+    var nBad = 0, nWarn = 0, rowBad = false;
+    for (i = 0; i < rows.length; i++) {
+      if (rows[i].kind === 'bad') { nBad++; rowBad = true; }
+      else if (rows[i].kind === 'warn') nWarn++;
+    }
+    if (!nBad && !nWarn) { if (panel) panel.style.display = 'none'; return; }
+    if (!ensure()) return;
+
+    panel.style.display = 'block';
+    titleEl.textContent = rowBad ? 'Diagnóstico del tablero: algo no ha cargado' : 'Diagnóstico del tablero: aviso';
+    subEl.textContent = 'v' + V + ' · ' + (isFile ? 'abierto como archivo (file://)' : (location.host || location.protocol));
+
+    while (listEl.firstChild) listEl.removeChild(listEl.firstChild);
+    for (i = 0; i < rows.length; i++) {
+      r = rows[i];
+      var li = document.createElement('li');
+      li.style.cssText = 'display:flex;gap:8px;align-items:flex-start';
+      var ic = document.createElement('span');
+      ic.style.cssText = 'flex:0 0 auto;width:14px;text-align:center;font-weight:700;color:' +
+        (r.kind === 'bad' ? '#ee7e5e' : r.kind === 'warn' ? '#f0c96a' : '#6fcb7c');
+      ic.textContent = r.kind === 'bad' ? '✗' : r.kind === 'warn' ? '!' : '✓';
+      var tx = document.createElement('span');
+      tx.style.cssText = 'min-width:0';
+      var lb = document.createElement('b');
+      lb.textContent = r.label + ': ';
+      var ms = document.createElement('span');
+      ms.style.cssText = 'color:' + (r.kind === 'ok' ? '#9fb0bf' : '#e9e3d4');
+      ms.textContent = r.msg;
+      tx.appendChild(lb);
+      tx.appendChild(ms);
+      li.appendChild(ic);
+      li.appendChild(tx);
+      listEl.appendChild(li);
+    }
+    hintEl.innerHTML = hints();
+  }
+
+  /* ------------------------------------------------- 1. almacenamiento y datos */
+  (function () {
+    var ls;
+    try {
+      ls = window.localStorage;
+      ls.setItem('__tcg_probe', '1');
+      ls.removeItem('__tcg_probe');
+    } catch (e) {
+      flags.store = true;
+      bad('datos', 'Datos guardados', 'almacenamiento bloqueado (' + ((e && e.name) || 'error') +
+        '): no se pueden leer ni guardar mazos, sobres ni cartas.');
+      return;
+    }
+    var total = 0, i, k, broken = [];
+    try {
+      for (i = 0; i < ls.length; i++) {
+        k = ls.key(i);
+        if (k && k.indexOf('cj2_') === 0) total += ((ls.getItem(k) || '').length / 1024);
+      }
+    } catch (e) { }
+    function count(key, byKey) {
+      try {
+        var v = JSON.parse(ls.getItem(key) || 'null');
+        if (!v) return 0;
+        return byKey ? Object.keys(v).length : (v.length || 0);
+      } catch (e) { broken.push(key); return 0; }
+    }
+    var cards = count('cj2_cards', true);
+    var packs = count('cj2_packs', false);
+    counts.cards = cards;
+    counts.packs = packs;
+    if (broken.length) {
+      flags.store = true;
+      bad('datos', 'Datos guardados', 'no se pueden leer (' + broken.join(', ') +
+        '): el JSON guardado está corrupto. Bórralo desde el navegador («datos del sitio») y vuelve a guardar el mazo.');
+      return;
+    }
+    ok('datos', 'Datos guardados', Math.round(total) + ' KB en este origen · ' + cards + ' cartas · ' + packs + ' sobres');
+  })();
+
+  /* --------------------------------------------------------------- 2. origen */
+  /* Abrir con doble clic solo es un problema si ese origen no tiene datos: es el
+     caso en el que el usuario ve vacíos sus mazos (viven en el otro origen). Si
+     en file:// ya hay cartas y sobres, la página funciona igual y no hay nada
+     que avisar: se deja la fila en verde para que no salga la barra. */
+  (function () {
+    if (!isFile) {
+      ok('origen', 'Origen', location.protocol + '//' + location.host + ' — el mismo origen que guarda los mazos');
+      return;
+    }
+    var hay = counts.cards > 0 || counts.packs > 0;
+    var detalle = counts.cards + ' cartas · ' + counts.packs + ' sobres';
+    if (hay) {
+      ok('origen', 'Origen', 'archivo local (file://): este origen ya tiene sus propios datos (' + detalle +
+        '), así que la app funciona con doble clic. Si algún día la abres por http://127.0.0.1:8124, ' +
+        'ese otro origen empieza con los mazos vacíos.');
+    } else {
+      warn('origen', 'Origen', 'archivo local (file://) y este origen no tiene datos guardados: aquí «Sobres», ' +
+        '«Jugar» y la lista del mazo salen vacíos aunque los tengas en http://127.0.0.1:8124, porque ' +
+        'cada origen guarda lo suyo');
+    }
+  })();
+
+  /* ------------------------------------- 3 y 4. estilos, recursos y errores JS */
+  window.addEventListener('error', function (e) {
+    var t = e.target;
+    if (t && t !== window && t.tagName && (t.tagName === 'SCRIPT' || t.tagName === 'LINK')) {
+      var u = t.getAttribute('src') || t.getAttribute('href') || '(sin src)';
+      if (resFail.indexOf(u) < 0) resFail.push(u.replace(/^.*\//, ''));
+      return;
+    }
+    if (e && e.message) {
+      if (jsErr.length < 3) jsErr.push(e.message + (e.lineno ? ' (línea ' + e.lineno + ')' : ''));
+      draw();
+    }
+  }, true);
+
+  window.addEventListener('unhandledrejection', function (e) {
+    var r = e && e.reason;
+    var m = (r && r.message) || String(r || '');
+    if (!m || /abort/i.test(m)) return;
+    if (jsErr.indexOf(m) < 0 && jsErr.length < 3) jsErr.push('promesa rechazada: ' + m);
+    draw();
+  });
+
+  function transparent(c) { return !c || c === 'transparent' || c === 'rgba(0, 0, 0, 0)'; }
+
+  function structure() {
+    /* Sin css/ el navegador deja html y body transparentes y usa su fuente por
+       defecto (Times). Con la hoja aplicada hay fondo oscuro y Hanken Grotesk. */
+    var root = document.documentElement, body = document.body;
+    var bg = (root ? getComputedStyle(root).backgroundColor : '') || '';
+    var bgBody = body ? getComputedStyle(body).backgroundColor : '';
+    var font = body ? (getComputedStyle(body).fontFamily || '') : '';
+    var noCss = transparent(bg) && transparent(bgBody) && /times/i.test(font);
+    if (noCss) {
+      flags.css = true;
+      bad('estilos', 'Hoja de estilos', 'no aplicada: la página sale sin maquetar (o en blanco). ' +
+        'Faltan css/ y js/ junto al HTML.');
+    } else {
+      var marca = !transparent(bg) ? bg : (!transparent(bgBody) ? bgBody : 'fuente ' + (font.split(',')[0] || 'del sitio'));
+      ok('estilos', 'Hoja de estilos', 'aplicada (' + marca + ')');
+    }
+
+    if (resFail.length) {
+      flags.res = true;
+      bad('recursos', 'Archivos de js/ y css/', resFail.length + ' sin cargar: ' + resFail.slice(0, 5).join(', '));
+    } else {
+      ok('recursos', 'Archivos de js/ y css/', 'todos los que pide el HTML han cargado');
+    }
+  }
+
+  /* ------------------------------------------------------------- 5. arranque */
+  function boot() {
+    /* Se mide la sección que está viéndose, no la portada: abrir con #sobres deja
+       #inicio en display:none, su alto es 0 y eso daba un falso «no ha arrancado». */
+    var sec = document.querySelector('section.on') || document.getElementById('inicio');
+    var h = sec ? sec.getBoundingClientRect().height : 0;
+    var app = typeof window.go === 'function';
+    var nombre = (sec && sec.id) || 'ninguna';
+    if (!app || h < 80) {
+      flags.boot = true;
+      bad('arranque', 'Arranque de la app', (app ? '' : 'el código de la app no se ha ejecutado; ') +
+        'la sección visible «' + nombre + '» mide ' + Math.round(h) + ' px.');
+      return;
+    }
+    ok('arranque', 'Arranque de la app', 'la app ha arrancado · «' + nombre + '» (' + Math.round(h) + ' px)');
+  }
+
+  /* ------------------------------------------------------------ 6. Scryfall */
+  function net() {
+    if (typeof fetch !== 'function') {
+      warningsNoFetch();
+      return;
+    }
+    var done = false;
+    var timer = setTimeout(function () {
+      if (done) return;
+      done = true;
+      flags.net = true;
+      warn('red', 'Datos de cartas (Scryfall)', 'sin respuesta en 8 s: las cartas y los mazos se quedarán sin datos.');
+      draw();
+    }, 8000);
+    fetch('https://api.scryfall.com/cards/named?exact=Plains')
+      .then(function (r) {
+        done = true; clearTimeout(timer);
+        if (r && r.ok) {
+          ok('red', 'Datos de cartas (Scryfall)', 'conexión correcta (' + r.status + ')');
+        } else {
+          flags.net = true;
+          warn('red', 'Datos de cartas (Scryfall)', 'Scryfall respondió ' + (r ? r.status : '?') +
+            ': puede ser puntual o un límite de peticiones.');
+        }
+        draw();
+      })
+      .catch(function (e) {
+        done = true; clearTimeout(timer);
+        flags.net = true;
+        if (isFile) {
+          bad('red', 'Datos de cartas (Scryfall)', 'no se pudo contactar desde file:// (' +
+            ((e && e.message) || 'error de red') + '): red, CORS o límite de peticiones. Sin esto no hay cartas, ' +
+            'costes ni mazos.');
+        } else {
+          warn('red', 'Datos de cartas (Scryfall)', 'no se pudo conectar (' + ((e && e.message) || 'error de red') +
+            '): sin Internet o Scryfall caído.');
+        }
+        draw();
+      });
+  }
+  function warningsNoFetch() {
+    flags.net = true;
+    warn('red', 'Datos de cartas (Scryfall)', 'este navegador no tiene fetch(): no se pueden pedir cartas.');
+  }
+
+  /* ------------------------------------------------------------ 7. errores */
+  function errors() {
+    if (!jsErr.length) return;
+    flags.boot = true;
+    bad('errores', 'Errores de JavaScript', jsErr.join(' · '));
+  }
+
+  /* ------------------------------------------------------------ arranque */
+  function start() {
+    structure();
+    errors();
+    draw();
+    setTimeout(function () { boot(); errors(); draw(); }, 2600);
+    net();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && panel && panel.style.display !== 'none') {
+      closed = true;
+      panel.style.display = 'none';
+    }
+  });
+
+  window.__tcgDiag = function () {
+    var rows = [], i, k;
+    for (i = 0; i < ORDER.length; i++) { k = R[ORDER[i]]; if (k) rows.push({ label: k.label, estado: k.kind, detalle: k.msg }); }
+    var rep = {
+      version: V,
+      url: location.href,
+      protocolo: location.protocol,
+      origen: isFile ? 'file:// (doble clic)' : location.origin,
+      navegador: navigator.userAgent,
+      recursosSinCargar: resFail.slice(),
+      errores: jsErr.slice(),
+      comprobaciones: rows
+    };
+    try { console.info('[diagnóstico]', rep); } catch (e) { }
+    return rep;
+  };
+})();
+</script>
 <meta name="app-version" content="2026-11-29 12:35">
 <title>Captain Jumpstart · Two packs, one captain</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2312181f'/%3E%3Cpath d='M32 11l6.4 14.6 15.6 1.9-11.6 10.6 3.1 15.5L32 46.4 18.5 53.6l3.1-15.5L10 27.5l15.6-1.9z' fill='%23e8c574'/%3E%3C/svg%3E">
 <meta name="description" content="Captain Jumpstart: two 20-card packs, a 40-card singleton deck and a captain in the command zone. Build, analyse and play.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,850&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,850&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" onload="this.rel='stylesheet'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,850&family=Hanken+Grotesk:wght@400;500;600;700&display=swap"></noscript>
 <style>@import url("css/board_captain.css");</style>
 <style id="commander-playmat-ux">@import url("css/commander_playmat_ux.css");</style>
 <style id="playmat-final-layout">@import url("css/playmat_final_layout.css");</style>
@@ -90,7 +455,7 @@
     <div class="rule"><b data-i18n="fmt.r3t">Un capitán</b><span data-i18n="fmt.r3p">Eliges una criatura del mazo. Empieza en la zona de mando y no cuenta para la biblioteca: juegas con 39.</span></div>
     <div class="rule"><b data-i18n="fmt.r4t">Impuesto de mando</b><span data-i18n="fmt.r4p">Lanzar al capitán desde la zona de mando cuesta {2} más por cada vez que ya lo hayas lanzado antes en la partida.</span></div>
     <div class="rule"><b data-i18n="fmt.r5t">20 vidas</b><span data-i18n="fmt.r5p">Se empieza a 20. Pierde quien llegue a 0 o intente robar con la biblioteca vacía.</span></div>
-    <div class="rule"><b data-i18n="fmt.r6t">Primer mulligan gratis</b><span data-i18n="fmt.r6p">La primera tirada de 7 no tiene penalización. A partir de la segunda, cada mulligan devuelve una carta al fondo.</span></div>
+    <div class="rule"><b data-i18n="fmt.r6t">Mulligan de Londres</b><span data-i18n="fmt.r6p">Cada cambio de mano devuelve una carta al fondo de la biblioteca.</span></div>
   </div>
   <div class="grid g2" style="margin-top:8px">
     <div class="panel">
@@ -171,7 +536,7 @@
           <button class="btn sec sm" id="edFill" data-i18n="ed.fill">Autocompletar con básicas</button>
         </div>
         <div class="cardlist" id="edList"></div>
-        <div class="row" style="margin-top:12px"><button class="btn" id="edSave" data-i18n="ed.save">Guardar sobre</button><button class="btn sec" id="edClear" data-i18n="ed.clear">Vaciar</button><span class="mu xs" id="edHint"></span></div>
+        <div class="row" style="margin-top:12px"><button class="btn" id="edSave" data-i18n="ed.save">Guardar sobre</button><button class="btn sec" id="edForge" data-i18n="ed.forge" title="Abrir este mazo en la Forja de mazos">Editar en la Forja</button><button class="btn sec" id="edClear" data-i18n="ed.clear">Vaciar</button><span class="mu xs" id="edHint"></span></div>
       </div>
       <div class="panel flat">
         <h3 data-i18n="ed.helpT">Cómo se construye un sobre</h3>
@@ -191,12 +556,12 @@
       <p class="sm mu" data-i18n="v.desc">Cada tanda son 5 sobres: uno por color. Todos son monocolor y ninguna carta se repite entre los cinco, así el mazo final sale singleton. Se usan todas las cartas, sin filtros de legalidad ni baneos.</p>
       <div class="grid g2" style="margin-top:16px">
         <div>
-          <label data-i18n="v.onePerColor">Un sobre por color</label>
+          <span data-i18n="v.onePerColor" role="heading" aria-level="3" style="display:block;font:600 12px 'Hanken Grotesk',system-ui,-apple-system,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);margin:0 0 5px">Un sobre por color</span>
           <div class="row tight" id="vColors"></div>
           <p class="mu xs" style="margin-top:10px" data-i18n="v.colorsNote">Blanco, azul, negro, rojo y verde. Siempre los cinco, en ese orden.</p>
         </div>
         <div>
-          <label data-i18n="v.themeT">Tema</label>
+          <span data-i18n="v.themeT" role="heading" aria-level="3" style="display:block;font:600 12px 'Hanken Grotesk',system-ui,-apple-system,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);margin:0 0 5px">Tema</span>
           <p class="sm" style="color:var(--tx)" data-i18n="v.themeP">Lo elige la app, distinto en cada sobre y adecuado a su color: vampiros en negro, goblins en rojo, elfos en verde…</p>
           <p class="mu xs" style="margin-top:8px" data-i18n="v.themeP2">El tema solo perfuma el sobre: 4 cartas del tema y el resto del mismo color, para que no sean doce criaturas idénticas.</p>
         </div>
@@ -350,7 +715,7 @@
     <p class="mu sm" id="jMullP"></p>
     <div class="mullfan" id="jMullFan"></div>
     <div class="row" style="justify-content:center;gap:10px;margin-top:2px">
-      <button class="btn sec" id="jMullDo">Mulligan gratis</button>
+      <button class="btn sec" id="jMullDo">Mulligan</button>
       <button class="btn" id="jMullKeep">Mantener 7</button>
     </div>
     <p class="mu xs" id="jMullHint" style="text-align:center;margin-top:8px"></p>
@@ -430,7 +795,7 @@ const I18N={
     'fmt.r3t':'Un capitán','fmt.r3p':'Eliges una criatura del mazo. Empieza en la zona de mando y no cuenta para la biblioteca: juegas con 39.',
     'fmt.r4t':'Impuesto de mando','fmt.r4p':'Lanzar al capitán desde la zona de mando cuesta {2} más por cada vez que ya lo hayas lanzado antes en la partida.',
     'fmt.r5t':'20 vidas','fmt.r5p':'Se empieza a 20. Pierde quien llegue a 0 o intente robar con la biblioteca vacía.',
-    'fmt.r6t':'Primer mulligan gratis','fmt.r6p':'La primera tirada de 7 no tiene penalización. A partir de la segunda, cada mulligan devuelve una carta al fondo.',
+    'fmt.r6t':'Mulligan de Londres','fmt.r6p':'Cada cambio de mano devuelve una carta al fondo de la biblioteca.',
     'fmt.zoneT':'La zona de mando','fmt.zoneP':'Tu capitán no está en la biblioteca: empieza aparte, visible para todos, y se lanza como cualquier hechizo pagando su coste. Cuando muere o es exiliado, vuelve a la zona de mando y el siguiente lanzamiento cuesta {2} más. Si tu capitán es tu única criatura, piénsalo dos veces antes de atacar.',
     'fmt.zoneW':'El capitán no hace daño de comandante: en este formato es un líder, no una condición de victoria alterna.',
     'fmt.goodT':'Qué hace bueno a un capitán','fmt.goodP':'No tiene que ser legendario, pero sí barato de repetir y útil cuando ya tienes el tablero montado. Una criatura de 2-3 maná con una habilidad relevante suele rendir más que un dragón de 7 que solo entra una vez.',
@@ -443,7 +808,7 @@ const I18N={
     'pk.eyebrow':'Fábrica de sobres','pk.title':'Mis sobres','pk.tab1':'Biblioteca','pk.tab2':'Editor manual','pk.tab3':'Generador virtual','pk.tab4':'Colección física','pk.tab5':'Oficiales',
     'pk.emptyT':'Aún no hay sobres','pk.emptyP':'Crea el primero con el generador virtual, o pulsa «Mazo de demostración» en Inicio para ver la app completa funcionando.','pk.empty1':'Generador virtual','pk.empty2':'Editor manual',
     'ed.name':'Nombre del sobre','ed.namePh':'p. ej. Vampiros de la cripta','ed.add':'Añadir carta','ed.searchPh':'Busca una carta y pulsa Enter','ed.addBtn':'Añadir',
-    'ed.basicAdd':'+ Tierra básica','ed.fill':'Autocompletar con básicas','ed.save':'Guardar sobre','ed.clear':'Vaciar',
+    'ed.basicAdd':'+ Tierra básica','ed.fill':'Autocompletar con básicas','ed.save':'Guardar sobre','ed.clear':'Vaciar','ed.forge':'Editar en la Forja','ed.forgeEmpty':'El mazo está vacío',
     'ed.helpT':'Cómo se construye un sobre','ed.helpP':'Un sobre Jumpstart son 20 cartas pensadas para jugarse solas: unas 12 criaturas y hechizos de uno o dos colores, más 8 tierras. No necesita ser perfecto; la gracia es que sea temático y legible.',
     'ed.spells':'Hechizos','ed.lands':'Tierras','ed.colors':'Colores','ed.helpP2':'Desde aquí también puedes editar un sobre existente: pulsa «Editar» en la biblioteca.',
     'ed.helpW':'El singleton se comprueba al combinar dos sobres. Dos cartas iguales en sobres distintos se resuelven automáticamente.',
@@ -534,7 +899,7 @@ const I18N={
     'fmt.r3t':'One captain','fmt.r3p':'You pick a creature from the deck. It starts in the command zone and does not count towards the library: you play with 39.',
     'fmt.r4t':'Command tax','fmt.r4p':'Casting the captain from the command zone costs {2} more for each time you have already cast it this game.',
     'fmt.r5t':'20 life','fmt.r5p':'Start at 20. You lose at 0 or when you try to draw from an empty library.',
-    'fmt.r6t':'First mulligan free','fmt.r6p':'The first seven has no penalty. From the second on, each mulligan puts one card on the bottom.',
+    'fmt.r6t':'London mulligan','fmt.r6p':'Every new hand puts one card on the bottom of the library, starting with the first.',
     'fmt.zoneT':'The command zone','fmt.zoneP':'Your captain is not in the library: it starts aside, visible to everyone, and is cast like any spell by paying its cost. When it dies or is exiled it returns to the command zone and the next cast costs {2} more. If your captain is your only creature, think twice before attacking.',
     'fmt.zoneW':'The captain does not deal commander damage: in this format it is a leader, not an alternate win condition.',
     'fmt.goodT':'What makes a good captain','fmt.goodP':'It does not need to be legendary, but it should be cheap to recast and useful once your board is set. A 2-3 mana creature with a relevant ability usually beats a 7-mana dragon that only shows up once.',
@@ -547,7 +912,7 @@ const I18N={
     'pk.eyebrow':'Pack factory','pk.title':'My packs','pk.tab1':'Library','pk.tab2':'Manual editor','pk.tab3':'Virtual generator','pk.tab4':'Physical collection','pk.tab5':'Official',
     'pk.emptyT':'No packs yet','pk.emptyP':'Build your first one with the virtual generator, or hit “Demo deck” on the home page to see the whole app working.','pk.empty1':'Virtual generator','pk.empty2':'Manual editor',
     'ed.name':'Pack name','ed.namePh':'e.g. Crypt Vampires','ed.add':'Add card','ed.searchPh':'Search a card and press Enter','ed.addBtn':'Add',
-    'ed.basicAdd':'+ Basic land','ed.fill':'Fill with basics','ed.save':'Save pack','ed.clear':'Clear',
+    'ed.basicAdd':'+ Basic land','ed.fill':'Fill with basics','ed.save':'Save pack','ed.clear':'Clear','ed.forge':'Edit in the Forge','ed.forgeEmpty':'The deck is empty',
     'ed.helpT':'How a pack is built','ed.helpP':'A Jumpstart pack is 20 cards meant to play on their own: about 12 creatures and spells in one or two colours, plus 8 lands. It does not need to be perfect; the point is being thematic and readable.',
     'ed.spells':'Spells','ed.lands':'Lands','ed.colors':'Colours','ed.helpP2':'You can also edit an existing pack from here: press “Edit” in the library.',
     'ed.helpW':'Singleton is checked when you combine two packs. Two copies across packs are resolved automatically.',
@@ -638,7 +1003,7 @@ const I18N={
     'fmt.r3t':'Un capitaine','fmt.r3p':'Vous choisissez une créature du deck. Elle commence en zone de commandement et ne compte pas dans la bibliothèque : vous jouez avec 39.',
     'fmt.r4t':'Taxe de commandement','fmt.r4p':'Lancer le capitaine depuis la zone de commandement coûte {2} de plus pour chaque lancement précédent dans la partie.',
     'fmt.r5t':'20 points de vie','fmt.r5p':'On commence à 20. Vous perdez à 0 ou en piochant dans une bibliothèque vide.',
-    'fmt.r6t':'Premier mulligan gratuit','fmt.r6p':'La première main de 7 n’a aucune pénalité. Dès la seconde, chaque mulligan met une carte au fond.',
+    'fmt.r6t':'Mulligan de Londres','fmt.r6p':'Chaque nouvelle main met une carte au fond de la bibliothèque.',
     'fmt.zoneT':'La zone de commandement','fmt.zoneP':'Votre capitaine n’est pas dans la bibliothèque : il commence à part, visible de tous, et se lance comme n’importe quel sort en payant son coût. Quand il meurt ou est exilé, il retourne en zone de commandement et le prochain lancement coûte {2} de plus. Si votre capitaine est votre seule créature, réfléchissez avant d’attaquer.',
     'fmt.zoneW':'Le capitaine n’inflige pas de dégâts de commandant : dans ce format, c’est un chef, pas une condition de victoire alternative.',
     'fmt.goodT':'Ce qui fait un bon capitaine','fmt.goodP':'Pas besoin qu’il soit légendaire, mais il doit être peu cher à relancer et utile une fois votre plateau en place. Une créature à 2-3 manas avec une capacité pertinente vaut souvent mieux qu’un dragon à 7 qui n’entre qu’une fois.',
@@ -651,7 +1016,7 @@ const I18N={
     'pk.eyebrow':'Fabrique de boosters','pk.title':'Mes boosters','pk.tab1':'Bibliothèque','pk.tab2':'Éditeur manuel','pk.tab3':'Générateur virtuel','pk.tab4':'Collection physique','pk.tab5':'Officiels',
     'pk.emptyT':'Aucun booster','pk.emptyP':'Créez le premier avec le générateur virtuel, ou cliquez « Deck de démo » sur l’accueil pour voir toute l’appli en marche.','pk.empty1':'Générateur virtuel','pk.empty2':'Éditeur manuel',
     'ed.name':'Nom du booster','ed.namePh':'ex. Vampires de la crypte','ed.add':'Ajouter une carte','ed.searchPh':'Cherchez une carte et appuyez sur Entrée','ed.addBtn':'Ajouter',
-    'ed.basicAdd':'+ Terrain de base','ed.fill':'Remplir de bases','ed.save':'Enregistrer','ed.clear':'Vider',
+    'ed.basicAdd':'+ Terrain de base','ed.fill':'Remplir de bases','ed.save':'Enregistrer','ed.clear':'Vider','ed.forge':'Éditer dans la Forge','ed.forgeEmpty':'Le deck est vide',
     'ed.helpT':'Comment se construit un booster','ed.helpP':'Un booster Jumpstart, ce sont 20 cartes faites pour jouer seules : une douzaine de créatures et de sorts dans une ou deux couleurs, plus 8 terrains. Pas besoin d’être parfait ; l’essentiel est d’être thématique et lisible.',
     'ed.spells':'Sorts','ed.lands':'Terrains','ed.colors':'Couleurs','ed.helpP2':'Vous pouvez aussi modifier un booster existant ici : appuyez sur « Modifier » dans la bibliothèque.',
     'ed.helpW':'Le singleton est vérifié à la fusion de deux boosters. Deux cartes identiques entre boosters sont réglées automatiquement.',
@@ -825,12 +1190,15 @@ function saveLoc(){
   try{const ks=Object.keys(LOC);if(ks.length>1200)for(let i=0;i<ks.length-1200;i++)delete LOC[ks[i]];localStorage.setItem(LKEY,JSON.stringify(LOC))}catch(e){}
 }
 const LOCQ=new Set(),LOCFAIL={};let LOCRUN=0,LOCTIMER=null;const sleepMs=ms=>new Promise(r=>setTimeout(r,ms));
+let LOCPAUSE=0;
 /* un 404 no se repite durante 5 min: evita repedir en cada repintado del tablero */
 const LOCMISS={};
 const locMissed=k=>!!(LOCMISS[k]&&Date.now()-LOCMISS[k]<300000);
 function queueLoc(names){
   const L=cLang();
   if(L==='en')return;
+  /* con muchas laminas en pantalla la cola no puede crecer sin freno */
+  if(LOCQ.size>150)return;
   (names||[]).forEach(n=>{
     const c=typeof n==='string'?cardOf(n):n;
     if(!c)return;
@@ -851,7 +1219,7 @@ async function fetchLoc(lang,name,set){
   if(locMissed(k))return;
   try{
     const q=encodeURIComponent('!"'+name+'"')+'+lang:'+lang+(set?'+set:'+encodeURIComponent(set):'');
-    const r=await fetch('https://api.scryfall.com/cards/search?q='+q+'&unique=prints');
+    const r=await netFetch('https://api.scryfall.com/cards/search?q='+q+'&unique=prints');
     if(r.status===429||r.status===503){
       LOCFAIL[k]=(LOCFAIL[k]||0)+1;
       if(LOCFAIL[k]<4){LOCQ.add(k);await sleepMs(1500)}
@@ -870,7 +1238,7 @@ async function fetchLoc(lang,name,set){
   scheduleRepaint();
 }
 function pumpLoc(){
-  if(LOCRUN||!LOCQ.size)return;
+  if(LOCPAUSE||LOCRUN||!LOCQ.size)return;
   const k=[...LOCQ][0];LOCQ.delete(k);
   const parts=k.split('|');
   const lang=parts[0]||'es';
@@ -1086,12 +1454,12 @@ Object.assign(I18N.es,{
   'game.tapped':'girada','game.emptyHand':'Mano vacía','game.noCaptain':'Este mazo no tiene capitán.','game.cast':'Lanzar','game.taxWord':'impuesto',
   'game.castCount':'TAX {n}','game.toCombat':'Ir a combate','game.pass':'Pasar a principal 2','game.attackN':'Atacar con {n}',
   'game.endTurn':'Terminar turno','game.aiThinking':'Turno de la IA…','game.cantCastCombat':'No puedes lanzar hechizos en combate en este simulador.',
-  'game.mulliganLog':'{p} usa el mulligan gratuito.','game.startLine':'Capitán: {c}. 20 vidas, primer mulligan gratis.',
+  'game.mulliganLog':'{p} hace mulligan ({n}).','game.startLine':'Capitán: {c}. 20 vidas.',
   'game.noCombos':'Sin combinaciones','game.combos':'{n} combinaciones disponibles.','game.needPacks':'Necesitas al menos dos sobres.',
   'game.sameCombos':'Elige combinaciones distintas para el duelo.','game.started':'Partida iniciada. Tu capitán: {c}','game.startFirst':'Empieza una partida primero.',
   'game.difficulty':'Dificultad: {d}','log.you':'Jugador',
   'print.capLine':'Empieza en la zona de mando · {2} adicional por cada lanzamiento anterior · biblioteca de {n} cartas',
-  'print.footer':'40 cartas · singleton (solo las tierras básicas se repiten) · 20 vidas · primer mulligan gratis. Generado con Captain Jumpstart.',
+  'print.footer':'40 cartas · singleton (solo las tierras básicas se repiten) · 20 vidas. Generado con Captain Jumpstart.',
   'print.cards':'cartas','print.listToast':'Lista lista para imprimir o guardar como PDF.','print.noPrint':'No hay cartas que imprimir con esos ajustes.',
   'print.popups':'Permite las ventanas emergentes para imprimir.','print.toastSheets':'{n} hoja(s) de caras{d}. Elige 100 % y sin ajustar a página.',
   'print.noPreviewDeck':'Sin mazo',
@@ -1103,12 +1471,12 @@ Object.assign(I18N.en,{
   'game.tapped':'tapped','game.emptyHand':'Empty hand','game.noCaptain':'This deck has no captain.','game.cast':'Cast','game.taxWord':'tax',
   'game.castCount':'TAX {n}','game.toCombat':'Go to combat','game.pass':'Pass to main 2','game.attackN':'Attack with {n}',
   'game.endTurn':'End turn','game.aiThinking':'AI turn…','game.cantCastCombat':'You cannot cast spells during combat in this simulator.',
-  'game.mulliganLog':'{p} takes the free mulligan.','game.startLine':'Captain: {c}. 20 life, first mulligan free.',
+  'game.mulliganLog':'{p} takes a mulligan ({n}).','game.startLine':'Captain: {c}. 20 life.',
   'game.noCombos':'No combinations','game.combos':'{n} combinations available.','game.needPacks':'You need at least two packs.',
   'game.sameCombos':'Pick different combinations for the duel.','game.started':'Game on. Your captain: {c}','game.startFirst':'Start a game first.',
   'game.difficulty':'Difficulty: {d}','log.you':'Player',
   'print.capLine':'Starts in the command zone · {2} extra per previous cast · {n}-card library',
-  'print.footer':'40 cards · singleton (only basic lands repeat) · 20 life · first mulligan free. Generated with Captain Jumpstart.',
+  'print.footer':'40 cards · singleton (only basic lands repeat) · 20 life. Generated with Captain Jumpstart.',
   'print.cards':'cards','print.listToast':'List ready to print or save as PDF.','print.noPrint':'No cards to print with those settings.',
   'print.popups':'Allow pop-ups to print.','print.toastSheets':'{n} front sheet(s){d}. Choose 100 % with no page scaling.',
   'print.noPreviewDeck':'No deck',
@@ -1120,12 +1488,12 @@ Object.assign(I18N.fr,{
   'game.tapped':'engagée','game.emptyHand':'Main vide','game.noCaptain':'Ce deck n’a pas de capitaine.','game.cast':'Lancer','game.taxWord':'taxe',
   'game.castCount':'TAX {n}','game.toCombat':'Aller au combat','game.pass':'Passer en principale 2','game.attackN':'Attaquer avec {n}',
   'game.endTurn':'Terminer le tour','game.aiThinking':'Tour de l’IA…','game.cantCastCombat':'Impossible de lancer des sorts pendant le combat dans ce simulateur.',
-  'game.mulliganLog':'{p} prend le mulligan gratuit.','game.startLine':'Capitaine : {c}. 20 points de vie, premier mulligan gratuit.',
+  'game.mulliganLog':'{p} fait un mulligan ({n}).','game.startLine':'Capitaine : {c}. 20 points de vie.',
   'game.noCombos':'Aucune combinaison','game.combos':'{n} combinaisons disponibles.','game.needPacks':'Il faut au moins deux boosters.',
   'game.sameCombos':'Choisissez des combinaisons différentes pour le duel.','game.started':'Partie lancée. Votre capitaine : {c}','game.startFirst':'Commencez d’abord une partie.',
   'game.difficulty':'Difficulté : {d}','log.you':'Joueur',
   'print.capLine':'Commence en zone de commandement · {2} de plus par lancement précédent · bibliothèque de {n} cartes',
-  'print.footer':'40 cartes · singleton (seuls les terrains de base se répètent) · 20 points de vie · premier mulligan gratuit. Généré avec Captain Jumpstart.',
+  'print.footer':'40 cartes · singleton (seuls les terrains de base se répètent) · 20 points de vie. Généré avec Captain Jumpstart.',
   'print.cards':'cartes','print.listToast':'Liste prête à imprimer ou à enregistrer en PDF.','print.noPrint':'Aucune carte à imprimer avec ces réglages.',
   'print.popups':'Autorisez les fenêtres pop-up pour imprimer.','print.toastSheets':'{n} feuille(s) de faces{d}. Choisissez 100 % sans ajustement à la page.',
   'print.noPreviewDeck':'Aucun deck',
@@ -1405,15 +1773,14 @@ I18N.es['v.balance']='De cada color se generan 5 sobres candidatos y se queda el
 I18N.en['v.balance']='Five candidate packs are generated per colour and the one closest to the average is kept, so no broken packs slip through.';
 I18N.fr['v.balance']='Cinq boosters candidats sont générés par couleur et celui le plus proche de la moyenne est gardé : pas de boosters déséquilibrés.';
 
-/* ---------- mulligan (Londres, primera tirada gratis) ---------- */
+/* ---------- mulligan (Londres: cada cambio devuelve una carta al fondo) ---------- */
 Object.assign(I18N.es,{
   'game.mulliganLog':'{p} hace mulligan ({n}).',
   'game.mullTitle':'Mano inicial',
-  'game.mullSub':'Tu mano de {n} cartas. El primer mulligan es gratis.',
-  'game.mullFree':'Mulligan gratis',
+  'game.mullSub':'Tu mano de {n} cartas.',
   'game.mullDoN':'Mulligan (al fondo {n})',
   'game.mullKeep':'Mantener {n}',
-  'game.mullHint':'Mulligan de Londres: robas 7 cartas nuevas y, al mantener, pones una al fondo por cada mulligan hecho. El primero no cuenta.',
+  'game.mullHint':'Mulligan de Londres: robas 7 cartas nuevas y, al mantener, pones una al fondo por cada mulligan hecho, desde el primero.',
   'game.mullBottomT':'Al fondo de la biblioteca',
   'game.mullBottomP':'Elige las cartas que quieras poner al fondo de tu biblioteca ({n}).',
   'game.mullBottom':'Al fondo ({a}/{b})',
@@ -1423,11 +1790,10 @@ Object.assign(I18N.es,{
 Object.assign(I18N.en,{
   'game.mulliganLog':'{p} takes a mulligan ({n}).',
   'game.mullTitle':'Opening hand',
-  'game.mullSub':'Your {n}-card hand. The first mulligan is free.',
-  'game.mullFree':'Free mulligan',
+  'game.mullSub':'Your {n}-card hand.',
   'game.mullDoN':'Mulligan (bottom {n})',
   'game.mullKeep':'Keep {n}',
-  'game.mullHint':'London mulligan: draw 7 new cards, then put one on the bottom for every mulligan taken. The first one does not count.',
+  'game.mullHint':'London mulligan: draw 7 new cards, then put one on the bottom for every mulligan taken, starting with the first.',
   'game.mullBottomT':'Put cards on the bottom',
   'game.mullBottomP':'Choose the cards you want to put on the bottom of your library ({n}).',
   'game.mullBottom':'To the bottom ({a}/{b})',
@@ -1437,11 +1803,10 @@ Object.assign(I18N.en,{
 Object.assign(I18N.fr,{
   'game.mulliganLog':'{p} fait un mulligan ({n}).',
   'game.mullTitle':'Main de départ',
-  'game.mullSub':'Votre main de {n} cartes. Le premier mulligan est gratuit.',
-  'game.mullFree':'Mulligan gratuit',
+  'game.mullSub':'Votre main de {n} cartes.',
   'game.mullDoN':'Mulligan ({n} au fond)',
   'game.mullKeep':'Garder {n}',
-  'game.mullHint':'Mulligan de Londres : vous piochez 7 nouvelles cartes puis, en gardant, vous en mettez une au fond par mulligan fait. Le premier ne compte pas.',
+  'game.mullHint':'Mulligan de Londres : vous piochez 7 nouvelles cartes puis, en gardant, vous en mettez une au fond par mulligan fait, dès le premier.',
   'game.mullBottomT':'Au fond de la bibliothèque',
   'game.mullBottomP':'Choisissez les cartes à mettre au fond de votre bibliothèque ({n}).',
   'game.mullBottom':'Au fond ({a}/{b})',
@@ -1895,6 +2260,13 @@ function persistCards(){
     store.set('cj2_cards',obj);
   },400);
 }
+/* Scryfall da fuerza/resistencia «*» o «1+*» (Consuming Aberration y compañía):
+   parseInt devuelve NaN y ese NaN se cuela en la nota del sobre, en el ranking y
+   en el combate. Aquí se guarda como null, que el motor ya trata como «sin dato». */
+function numOrNull(v){
+  const n=parseInt(v,10);
+  return isFinite(n)?n:null;
+}
 function normCard(c){
   const faces=c.card_faces||[];
   const f=faces[0]||{};
@@ -1905,12 +2277,13 @@ function normCard(c){
   const card={
     name:c.name,type,
     oracle:o.filter(Boolean).join('\n'),
+    en:o.filter(Boolean).join('\n'),   /* copia inglesa: es lo que leen las reglas */
     cmc:c.cmc||0,mana:c.mana_cost||f.mana_cost||'',
     colors:(c.colors||f.colors||[]).slice(),
     ci:(c.color_identity||[]).slice(),
     prod:(c.produced_mana||[]).slice(),
-    pow:c.power!=null?parseInt(c.power,10):(f.power!=null?parseInt(f.power,10):null),
-    tou:c.toughness!=null?parseInt(c.toughness,10):(f.toughness!=null?parseInt(f.toughness,10):null),
+    pow:numOrNull(c.power!=null?c.power:f.power),
+    tou:numOrNull(c.toughness!=null?c.toughness:f.toughness),
     rarity:c.rarity||'common',
     kw:(c.keywords||[]).map(k=>String(k).toLowerCase()),
     img:im.normal||im.large||'', sm:im.small||im.normal||'',
@@ -1926,14 +2299,68 @@ function normCard(c){
   persistCards();
   return card;
 }
-async function api(url,opt){
-  const r=await fetch(url,opt);
-  if(!r.ok){
-    let msg='HTTP '+r.status;
+/* ---------- turno unico de red para Scryfall ----------
+   Scryfall corta con 429 cuando se le piden cosas en rafaga. Antes, la cola de
+   traducciones (`pumpLoc`, una peticion cada 140 ms) y el generador pedian a la
+   vez: con sobres en la biblioteca se encolaban cientos de traducciones, el
+   generador recibia 429 y se quedaba en «buscando cartas...» para siempre.
+   Ahora todas las peticiones a Scryfall pasan por un turno: una cada NET_GAP ms,
+   sin solaparse, y un 429/503 se repite con espera creciente en vez de abortar
+   la busqueda. */
+const NET_GAP=120;            /* ms entre el inicio de dos peticiones */
+const NET_INFLIGHT=4;         /* como mucho cuatro a la vez */
+let _netLast=0,_netActive=0,_netQueue=[],_netTimer=0;
+function netPump(){
+  if(_netTimer){clearTimeout(_netTimer);_netTimer=0}
+  while(_netQueue.length&&_netActive<NET_INFLIGHT){
+    const wait=Math.max(0,_netLast+NET_GAP-Date.now());
+    if(wait>0){_netTimer=setTimeout(netPump,wait);return}
+    _netLast=Date.now();_netActive++;
+    _netQueue.shift()();
+  }
+}
+function netDone(){if(_netActive>0)_netActive--;netPump()}
+async function netFetch(url,opt){
+  await new Promise(res=>{_netQueue.push(res);netPump()});
+  const ctl=(typeof AbortController==='function')?new AbortController():null;
+  const to=ctl?setTimeout(()=>{try{ctl.abort()}catch(e){}},20000):0;
+  try{
+    return await fetch(url,Object.assign({},opt||{},ctl?{signal:ctl.signal}:{}));
+  }finally{
+    if(to)clearTimeout(to);
+    netDone();
+  }
+}
+async function netJson(url,opt,tries){
+  tries=tries||5;
+  let last=null;
+  for(let i=0;i<tries;i++){
+    let r=null,netErr=null;
+    try{r=await netFetch(url,opt)}catch(e){netErr=e}
+    if(!r){
+      /* un 429 sin cabeceras CORS llega aqui como error de red: se reintenta */
+      last=netErr||new Error('red');
+      if(netErr&&netErr.name==='AbortError'&&i>=1)break;
+      await sleepMs(700*(i+1));
+      continue;
+    }
+    if(r.ok)return r.json();
+    const st=r.status;
+    if(st===429||st===503||st>=500){
+      let ra=0;
+      try{ra=parseFloat(r.headers.get('retry-after')||'0')||0}catch(e){}
+      last=new Error('HTTP '+st);
+      await sleepMs(ra>0?Math.min(8000,ra*1000):(900*(i+1)));
+      continue;
+    }
+    let msg='HTTP '+st;
     try{const j=await r.json();if(j&&j.details)msg=j.details}catch(e){}
     throw new Error(msg);
   }
-  return r.json();
+  throw last||new Error('red');
+}
+async function api(url,opt){
+  return netJson(url,opt,5);
 }
 async function resolveNames(names){
   const need=[...new Set(names)].filter(n=>n&&!cardOf(n));
@@ -1974,7 +2401,8 @@ async function resolveNames(names){
 const RULES_SET_PAGES=12;
 async function searchCards(q,pages){
   const out=[];
-  const setScoped=/\bset:[a-z0-9]+/i.test(q);
+  /* solo un set POSITIVO: `-set:trk` (exclusión) no debe pedir 12 páginas */
+  const setScoped=/(^|[^-!\w])set:[a-z0-9]+/i.test(String(q || ''));
   if(setScoped)pages=Math.max(pages||2,RULES_SET_PAGES);
   let url=API+'/cards/search?unique=cards&order=edhrec&q='+encodeURIComponent(q);
   for(let p=0;p<(pages||2)&&url;p++){
@@ -2113,7 +2541,7 @@ $('#packTabs').addEventListener('click',e=>{const b=e.target.closest('button[dat
 /* ---------- sobres ---------- */
 function loadPacks(){
   const p=store.get('cj2_packs',[]);
-      state.packs=Array.isArray(p)?p.filter(x=>x&&x.cards&&x.cards.length).map(x=>{const o={id:x.id||Date.now()+Math.random(),name:x.name||'Pack',cards:x.cards.slice(),prints:x.prints||{},basicArt:x.basicArt||{},basicArtLang:x.basicArtLang||'',setCode:x.setCode||'',theme:x.theme||'',source:x.source||'',color:x.color||'',themeId:x.themeId||'',seq:x.seq||0};if(!o.setCode)o.setCode=packSetOf(o);return o}):[];
+      state.packs=Array.isArray(p)?p.filter(x=>x&&x.cards&&x.cards.length).map(x=>{const o={id:x.id||Date.now()+Math.random(),name:x.name||'Pack',cards:x.cards.filter(n=>typeof n==='string'&&n.trim()),prints:x.prints||{},basicArt:x.basicArt||{},basicArtLang:x.basicArtLang||'',setCode:x.setCode||'',theme:x.theme||'',source:x.source||'',color:x.color||'',themeId:x.themeId||'',seq:x.seq||0};if(!o.setCode)o.setCode=packSetOf(o);return o}):[];
 }
 function savePacks(){store.set('cj2_packs',state.packs.map(p=>({id:p.id,name:p.name,cards:p.cards,prints:p.prints||{},basicArt:p.basicArt||{},basicArtLang:p.basicArtLang||'',setCode:p.setCode||'',theme:p.theme,source:p.source,color:p.color||'',themeId:p.themeId||'',seq:p.seq||0})))}
 /* numeración global: identificador único y siempre creciente (1, 6, 11, 12…) */
@@ -2234,7 +2662,7 @@ function packCardImg(p,name,vi){
   return c?cardImg(c):'';
 }
 function packArtCard(p){
-  const cs=p.cards.map(n=>{const c=cardOf(n);if(!c)return null;const im=packCardImg(p,n)||c.img;return im&&!c.land?Object.assign({},c,{img:im}):null}).filter(Boolean);
+  const cs=(Array.isArray(p.cards)?p.cards:[]).map(n=>{const c=cardOf(n);if(!c)return null;const im=packCardImg(p,n)||c.img;return im&&!c.land?Object.assign({},c,{img:im}):null}).filter(Boolean);
   if(!cs.length)return null;
   cs.sort((a,b)=>(b.legendary?2:0)+(b.rarity==='mythic'?1.5:b.rarity==='rare'?1:0)+(b.pow||0)*.06-((a.legendary?2:0)+(a.rarity==='mythic'?1.5:a.rarity==='rare'?1:0)+(a.pow||0)*.06));
   return cs[0];
@@ -2271,20 +2699,69 @@ function packLead(gr){
     : `<span class="pkcap" title="${esc(t('an.capNone'))}">⚑ —</span>`;
   return `<div class="pkrow"><span class="pkstyle">${esc(t('an.style.'+gr.style))}</span>${c}</div>`;
 }
+/* tarjeta mínima de la biblioteca: se usa si el cálculo normal de un mazo falla,
+   para que un mazo roto no deje la lista entera en blanco */
+/* la nota del mazo (análisis + auditoría) es lo caro de la biblioteca: las
+   tarjetas se pintan al instante y las insignias se rellenan después, una por
+   turno, para que abrir «Mazos» no congele la página */
+let PACK_FILL=0;
+function packScheduleFill(){
+  clearTimeout(PACK_FILL);
+  PACK_FILL=setTimeout(packFillStep,20);
+}
+function packFillStep(){
+  let slot=null;
+  try{slot=document.querySelector('#packGrid [data-fill]:not([data-done])')}catch(e){}
+  if(!slot){PACK_FILL=0;return}
+  slot.setAttribute('data-done','1');
+  const id=slot.getAttribute('data-fill');
+  const kind=slot.getAttribute('data-kind')||'grade';
+  const p=(state.packs||[]).find(x=>String(x.id)===String(id));
+  try{
+    if(kind==='grade'&&p){
+      const gr=packGrade(p);
+      if(gr)slot.innerHTML=anaBadge(p,gr);
+    }else if(kind==='lead'&&p){
+      const gr=packGrade(p);
+      if(gr)slot.innerHTML=packLead(gr);
+    }else if(kind==='issues'&&p&&typeof cmdDeckIssues==='function'){
+      const iss=cmdDeckIssues(p);
+      if(iss&&iss.length>1)slot.innerHTML='<span class="badge" style="color:#ffb39b;border-color:#ffb39b55">\u26a0 '+iss.length+'</span>';
+    }
+  }catch(e){}
+  PACK_FILL=setTimeout(packFillStep,16);
+}
+function packFallbackTile(p,err){
+  try{console.warn('pack tile failed',p&&p.id,err)}catch(e){}
+  const id=(p&&p.id)||'';
+  const nm=packName(p);
+  const cnt=(p&&Array.isArray(p.cards)?p.cards.length:0);
+  return `<article class="pack" data-pack="${esc(String(id))}">
+      <div class="art"><span class="nm">${esc(nm)}</span></div>
+      <div class="bd">
+        <div class="meta"><span class="mu">${t('pk.noColor')}</span><span>${cnt}</span></div>
+        <div class="acts">
+          <button data-act="edit" data-id="${esc(String(id))}">${t('pk.edit')}</button>
+          <button data-act="del" data-id="${esc(String(id))}">${t('pk.del')}</button>
+        </div>
+      </div></article>`;
+}
 function renderPacks(){
   const grid=$('#packGrid');
   const n=state.packs.length;
   $('#packCount').textContent=t(n===1?'pk.one':'pk.count',{n});
   $('#packEmpty').style.display=n?'none':'block';
   grid.innerHTML=state.packs.map(p=>{
-    const cols=packColors(p),lead=packArtCard(p),art=lead?lead.img:'',nm=packName(p),gr=packGrade(p);
-    queueLoc(p.cards.slice(0,8));
+    try{
+    const cols=packColors(p),lead=packArtCard(p),art=lead?lead.img:'',nm=packName(p);
+    /* solo el arte de la lamina: pedir 8 por sobre saturaba Scryfall */
+    queueLoc(lead?[lead.name]:[]);
     return `<article class="pack" data-pack="${p.id}">
       <div class="art"${lead?` data-nm="${esc(lead.name)}"`:''}>${art?`<span class="abg" style="background-image:url(${esc(art)})"></span><img src="${esc(art)}" alt="" loading="lazy">`:''}<span class="nm">${esc(nm)}</span></div>
       <div class="bd">
         <div class="meta">${cols.length?cols.map(k=>pip(k)).join(''):`<span class="mu">${t('pk.noColor')}</span>`}
-          <span>${p.cards.length}/20</span>${gr?anaBadge(p,gr):''}</div>
-        ${packLead(gr)}
+          <span>${p.cards.length}/20</span><span data-fill="${p.id}" data-kind="grade"></span></div>
+        <span data-fill="${p.id}" data-kind="lead"></span>
         <div class="acts">
           <button data-act="edit" data-id="${p.id}">${t('pk.edit')}</button>
           <button data-act="regen" data-id="${p.id}">${t('pk.regen')}</button>
@@ -2292,7 +2769,9 @@ function renderPacks(){
           <button data-act="del" data-id="${p.id}">${t('pk.del')}</button>
         </div>
       </div></article>`;
+    }catch(err){return packFallbackTile(p,err);}
   }).join('');
+  packScheduleFill();
 }
 $('#packGrid').addEventListener('click',async e=>{
   const b=e.target.closest('button[data-act]');if(!b)return;
@@ -2524,6 +3003,36 @@ $('#edFill').onclick=()=>{
   renderEditor();toast(t('ed.basicsAdded',{n:left}));
 };
 $('#edClear').onclick=()=>{state.cur={id:null,name:'',cards:[]};$('#edName').value='';renderEditor()};
+
+/* «Editar en la Forja»: manda el mazo que se está editando a deckbuilder.html
+   con el mismo enlace que su botón «Compartir mazo» (`#d=<base64url>`). Es solo
+   un enlace: no se sube nada ni se toca el guardado del tablero. */
+(function(){
+  if(window.__edForge)return;
+  window.__edForge=1;
+  function forgeUrl(){
+    const cur=state.cur||{};
+    const cards=(cur.cards||[]).slice();
+    let cmd=cur.commander||'';
+    if(!cmd&&cur.id){
+      const pk=(state.packs||[]).find(x=>String(x.id)===String(cur.id));
+      const c=pk&&pk.commander;
+      if(c)cmd=typeof c==='string'?c:(c.name||'');
+    }
+    if(!cards.length&&!cmd)return '';
+    const payload={v:1,format:'captain',name:cur.name||'Mazo',commander:cmd||null,cards};
+    const code=btoa(unescape(encodeURIComponent(JSON.stringify(payload))))
+      .replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+    return 'deckbuilder.html#d='+code;
+  }
+  const btn=document.getElementById('edForge');
+  if(btn)btn.onclick=()=>{
+    const url=forgeUrl();
+    if(!url){toast(t('ed.forgeEmpty'));return;}
+    window.open(url,'_blank');
+  };
+  window.__forgeUrl=forgeUrl;      /* solo para las pruebas de consola */
+})();
 $('#edSave').onclick=()=>{
   const seq=state.cur.seq||nextSeq();
   const name=$('#edName').value.trim()||t('ed.packN',{n:seq});
@@ -2700,6 +3209,7 @@ async function genVirtual(){
   const btn=$('#vGo'),st=$('#vStatus'),sel=$('#vCount');
   const n=Math.max(1,Math.min(60,parseInt((sel&&sel.value)||'5',10)||5));
   btn.disabled=true;
+  LOCPAUSE++;
   const out=[],baseCache={};
   try{
     const colors='WUBRG'.split('');
@@ -2742,7 +3252,7 @@ async function genVirtual(){
     setTab('packs');
   }catch(e){
     console.error(e);st.textContent='';toast(t('v.error',{e:e.message||e}));
-  }finally{btn.disabled=false}
+  }finally{LOCPAUSE--;btn.disabled=false}
 }
 $('#vGo').onclick=genVirtual;
 
@@ -3187,7 +3697,10 @@ $('#quickDemo').onclick=async()=>{
 
 /* ---------- cambio de idioma ---------- */
 function repaintLoc(){
-  renderPacks();renderEditor();
+  renderPacks();
+  /* repintar el editor solo si esta a la vista */
+  const edTab=document.querySelector('#packTabs button[data-tab="editor"]');
+  if(edTab&&edTab.classList.contains('on'))renderEditor();
   ;
   if(typeof repaintGame==='function')repaintGame();
 }
@@ -3422,7 +3935,7 @@ function anaCardGrade(c){
   const tx=o+' '+kw,cmc=Math.max(0,c.cmc||0);
   let g=4.6;const tags=[];
   if(c.creature){
-    const p=c.pow!=null?c.pow:1,t=c.tou!=null?c.tou:1;
+    const p=Number.isFinite(c.pow)?c.pow:1,t=Number.isFinite(c.tou)?c.tou:1;
     const exp=1.4+1.35*cmc;
     g+=((p+t)-exp)*0.42;
     if(p<=0&&t>0){g-=0.6;tags.push('an.tag.wall')}
@@ -3576,7 +4089,8 @@ function anaStats(p){
   if(avg>3.8)quality-=(avg-3.8)*3.5;
   if(!curve[1]&&!curve[2])quality-=2;
   if(creatures<6)quality-=4;
-  const raw=quality;
+  /* una sola carta con un dato roto no puede tumbar la nota del sobre */
+  const raw=Number.isFinite(quality)?quality:ANA_SCORE_MEAN;
   const score=Math.max(1,Math.min(99,Math.round(ANA_SCORE_BASE+(raw-ANA_SCORE_MEAN)*ANA_SCORE_GAIN)));
 
   const s={lands:lands.length,spells:spells.length,creatures:creatures.length,curve,avg,removal,draw,ramp,evasion,tokens,counters,big,colors,score,raw,diff,mana,graded,qMean,synergy,tribal};
@@ -4103,8 +4617,10 @@ function anaCalScale(){
 }
 /* mezcla con la puntuación descriptiva: estabiliza con pocas tiradas */
 function anaBlend(mc,sa,sb,w){
-  const prior=100/(1+Math.pow(10,(sb.score-sa.score)/anaCalScale()));
-  return mc*(1-w)+prior*w;
+  const A=Number.isFinite(sa.score)?sa.score:ANA_SCORE_MEAN;
+  const B=Number.isFinite(sb.score)?sb.score:ANA_SCORE_MEAN;
+  const prior=100/(1+Math.pow(10,(B-A)/anaCalScale()));
+  return (Number.isFinite(mc)?mc:50)*(1-w)+prior*w;
 }
 
 /* ---------- 7 · pintado ---------- */
@@ -4373,6 +4889,17 @@ function anaLibraryStat(p,st){
 }
 
 /* ---------- 8 · informe de un sobre ---------- */
+/* ---------- presupuesto de simulación ----------
+   Sin tope el análisis se come la pestaña: 100 sobres son 4.950 parejas y, con
+   el mínimo de 150 partidas por pareja, más de 700.000 partidas seguidas. Los
+   presupuestos se reparten entre las parejas y los bucles ceden el hilo para
+   que la página siga respondiendo y el progreso se vea. */
+const ANA_PACK_BUDGET=4000;   /* informe de un sobre: partidas en total */
+const ANA_PACK_MIN=12;        /* mínimo por pareja cuando hay muchos sobres */
+const ANA_PACK_YIELD=60;      /* ms entre cesiones del hilo */
+const ANA_ALL_BUDGET=40000;   /* clasificación global: partidas en total */
+const ANA_ALL_MIN=8;          /* mínimo por pareja */
+const ANA_ALL_YIELD=120;      /* ms entre cesiones del hilo */
 async function anaPack(p){
   const box=$('#anaOut');if(!box)return;
   const st=anaStats(p);
@@ -4382,15 +4909,24 @@ async function anaPack(p){
   box.innerHTML=`<p class="mu sm"><span class="spin"></span> ${t('an.simulating')}</p>`;
   await new Promise(r=>setTimeout(r,20));
   const others=state.packs.filter(x=>x.id!==p.id);
-  const n=others.length?Math.max(200,Math.min(900,Math.round(6000/others.length))):0;
+  /* reparto del presupuesto: con muchos sobres cada pareja simula menos, pero
+     nunca baja de ANA_PACK_MIN (el IC se ensancha, el informe sigue siendo válido) */
+  const n=others.length?Math.max(ANA_PACK_MIN,Math.min(900,Math.round(ANA_PACK_BUDGET/others.length))):0;
   let sum=0,wins=0,games=0,turnW=0;
   const lines=[];
+  let simDone=0,simLast=performance.now();
   for(const o of others){
     const so=anaStats(o);
     const sim=n?anaSimPair(p,o,n):{wr:50,w:0,n:0,turns:0};
     const wr=anaBlend(sim.wr,st,so,0.45);
     sum+=wr;wins+=sim.w||0;games+=sim.n||0;turnW+=(sim.turns||0)*(sim.n||0);
     lines.push({p:o,wr,score:so.score});
+    simDone++;
+    if(performance.now()-simLast>ANA_PACK_YIELD){
+      simLast=performance.now();
+      box.innerHTML=`<p class="mu sm"><span class="spin"></span> ${t('an.simulating')} ${simDone}/${others.length}</p>`;
+      await new Promise(r=>setTimeout(r,0));
+    }
   }
   const wr=others.length?sum/others.length:50;
   /* el IC describe el mismo número que se publica: centro en el winrate mezclado,
@@ -4530,9 +5066,22 @@ async function anaAll(){
   await new Promise(r=>setTimeout(r,30));
   const st={},pairs={};
   anaMetaPrune();
-  packs.forEach(p=>{st[p.id]=anaStats(p);anaHistRecord(p,st[p.id])});
+  /* la nota de cada sobre también cuesta: se informa y se cede el hilo, o con
+     muchas cartas esta pasada sola bloquea la pestaña */
+  let preDone=0,preLast=performance.now();
+  for(const p of packs){
+    st[p.id]=anaStats(p);anaHistRecord(p,st[p.id]);
+    preDone++;
+    if(performance.now()-preLast>ANA_ALL_YIELD){
+      preLast=performance.now();
+      box.innerHTML=`<p class="mu sm"><span class="spin"></span> ${t('an.simulating')} ${preDone}/${packs.length}</p>`;
+      await new Promise(r=>setTimeout(r,0));
+    }
+  }
   const total=packs.length*(packs.length-1)/2;
-  const n=Math.max(150,Math.min(900,Math.round(50000/Math.max(1,total))));
+  /* 40.000 partidas en total repartidas entre las parejas: el mínimo de 150 por
+     pareja se comía el tope y con 100 sobres pedía 742.500 partidas */
+  const n=Math.max(ANA_ALL_MIN,Math.min(900,Math.round(ANA_ALL_BUDGET/Math.max(1,total))));
   const wins={},turns={};
   packs.forEach(p=>{wins[p.id]=0;turns[p.id]=0});
   let done=0,last=performance.now();
@@ -4543,8 +5092,9 @@ async function anaAll(){
     pairs[a.id+'|'+b.id]={wa,wb:100-wa};
     wins[a.id]+=wa;wins[b.id]+=100-wa;
     turns[a.id]+=sim.turns;turns[b.id]+=sim.turns;
-    /* ceder el hilo cada ~0,35 s: el progreso se ve y la pestaña no se congela */
-    if(++done%3===0&&performance.now()-last>350){
+    done++;
+    /* ceder el hilo cada ~120 ms: el progreso se ve y la pestaña no se congela */
+    if(performance.now()-last>ANA_ALL_YIELD){
       last=performance.now();
       box.innerHTML=`<p class="mu sm"><span class="spin"></span> ${t('an.simulating')} ${done}/${total}</p>`;
       await new Promise(r=>setTimeout(r,0));
@@ -5579,7 +6129,7 @@ function nextPhase(){
   if(G.phase==='combat'){renderPhase();return}
   endTurn();
 }
-/* ---------- mulligan de Londres: la primera tirada es gratis ---------- */
+/* ---------- mulligan de Londres: cada cambio devuelve una carta al fondo ---------- */
 let _mullRes=null,_mullState=null,_mullN=0,_mullCancel=false;
 function mullRender(need){
   need=need||0;
@@ -5621,7 +6171,7 @@ function mullButtons(){
     keep.textContent=t('game.mullKeep',{n:G.you.hand.length});
     keep.disabled=false;
     doo.style.display='';
-    doo.textContent=_mullN===0?t('game.mullFree'):t('game.mullDoN',{n:_mullN});
+    doo.textContent=t('game.mullDoN',{n:_mullN+1});
   }
 }
 function mullOpen(){
@@ -5663,7 +6213,7 @@ async function playerMulligan(){
     renderBoard();
     logLine(t('game.mulliganLog',{p:G.you.name,n:_mullN}),'sys');
   }
-  const nb=Math.max(0,_mullN-1);
+  const nb=Math.max(0,_mullN);
   if(nb){
     mullRender(nb);
     await new Promise(r=>{_mullRes=r});
@@ -6947,10 +7497,8 @@ renderPrintInfo();
   setInterval(refresh,900);
 })();
 </script>
-<style id="rules-core-css">@import url("css/rules_core.css?v=20261127h");</style>
-<script id="rules-core" src="js/rules_core.js?v=20261129c"></script>
 <style id="rules-more-css">@import url("css/rules_more.css?v=20261127a");</style>
-<script id="rules-more" src="js/rules_more.js?v=20261128k"></script>
+<script id="rules-more" src="js/rules_more.js?v=20261130f"></script>
 <script id="fdn-deck">
 /* ---------- Cimientos (FDN): mazos completos ---------- */
 (function(){
@@ -7424,13 +7972,15 @@ renderPrintInfo();
 <script id="zoom-any" src="js/zoom_any.js"></script>
 <style id="lib-gy-css">@import url("css/lib_gy.css?v=20261127c");</style>
 <script id="lib-gy" src="js/lib_gy.js?v=20261127c"></script>
-<script id="forge-compat" src="js/forge_compat.js?v=20261129c"></script>
+<script id="forge-compat" src="js/forge_compat.js?v=20261130j"></script>
   <script id="net-cache" src="js/net_cache.js"></script>
 <script id="play-bridge" src="js/play_bridge.js"></script>
 <style id="block-arena-css">@import url("css/block_arena.css?v=20261127j");</style>
 <script id="block-arena" src="js/block_arena.js?v=20261127h"></script>
 <style id="deck-search-css">@import url("css/deck_search.css?v=20261127o");</style>
-<script id="deck-search" src="js/deck_search.js?v=20261127o"></script>
+<script id="deck-search" src="js/deck_search.js?v=20261130g"></script>
+<style id="mana-icons-css">@import url("css/mana_icons.css?v=20261130e");</style>
+<script id="mana-icons" src="js/mana_icons.js?v=20261130e"></script>
 <script id="captain-protect">
 /* Protección por color en captain.html (capa `captain-protect`).
    ------------------------------------------------------------------
@@ -7914,5 +8464,664 @@ renderPrintInfo();
   body.playing #jTable .jpiles{height:100%!important;min-height:0!important}
 }
 </style>
+<style id="stack-layer-css">
+/* ===== stack-layer · pila de hechizos ===== */
+#stackBar{position:fixed;left:14px;bottom:56px;z-index:81;max-width:230px;
+  padding:6px 9px 7px;border-radius:12px;background:#0b131be6;border:1px solid #d6c18a40;
+  box-shadow:0 10px 24px #000a;color:#e9e0c9;
+  font:600 11.5px/1.25 'Hanken Grotesk',system-ui,-apple-system,sans-serif;backdrop-filter:blur(6px)}
+#stackBar b{display:block;font:700 10px/1.2 system-ui;letter-spacing:.08em;text-transform:uppercase;
+  color:#e8cf91;margin-bottom:4px}
+#stackBar ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:2px}
+#stackBar li{display:flex;justify-content:space-between;gap:8px;color:#c9d4de;font-weight:600}
+#stackBar li.top{color:#fff}
+#stackBar li .who{color:#8fa2b3;font-weight:600;font-size:10.5px;flex:0 0 auto}
+
+#stackAsk{position:fixed;left:50%;transform:translateX(-50%);bottom:64px;z-index:9300;
+  padding:8px 10px;border-radius:14px;background:#0b131bf2;border:1px solid #e8cf9166;
+  box-shadow:0 14px 34px #000c;color:#e9e0c9;max-width:min(92vw,520px);
+  font:600 12px/1.25 'Hanken Grotesk',system-ui,-apple-system,sans-serif}
+#stackAsk .sa-hd{font:700 10.5px/1.2 system-ui;letter-spacing:.06em;text-transform:uppercase;
+  color:#e8cf91;margin-bottom:6px}
+#stackAsk .sa-row{display:flex;flex-wrap:wrap;gap:6px}
+#stackAsk button{padding:6px 10px;border-radius:9px;cursor:pointer;color:#f2e9d2;
+  background:#16222d;border:1px solid #ffffff22;font:700 11.5px/1 inherit;transition:background .15s,border-color .15s}
+#stackAsk button:hover{background:#20303d;border-color:#e8cf9155}
+#stackAsk button.pass{background:transparent;color:#b9c6d2;border-color:#ffffff1f}
+</style>
+<script id="stack-layer">
+/* ===== stack-layer · pila de hechizos (LIFO) y contrarrestar de verdad =====
+
+   Antes, cada hechizo se resolvía en el acto dentro de `playFromHand` y un
+   «counter target spell» solo dejaba una marca (`counterBy`) que anulaba el
+   siguiente hechizo no-criatura: no había ni objetivo ni pila.
+
+   Ahora los hechizos van a `G.stack` (`{id,name,caster,kind,targetId,countered}`,
+   solo datos para que sobreviva a un clonado) y se resuelven **de arriba abajo**:
+
+   - `caster` es 'you' / 'ai'; el objeto de jugador se busca en `G` al resolver.
+   - Resolver un `counter` quita de la pila su objetivo: su carta va al cementerio
+     de su dueño y sus efectos **no llegan a pasar**.
+   - La IA puede responder con un contrarresto (si tiene maná y el hechizo lo
+     merece) y el jugador recibe una barra con sus contrarrestos y «Pasar».
+   - Sin nadie que responda, la pila se resuelve en el mismo clic: el juego se
+     comporta como antes (los efectos siguen siendo inmediatos).
+
+   Queda fuera (documentado en AGENTS): los hechizos con modos o coste {X}, que
+   siguen por el camino propio del tablero (`castResolved`), y los contrarrestos
+   condicionales («unless its controller pays …»).
+
+   La capa no cambia ids ni reglas del tablero: envuelve `bindBoardEvents` (para
+   enganchar el clic de la mano) y `playFromHand` (para la IA), y resuelve los
+   efectos llamando al `applySpell` de siempre, con las capas de reglas dentro.
+*/
+(function () {
+  'use strict';
+
+  const LANG = (document.documentElement.lang || 'es').slice(0, 2).toLowerCase();
+  const TXT = ({
+    es: { title: 'Pila', empty: 'No hay ningún hechizo en la pila.',
+          toStack: '{c} espera en la pila.', noTarget: '{c} no encuentra objetivo en la pila.',
+          counterWith: 'Contrarrestar con {c}', pass: 'Pasar', you: 'Tú', ai: 'IA' },
+    en: { title: 'Stack', empty: 'There is no spell on the stack.',
+          toStack: '{c} waits on the stack.', noTarget: '{c} finds no target on the stack.',
+          counterWith: 'Counter with {c}', pass: 'Pass', you: 'You', ai: 'AI' },
+    fr: { title: 'Pile', empty: 'Aucun sort sur la pile.',
+          toStack: '{c} attend sur la pile.', noTarget: '{c} ne trouve pas de cible sur la pile.',
+          counterWith: 'Contrer avec {c}', pass: 'Passer', you: 'Toi', ai: 'IA' }
+  })[LANG] || ({
+    es: { title: 'Pila', empty: 'No hay ningún hechizo en la pila.',
+          toStack: '{c} espera en la pila.', noTarget: '{c} no encuentra objetivo en la pila.',
+          counterWith: 'Contrarrestar con {c}', pass: 'Pasar', you: 'Tú', ai: 'IA' }
+  }).es;
+
+  const COUNTER_RX = /counter target (?:[a-z]+ )*spell/i;
+  let seq = 1;
+
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function game() { try { return typeof G !== 'undefined' ? G : null; } catch (e) { return null; } }
+  function stack() {
+    const g = game();
+    if (!g) return [];
+    if (!Array.isArray(g.stack)) g.stack = [];
+    return g.stack;
+  }
+  const cardOf = n => (typeof cardOfSafe === 'function' ? cardOfSafe(n) : null);
+  const playerOf = who => { const g = game(); return !g ? null : (who === 'you' ? g.you : g.ai); };
+  const whoOf = P => (game() && P === game().you ? 'you' : 'ai');
+  const nameOf = c => (typeof cardName === 'function' ? cardName(c) : String((c && c.name) || ''));
+  const say = (key, vars, fallback) => {
+    try { if (typeof t === 'function') { const s = t(key, vars); if (s && s !== key) return s; } } catch (e) {}
+    return fallback;
+  };
+
+  /* ---------- qué carta entra en la pila ---------- */
+  function isCounter(card) {
+    const o = String((card && card.oracle) || '');
+    if (/counter target [^.]*unless/i.test(o)) return false;   /* condicional: fuera de la capa */
+    return COUNTER_RX.test(o);
+  }
+  function counterFilter(card) {
+    const o = String((card && card.oracle) || '').toLowerCase();
+    if (/counter target noncreature spell/.test(o)) return 'noncreature';
+    if (/counter target creature spell/.test(o)) return 'creature';
+    return 'any';
+  }
+  const isCre = c => !!(c && (c.creature || /creature/i.test(String(c.type || ''))));
+  function canTarget(card, item) {
+    if (!item) return false;
+    const f = counterFilter(card);
+    if (f === 'creature') return isCre(cardOf(item.name));
+    if (f === 'noncreature') return !isCre(cardOf(item.name));
+    return true;
+  }
+  /* modos y coste {X} siguen por el camino del tablero */
+  function isStackable(card) {
+    if (!card || card.land) return false;
+    if (/\{X\}/i.test(String(card.mana || ''))) return false;
+    if (/choose (one|two|three|both)/i.test(String(card.oracle || ''))) return false;
+    return true;
+  }
+  function stripCounter(oracle) {
+    return String(oracle || '')
+      .replace(/counter target (?:[a-z]+ )*spell(?: unless [^.]*)?/i, ' ')
+      .replace(/\([^)]*\)/g, ' ')
+      .replace(/\s{2,}/g, ' ')
+      .replace(/^[\s.,;]+|[\s.,;]+$/g, '')
+      .trim();
+  }
+
+  /* ---------- lanzar a la pila ---------- */
+  function castToStack(P, idx, targetId) {
+    const g = game();
+    if (!g || !P) return false;
+    const name = P.hand[idx];
+    if (!name) return false;
+    const card = cardOf(name);
+    if (!card || card.land) return false;
+    const cost = typeof costOf === 'function' ? costOf(card) : 0;
+    if (typeof canPay === 'function' && !canPay(P, cost, 0)) {
+      if (P === g.you && typeof toast === 'function') toast(say('game.noMana', {}, 'No mana.'));
+      return false;
+    }
+    if (typeof payMana === 'function' && !payMana(P, cost, 0)) {
+      if (P === g.you && typeof toast === 'function') toast(say('game.noMana2', {}, 'No mana.'));
+      return false;
+    }
+    P.hand.splice(idx, 1);
+    if (typeof logLine === 'function') {
+      logLine(say('game.castN', { p: P.name, c: nameOf(card), cost: typeof costText === 'function' ? costText(card, 0) : '' },
+        P.name + ' casts ' + nameOf(card)), whoOf(P));
+      logLine(TXT.toStack.replace('{c}', nameOf(card)), whoOf(P));
+    }
+    stack().push({
+      id: seq++, name: name, caster: whoOf(P),
+      kind: isCounter(card) ? 'counter' : 'spell',
+      targetId: targetId || null, countered: false
+    });
+    g._stackAiPassed = false;
+    g._stackYouPassed = false;
+    renderStack();
+    paint();
+    settle(0);
+    return true;
+  }
+
+  /* ---------- prioridad: IA, jugador y resolución ---------- */
+  function worthCountering(item) {
+    const c = cardOf(item.name);
+    if (!c) return false;
+    if (item.kind === 'counter') return true;
+    if (isCre(c)) return (c.cmc || 0) >= 3;
+    return (c.cmc || 0) >= 3 || /destroy|exile|damage|draw (?:two|three|\d)|gain control/i.test(String(c.oracle || ''));
+  }
+
+  function aiRespond(top) {
+    const g = game(), P = g && g.ai;
+    if (!P || !top || top.caster !== 'you') return false;
+    if (!worthCountering(top)) return false;
+    for (let i = 0; i < P.hand.length; i++) {
+      const c = cardOf(P.hand[i]);
+      if (!c || !isCounter(c) || !canTarget(c, top)) continue;
+      if (typeof canPay === 'function' && !canPay(P, costOf(c), 0)) continue;
+      if (castToStack(P, i, top.id)) return true;
+    }
+    return false;
+  }
+
+  function playerCounters(top) {
+    const g = game(), P = g && g.you;
+    if (!P) return [];
+    const out = [];
+    for (let i = 0; i < P.hand.length; i++) {
+      const c = cardOf(P.hand[i]);
+      if (!c || !isCounter(c) || !canTarget(c, top)) continue;
+      if (typeof canPay === 'function' && !canPay(P, costOf(c), 0)) continue;
+      out.push({ idx: i, label: nameOf(c) });
+    }
+    return out;
+  }
+
+  function askPlayer(top, opts) {
+    let bar = document.getElementById('stackAsk');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'stackAsk';
+      document.body.appendChild(bar);
+    }
+    const tgt = cardOf(top.name);
+    bar.innerHTML = '<div class="sa-hd">' + esc(TXT.title) + ' · ' + esc(nameOf(tgt) || top.name) + '</div>' +
+      '<div class="sa-row">' +
+      opts.map(o => '<button data-i="' + o.idx + '">' + esc(TXT.counterWith.replace('{c}', o.label)) + '</button>').join('') +
+      '<button data-pass="1" class="pass">' + esc(TXT.pass) + '</button></div>';
+    bar.querySelectorAll('[data-i]').forEach(b => {
+      b.onclick = () => {
+        bar.remove();
+        const g = game();
+        if (g) g._stackYouPassed = false;
+        castToStack(game().you, +b.dataset.i, top.id);
+      };
+    });
+    const p = bar.querySelector('[data-pass]');
+    if (p) p.onclick = () => {
+      bar.remove();
+      const g = game();
+      if (g) g._stackYouPassed = true;
+      resolveRest();
+    };
+  }
+
+  function settle(depth) {
+    const g = game(), st = stack();
+    if (!g || !st.length) { renderStack(); return; }
+    const top = st[st.length - 1];
+    if (depth > 6) { resolveRest(); return; }
+    if (top.caster === 'you' && !g._stackAiPassed) {
+      g._stackAiPassed = true;
+      if (aiRespond(top)) return settle(depth + 1);
+    }
+    if (top.caster === 'ai' && !g._stackYouPassed && !top.countered) {
+      const opts = playerCounters(top);
+      if (opts.length) { askPlayer(top, opts); return; }
+    }
+    resolveRest();
+  }
+
+  function resolveRest() {
+    const g = game(), st = stack();
+    if (!g) return;
+    let guard = 0;
+    while (st.length && guard++ < 40) resolveItem(st.pop());
+    st.length = 0;
+    if (g) { g._stackAiPassed = false; g._stackYouPassed = false; }
+    renderStack();
+    paint();
+  }
+
+  function resolveItem(item) {
+    const g = game();
+    if (!g || !item) return;
+    const P = playerOf(item.caster);
+    if (!P) return;
+    const card = cardOf(item.name) || { name: item.name, oracle: '', type: '' };
+    if (item.countered) { P.gy.push(item.name); return; }
+    try {
+      if (item.kind === 'counter') {
+        const st = stack();
+        const target = st.find(x => x.id === item.targetId);
+        if (!target) {
+          if (typeof logLine === 'function') logLine(TXT.noTarget.replace('{c}', nameOf(card)), item.caster);
+          P.gy.push(item.name);
+          return;
+        }
+        st.splice(st.indexOf(target), 1);
+        target.countered = true;
+        const owner = playerOf(target.caster);
+        if (owner) owner.gy.push(target.name);
+        if (typeof logLine === 'function') {
+          logLine(say('game.countered', { c: nameOf(card), t: nameOf(cardOf(target.name)) || target.name },
+            nameOf(card) + ' counters ' + target.name), item.caster);
+        }
+        const rest = stripCounter(card.oracle);
+        if (rest) applySpell(P, Object.assign({}, card, { oracle: rest }), nameOf(card));
+        P.gy.push(item.name);
+      } else if (typeof isPermanentCard === 'function' && isPermanentCard(card)) {
+        resolvePermanent(P, card);
+      } else {
+        applySpell(P, card, nameOf(card));
+        P.gy.push(item.name);
+      }
+    } catch (e) {
+      if (window.console) console.warn('stack-layer', e);
+    }
+    try { if (typeof checkDeaths === 'function') checkDeaths(); } catch (e) {}
+    paint();
+  }
+
+  /* permanente: mismo camino que el motor (entra girado de invocación, dispara
+     «enters», contadores de entrada y equipo) */
+  function resolvePermanent(P, card) {
+    const perm = instantiate(card.name, false, P.deck);
+    if (!perm) return;
+    const haste = ((card.kw || []).indexOf('haste') >= 0) || /\bhaste\b/i.test(String(card.oracle || ''));
+    perm.summoning = isCre(card) ? !haste : false;
+    P.bf.push(perm);
+    if (isCre(card)) {
+      const cm = String(card.oracle || '').toLowerCase().match(/enters with (a|one|two|three|four) \+1\/\+1 counters?/);
+      if (cm) {
+        const nb = { a: 1, one: 1, two: 2, three: 3, four: 4 }[cm[1]] || 1;
+        perm.a += nb; perm.b += nb;
+      }
+    }
+    try { if (typeof applyTrigger === 'function') applyTrigger(P, perm, 'etb'); } catch (e) {}
+    if ((card.kw || []).indexOf('equip') >= 0 && typeof attachEquip === 'function') {
+      try { attachEquip(P, perm, card); } catch (e) {}
+    }
+  }
+
+  function paint() {
+    try { if (typeof renderBoard === 'function') renderBoard(); } catch (e) {}
+    try { if (typeof renderPhase === 'function') renderPhase(); } catch (e) {}
+    try { if (typeof checkLife === 'function') checkLife(); } catch (e) {}
+  }
+
+  /* ---------- panel de la pila ---------- */
+  function renderStack() {
+    const g = game(), st = stack();
+    let bar = document.getElementById('stackBar');
+    if (!g || !st.length) { if (bar) bar.remove(); return; }
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'stackBar';
+      document.body.appendChild(bar);
+    }
+    const rows = st.slice().reverse().map((it, i) => {
+      const who = it.caster === 'you' ? TXT.you : TXT.ai;
+      return '<li' + (i === 0 ? ' class="top"' : '') + '>' + esc(nameOf(cardOf(it.name)) || it.name) +
+        ' <span class="who">' + esc(who) + '</span></li>';
+    }).join('');
+    bar.innerHTML = '<b>' + esc(TXT.title) + ' ' + st.length + '</b><ol>' + rows + '</ol>';
+  }
+
+  /* ---------- enganches ---------- */
+  /* clic de la mano: la capa intenta la pila y, si no es su caso (tierra, modos,
+     {X}, multijugador como invitado…), deja el clic original del tablero */
+  function tryStackCast(el) {
+    const g = game();
+    if (!g || !g.you || g.over) return false;
+    if (g.turn !== 'you') return false;
+    if (g.phase !== 'main1' && g.phase !== 'main2') return false;
+    if (window.MP && MP.live && MP.role === 'guest') return false;
+    const idx = +el.dataset.hand;
+    const name = g.you.hand[idx];
+    if (!name) return false;
+    const card = cardOf(name);
+    if (!card || !isStackable(card)) return false;
+    if (isCounter(card) && !stack().length) {
+      if (typeof toast === 'function') toast(TXT.empty);
+      return true;
+    }
+    const ok = castToStack(g.you, idx, null);
+    if (ok) paint();
+    return ok;
+  }
+
+  function hookHand() {
+    document.querySelectorAll('#jYouHand .hcard').forEach(el => {
+      const orig = el.onclick;
+      if (!orig || el.__stackHooked) return;
+      el.__stackHooked = true;
+      el.onclick = function (ev) {
+        let took = false;
+        try { took = tryStackCast(el); } catch (e) { took = false; }
+        if (took) return;
+        return orig.call(el, ev);
+      };
+    });
+  }
+
+  if (typeof bindBoardEvents === 'function') {
+    const bindBase = bindBoardEvents;
+    bindBoardEvents = function () {
+      bindBase.apply(this, arguments);
+      try { hookHand(); } catch (e) {}
+    };
+  }
+
+  if (typeof playFromHand === 'function') {
+    const playBase = playFromHand;
+    playFromHand = function (P, idx, asCommander) {
+      try {
+        const g = game();
+        if (g && !asCommander && idx >= 0 && P === g.ai && !(window.MP && MP.live && MP.role === 'guest')) {
+          const card = cardOf(P.hand[idx]);
+          if (card && isStackable(card)) return castToStack(P, idx, null);
+        }
+      } catch (e) {}
+      return playBase.apply(this, arguments);
+    };
+  }
+
+  /* API de consola para las pruebas en partida real */
+  window.__stackLayer = {
+    list: () => stack().slice(),
+    cast: (idx, id) => castToStack(game().you, idx, id || null),
+    resolve: resolveRest,
+    isCounter: isCounter
+  };
+})();
+</script>
+<script id="auto-phase" src="js/auto_phase.js?v=20261129e"></script>
+<style id="deck-preview-css">@import url("css/deck_preview.css?v=20261130b");</style>
+<script id="deck-preview" src="js/deck_preview.js?v=20261130c"></script>
+<style id="caps-solo-css">
+/* ===== caps-solo · topes de seguridad y modo solitario =====
+   Tres redes de seguridad que el motor no tenía y una forma de jugar sin IA:
+
+   1. **250 fichas** por jugador (el tope que usa Arena por carga del servidor).
+      Las que sobran no se crean y el registro lo dice una vez.
+   2. **400 permanentes**: la partida termina en el siguiente cambio de fase a
+      favor de quien montó ese tablero, para que el navegador no se arrastre.
+   3. **75 rondas**: termina y gana quien tenga más vida (tablas si empatan).
+   4. **Solitario**: la IA deja de jugar; sus turnos pasan solos y tú haces los
+      tuyos. Se recuerda entre partidas.
+
+   No toca el motor: se engancha a `spawnToken`, `renderBoard`, `finishAiTurn` y
+   `aiTurn` (globales en los cuatro tableros) por la propiedad de `window`, así
+   que sigue por fuera aunque otra capa las reasigne. Si algo falla, la partida
+   sigue exactamente igual. */
+
+#soloBar{position:fixed;left:12px;bottom:12px;z-index:62;display:none;align-items:center;gap:8px}
+body.playing #soloBar{display:flex}
+#soloBtn{appearance:none;border:1px solid #ffffff2a;background:#0d151ce0;color:#cfdae4;
+  border-radius:999px;padding:7px 12px;cursor:pointer;
+  font:600 11px/1 "Hanken Grotesk",system-ui,-apple-system,sans-serif;letter-spacing:.02em;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 6px 18px #00000055}
+#soloBtn:hover{border-color:#ffffff55;color:#fff}
+#soloBtn.on{border-color:#e8c57499;background:#2a2313e6;color:#f6e7bd}
+#soloHint{font:500 10.5px/1.2 "Hanken Grotesk",system-ui,sans-serif;color:#93a5b8;
+  max-width:230px}
+#soloHint[hidden]{display:none}
+@media (max-width:760px){
+  #soloBar{bottom:auto;top:8px;left:8px}
+  #soloHint{display:none}
+}
+</style>
+<script id="caps-solo">
+/* ===== caps-solo · topes de seguridad y modo solitario =====
+   250 fichas por jugador · 400 permanentes por tablero · 75 rondas.
+   Solitario: la IA no juega; sus turnos pasan solos (localStorage['tcg_solo_mode']).
+
+   Solo envuelve `spawnToken`, `renderBoard`, `finishAiTurn` y `aiTurn` una vez, al
+   cargar. Las otras capas (`js/ai_upgrade.js`, el instalador de `renderBoard`)
+   envuelven después, pero todas llaman a la función que envuelven (`await
+   baseTurn(...)`, `rbBase.apply(...)`), así que esta capa sigue ejecutándose: no
+   hace falta reengancharse por temporizador ni marcar los envoltorios. */
+(function () {
+  'use strict';
+
+  var MAX_TOKENS = 250;     /* por jugador, como Arena */
+  var MAX_PERM = 400;       /* permanentes en un tablero */
+  var MAX_ROUNDS = 75;      /* rondas completas */
+
+  var TXT = {
+    es: {
+      solo: 'Solitario',
+      soloOn: 'Solitario · IA fuera',
+      youName: 'Tú', aiName: 'La IA',
+      tip: 'Jugar sin rival: la IA pasa turno y tú haces todo. Se recuerda.',
+      hint: 'La IA no juega. Sus turnos pasan solos.',
+      onLog: 'Modo solitario: la IA no juega.',
+      offLog: 'Modo solitario desactivado: la IA vuelve a jugar.',
+      tok: 'Tope de 250 fichas por jugador: las demás no se crean.',
+      perm: '{p} llega a 400 permanentes: la partida se cierra a su favor.',
+      rounds: '75 rondas: gana quien tiene más vida ({you} a {ai}).',
+      tieT: 'Tablas',
+      tieP: 'Se acabaron las 75 rondas con las vidas igualadas.'
+    },
+    en: {
+      solo: 'Solitaire',
+      soloOn: 'Solitaire · no AI',
+      youName: 'You', aiName: 'The AI',
+      tip: 'Play without an opponent: the AI passes, you do everything. Remembered.',
+      hint: 'The AI does not play. Its turns pass on their own.',
+      onLog: 'Solitaire mode: the AI does not play.',
+      offLog: 'Solitaire off: the AI plays again.',
+      tok: 'Limit of 250 tokens per player: the rest are not created.',
+      perm: '{p} reaches 400 permanents: the game ends in their favour.',
+      rounds: '75 rounds: the higher life total wins ({you} to {ai}).',
+      tieT: 'Draw',
+      tieP: 'The 75 rounds ran out with life totals level.'
+    },
+    fr: {
+      solo: 'Solitaire',
+      soloOn: 'Solitaire · sans IA',
+      youName: 'Vous', aiName: 'L’IA',
+      tip: 'Jouer sans adversaire : l’IA passe, vous faites tout. Mémorisé.',
+      hint: 'L’IA ne joue pas. Ses tours passent seuls.',
+      onLog: 'Mode solitaire : l’IA ne joue pas.',
+      offLog: 'Mode solitaire désactivé : l’IA rejoue.',
+      tok: 'Limite de 250 jetons par joueur : les autres ne sont pas créés.',
+      perm: '{p} atteint 400 permanents : la partie se termine en sa faveur.',
+      rounds: '75 tours : la vie la plus haute gagne ({you} à {ai}).',
+      tieT: 'Égalité',
+      tieP: 'Les 75 tours sont écoulés à égalité de points de vie.'
+    }
+  };
+
+  function lang() {
+    try { if (typeof LANG !== 'undefined' && LANG) return LANG; } catch (e) {}
+    return 'es';
+  }
+  function tr(k, v) {
+    var d = TXT[lang()] || TXT.es;
+    var s = d[k] || TXT.es[k];
+    if (!v) return s;
+    return s.replace(/\{(\w+)\}/g, function (m, x) { return v[x] != null ? v[x] : m; });
+  }
+  function say(s) { try { if (typeof logLine === 'function') logLine(s, 'sys'); } catch (e) {} }
+  function alive() { try { return typeof G !== 'undefined' && G && !G.over; } catch (e) { return false; } }
+  function playerName(who) {
+    try {
+      var p = who === 'you' ? G.you : G.ai;
+      return (p && p.name) || (who === 'you' ? tr('youName') : tr('aiName'));
+    } catch (e) { return who; }
+  }
+
+  /* ---------- fin de partida con un motivo ---------- */
+  function finish(winner, why) {
+    if (!alive()) return;
+    say(why);
+    if ((winner === 'you' || winner === 'ai') && typeof endGame === 'function') {
+      endGame(winner);
+      return;
+    }
+    /* tablas: el motor no tiene ese final, así que se pinta a mano */
+    G.over = true;
+    var t = document.getElementById('jOverT'), p = document.getElementById('jOverP');
+    if (t) t.textContent = tr('tieT');
+    if (p) p.textContent = tr('tieP');
+    var o = document.getElementById('jOver');
+    if (o) o.classList.add('on');
+    try { if (typeof renderBoard === 'function') renderBoard(); } catch (e) {}
+  }
+
+  /* ---------- tope de fichas ---------- */
+  var warnedTok = false;
+  if (typeof window.spawnToken === 'function') {
+    var spawn = window.spawnToken;
+    window.spawnToken = function (P) {
+      try {
+        if (P && P.bf) {
+          var n = 0;
+          for (var i = 0; i < P.bf.length; i++) if (P.bf[i] && P.bf[i].token) n++;
+          if (n >= MAX_TOKENS) {
+            if (!warnedTok) { warnedTok = true; say(tr('tok')); }
+            return null;
+          }
+        }
+      } catch (e) {}
+      return spawn.apply(this, arguments);
+    };
+  }
+
+  /* ---------- tope de permanentes (se cierra en el siguiente cambio de fase) ---------- */
+  var overPerm = null, lastPhase = null;
+  if (typeof window.renderBoard === 'function') {
+    var boardPaint = window.renderBoard;
+    window.renderBoard = function () {
+      var out = boardPaint.apply(this, arguments);
+      try {
+        if (alive()) {
+          if (!overPerm && G.you.bf.length > MAX_PERM) overPerm = 'you';
+          if (!overPerm && G.ai.bf.length > MAX_PERM) overPerm = 'ai';
+          var ph = G.phase;
+          if (overPerm && lastPhase && ph !== lastPhase) {
+            var who = overPerm; overPerm = null;
+            finish(who, tr('perm', { p: playerName(who) }));
+          }
+          lastPhase = ph;
+        }
+      } catch (e) {}
+      return out;
+    };
+  }
+
+  /* ---------- tope de rondas ---------- */
+  if (typeof window.finishAiTurn === 'function') {
+    var endAi = window.finishAiTurn;
+    window.finishAiTurn = function () {
+      try {
+        if (alive() && G.turnNo >= MAX_ROUNDS) {
+          var y = G.you.life, a = G.ai.life;
+          finish(y > a ? 'you' : a > y ? 'ai' : 'draw', tr('rounds', { you: y, ai: a }));
+          return;
+        }
+      } catch (e) {}
+      return endAi.apply(this, arguments);
+    };
+  }
+
+  /* ---------- solitario: la IA pasa turno ---------- */
+  if (typeof window.aiTurn === 'function') {
+    var runAi = window.aiTurn;
+    window.aiTurn = function () {
+      if (!window.__soloMode) return runAi.apply(this, arguments);
+      if (!alive()) return;
+      try {
+        if (typeof untapAll === 'function') untapAll(G.ai);
+        say(tr('hint'));
+        if (typeof renderBoard === 'function') renderBoard();
+      } catch (e) {}
+      return new Promise(function (res) {
+        setTimeout(function () {
+          try { if (typeof finishAiTurn === 'function') finishAiTurn(); } catch (e) {}
+          res();
+        }, 400);
+      });
+    };
+  }
+
+  /* ---------- pastilla ---------- */
+  function paintBar() {
+    var b = document.getElementById('soloBtn');
+    if (!b) return;
+    var on = !!window.__soloMode;
+    b.textContent = on ? tr('soloOn') : tr('solo');
+    b.title = tr('tip');
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.classList.toggle('on', on);
+    var h = document.getElementById('soloHint');
+    if (h) h.hidden = !on;
+  }
+
+  function mount() {
+    if (!document.getElementById('soloBar')) {
+      var bar = document.createElement('div');
+      bar.id = 'soloBar';
+      bar.innerHTML = '<button type="button" id="soloBtn"></button><span id="soloHint" hidden></span>';
+      document.body.appendChild(bar);
+      bar.querySelector('#soloHint').textContent = tr('hint');
+      bar.querySelector('#soloBtn').addEventListener('click', function () {
+        window.__soloMode = !window.__soloMode;
+        try { localStorage.setItem('tcg_solo_mode', window.__soloMode ? '1' : '0'); } catch (e) {}
+        say(window.__soloMode ? tr('onLog') : tr('offLog'));
+        paintBar();
+      });
+    }
+    paintBar();
+  }
+
+  try { window.__soloMode = localStorage.getItem('tcg_solo_mode') === '1'; } catch (e) { window.__soloMode = false; }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
+  else mount();
+})();
+</script>
+
+<style id="rules-core-css">@import url("css/rules_core.css?v=20261130h");</style>
+<script id="rules-core" src="js/rules_core.js?v=20261130n"></script>
 </body>
 </html>
