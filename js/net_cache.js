@@ -1,4 +1,4 @@
-/* ===== Caché de red compartida (los cuatro tableros) =====
+/* ===== Caché de red compartida (el tablero único) =====
    Envuelve `api()` —el único punto por el que los tableros piden datos a Scryfall— con:
      · caché en memoria para TODAS las respuestas de la sesión (una búsqueda de set entero
        pesa ~1 MB: guardarla en disco no cabe y no compensa),

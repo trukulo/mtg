@@ -1,4 +1,4 @@
-/* Forge compatibility core for Magic TCG.
+/* Forge compatibility core for Magic TruTools.
  * Independent JavaScript implementation. It does not copy Card-Forge Java
  * implementation or its engine-specific card scripts.
  */

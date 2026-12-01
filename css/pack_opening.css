@@ -1,0 +1,399 @@
+/* =========================================================
+   Abrir sobres · capa de sensaciones (po-)
+   Un sobre que se abre de verdad: pestaña que se rompe, luz,
+   cartas que se voltean una a una y brillo según la rareza.
+   Todo CSS + Web Audio; nada de imágenes ni dependencias.
+   ========================================================= */
+
+.po-overlay{
+  position:fixed;inset:0;z-index:80;display:none;
+  color:#e9e3d4;
+  font:400 15px/1.5 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:
+    radial-gradient(ellipse 60% 45% at 50% 38%, #1b2b38 0%, #0a1117 45%, #04070a 100%),
+    #04070a;
+  overflow:hidden;
+  -webkit-tap-highlight-color:transparent;
+}
+.po-overlay.on{display:block}
+.po-overlay::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 70% 55% at 50% 40%, transparent 40%, #000000aa 100%);
+}
+.po-overlay:focus{outline:none}
+
+/* ---------- mesa y foco ---------- */
+.po-glow{
+  position:absolute;left:50%;top:42%;width:min(760px,92vw);height:min(760px,92vw);
+  transform:translate(-50%,-50%) scale(.7);opacity:0;pointer-events:none;
+  background:radial-gradient(circle, #ffe9b455 0%, #e8c57422 38%, transparent 68%);
+  transition:opacity .5s ease, transform .6s ease;
+}
+.po-overlay[data-phase="tear"] .po-glow,
+.po-overlay[data-phase="reveal"] .po-glow,
+.po-overlay[data-phase="done"] .po-glow{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+.po-stage{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  perspective:1100px;display:flex;flex-direction:column;align-items:center;gap:22px;
+  transition:opacity .35s ease, transform .5s ease;
+}
+.po-overlay[data-phase="tear"] .po-stage,
+.po-overlay[data-phase="reveal"] .po-stage,
+.po-overlay[data-phase="done"] .po-stage{opacity:0;transform:translate(-50%,-50%) scale(.86);pointer-events:none}
+
+/* ---------- el sobre ---------- */
+.po-pack{
+  position:relative;width:min(280px,64vw);aspect-ratio:5/7;
+  transform-style:preserve-3d;
+  transition:transform .18s ease-out;
+  cursor:grab;user-select:none;
+  filter:drop-shadow(0 30px 50px #000a);
+  animation:po-pack-in .55s cubic-bezier(.2,.9,.25,1) both;
+}
+.po-pack:active{cursor:grabbing}
+@keyframes po-pack-in{from{opacity:0;transform:translateY(28px) rotateX(18deg) scale(.92)}to{opacity:1;transform:none}}
+
+.po-pack-body{
+  position:absolute;inset:0;border-radius:10px;overflow:hidden;
+  background:
+    linear-gradient(160deg,#1d3a4d 0%,#0f2230 42%,#0a1620 100%);
+  border:1px solid #ffffff26;
+  box-shadow:inset 0 1px 0 #ffffff33, inset 0 0 40px #00000080;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+}
+/* vetas de foil */
+.po-pack-body::before{
+  content:"";position:absolute;inset:-40%;
+  background:linear-gradient(115deg,transparent 34%,#ffffff22 46%,#ffffff05 52%,transparent 62%);
+  animation:po-foil 5.5s linear infinite;
+}
+@keyframes po-foil{from{transform:translateX(-35%) rotate(2deg)}to{transform:translateX(35%) rotate(2deg)}}
+
+.po-pack-art{
+  position:absolute;inset:14% 10% 30%;border-radius:8px;
+  background:
+    radial-gradient(circle at 50% 32%, #ffe6a866 0%, transparent 58%),
+    conic-gradient(from 210deg at 50% 45%, #2a4a63, #13212c 40%, #2f5876 70%, #13212c 100%);
+  border:1px solid #ffffff1f;
+  box-shadow:inset 0 0 30px #00000099;
+}
+.po-pack-art::after{
+  content:"✦";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  font-size:54px;color:#f3dfa9;text-shadow:0 0 26px #ffd98c99;
+  animation:po-pulse 2.6s ease-in-out infinite;
+}
+@keyframes po-pulse{0%,100%{opacity:.72;transform:translate(-50%,-50%) scale(1)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}}
+
+.po-pack-name{
+  position:absolute;left:0;right:0;bottom:34px;text-align:center;padding:0 12px;
+  font:700 15px/1.15 "Fraunces",Georgia,serif;color:#f7f2e3;letter-spacing:.01em;
+  text-shadow:0 2px 10px #000;
+}
+.po-pack-sub{
+  position:absolute;left:0;right:0;bottom:16px;text-align:center;
+  font:600 9.5px/1 "Hanken Grotesk",sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#9fb2c0;
+}
+.po-pack-sheen{
+  position:absolute;inset:0;border-radius:10px;pointer-events:none;
+  background:linear-gradient(180deg,#ffffff14,#00000000 30%,#00000000 70%,#00000055);
+}
+
+/* pestaña de abrir */
+.po-strip{
+  position:absolute;left:0;right:0;top:0;height:26px;border-radius:10px 10px 0 0;
+  background:repeating-linear-gradient(90deg,#e8c574 0 6px,#c9a355 6px 12px);
+  border-bottom:2px dashed #00000055;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  box-shadow:0 2px 0 #00000066;
+  transition:transform .45s cubic-bezier(.3,.7,.2,1), opacity .45s ease;
+}
+.po-strip span{
+  font:700 8.5px/1 "Hanken Grotesk",sans-serif;letter-spacing:.24em;text-transform:uppercase;
+  color:#2a1f07;opacity:.85;
+}
+.po-strip::after{
+  content:"";position:absolute;left:8%;right:8%;top:50%;height:1px;
+  background:repeating-linear-gradient(90deg,#00000066 0 4px,transparent 4px 9px);
+}
+.po-pack:hover .po-strip{transform:translateY(-2px)}
+.po-overlay[data-phase="tear"] .po-strip{transform:translateY(-160%) rotate(-7deg);opacity:0}
+
+/* rotura: el sobre se abre y desaparece */
+.po-overlay[data-phase="tear"] .po-pack{animation:po-rip .75s cubic-bezier(.3,.8,.2,1) forwards}
+@keyframes po-rip{
+  0%{transform:scale(1)}
+  28%{transform:scale(1.05) rotate(-1deg)}
+  55%{transform:scale(1.02) rotate(1.2deg)}
+  100%{transform:translateY(-40px) scale(.82) rotate(3deg);opacity:0}
+}
+
+.po-hint{
+  margin:0;font:600 11px/1.4 "Hanken Grotesk",sans-serif;letter-spacing:.14em;text-transform:uppercase;
+  color:#93a1ae;text-align:center;
+}
+.po-overlay[data-phase="tear"] .po-hint,
+.po-overlay[data-phase="reveal"] .po-hint,
+.po-overlay[data-phase="done"] .po-hint{opacity:0;transition:opacity .25s}
+
+/* ---------- destello y chispas ---------- */
+.po-flash{
+  position:absolute;inset:0;pointer-events:none;opacity:0;
+  background:radial-gradient(circle at 50% 44%, #fff8e6 0%, #ffe3a0 22%, transparent 62%);
+}
+.po-flash.go{animation:po-flash .55s ease-out}
+@keyframes po-flash{0%{opacity:0}18%{opacity:.92}100%{opacity:0}}
+
+.po-burst{position:absolute;left:50%;top:44%;width:0;height:0;pointer-events:none}
+.po-burst i{
+  position:absolute;left:0;top:0;width:7px;height:7px;border-radius:50%;
+  background:radial-gradient(circle,#fff5d6,#e8c574);
+  box-shadow:0 0 10px #ffd98cbb;
+  animation:po-spark .85s cubic-bezier(.15,.7,.3,1) forwards;
+}
+@keyframes po-spark{
+  0%{opacity:0;transform:translate(0,0) scale(.4)}
+  15%{opacity:1}
+  100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1.1)}
+}
+
+/* ---------- carta en el foco ---------- */
+.po-spot{
+  position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);
+  width:min(310px,70vw);aspect-ratio:5/7;
+  perspective:1400px;opacity:0;pointer-events:none;
+  transition:opacity .3s ease, transform .35s ease;
+}
+.po-overlay[data-phase="reveal"] .po-spot,
+.po-overlay[data-phase="done"] .po-spot{opacity:1;pointer-events:auto}
+.po-overlay[data-phase="reveal"] .po-spot{cursor:pointer}
+
+.po-flip{
+  position:relative;width:100%;height:100%;transform-style:preserve-3d;
+  transform:rotateY(180deg);
+  transition:transform .62s cubic-bezier(.2,.8,.2,1);
+}
+.po-flip.front{transform:rotateY(0deg)}
+.po-face{
+  position:absolute;inset:0;border-radius:12px;overflow:hidden;
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  box-shadow:0 26px 46px #000a;
+}
+.po-back{
+  transform:rotateY(180deg);
+  background:
+    radial-gradient(circle at 50% 42%, #24435a 0%, #0d1a24 60%, #071018 100%);
+  border:1px solid #ffffff26;
+  display:grid;place-items:center;
+}
+.po-back::before{
+  content:"✦";font-size:46px;color:#e8c574cc;text-shadow:0 0 24px #ffd98c88;
+}
+.po-back::after{
+  content:"";position:absolute;inset:8px;border-radius:8px;border:1px solid #ffffff14;
+}
+
+/* ---------- la carta ---------- */
+.po-card{
+  position:relative;width:100%;height:100%;border-radius:12px;padding:2px;
+  background:linear-gradient(160deg,#6b7783,#2a333c);
+  transition:box-shadow .3s ease;
+}
+.po-card-inner{
+  position:relative;height:100%;border-radius:10px;overflow:hidden;
+  background:linear-gradient(170deg,#121b23,#080d12);
+  display:flex;flex-direction:column;
+  border:1px solid #ffffff1a;
+}
+.po-card.r-common{background:linear-gradient(160deg,#7d8894,#333c45)}
+.po-card.r-uncommon{background:linear-gradient(160deg,#8fb6cf,#2c4353)}
+.po-card.r-rare{background:linear-gradient(160deg,#f0d894,#8a6d33)}
+.po-card.r-mythic{background:linear-gradient(160deg,#ffb37a,#8a3a2a)}
+.po-card.r-rare .po-card-inner,
+.po-card.r-mythic .po-card-inner{box-shadow:inset 0 0 0 1px #ffffff22}
+/* carta real: la imagen ocupa la cara entera y el marco lleva el color de rareza */
+.po-card.real{padding:3px}
+.po-card.real .po-img{
+  position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);
+  object-fit:cover;border-radius:9px;display:block;background:#0b1117;
+}
+.po-card.real.r-rare{background:linear-gradient(160deg,#f0d894,#8a6d33)}
+.po-card.real.r-mythic{background:linear-gradient(160deg,#ffb37a,#8a3a2a)}
+
+/* la insignia «nueva» va arriba a la izquierda: el nombre le deja sitio */
+.po-card-inner:has(.po-new) .po-name{padding-left:58px}
+.po-name{
+  display:block;padding:9px 10px 6px;font:700 13.5px/1.2 "Hanken Grotesk",sans-serif;
+  color:#f2ece0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  background:linear-gradient(180deg,#ffffff12,#ffffff00);
+}
+.po-mana{position:absolute;right:8px;top:8px;display:flex;gap:2px}
+.po-mana .mpip{width:14px;height:14px;font-size:8px}
+
+.po-art{
+  position:relative;margin:0 8px;height:42%;border-radius:7px;overflow:hidden;
+  background:linear-gradient(160deg,#2b4256,#101a22);
+  border:1px solid #ffffff14;
+}
+.po-art::after{
+  content:"";position:absolute;inset:0;
+  background:radial-gradient(circle at 50% 30%, #ffffff22, transparent 62%);
+}
+.po-art .po-mark{
+  position:absolute;right:-4px;top:50%;transform:translateY(-50%);
+  font:700 108px/1 "Hanken Grotesk",sans-serif;font-style:normal;
+  color:#ffffff12;text-shadow:0 0 30px #ffffff10;pointer-events:none;user-select:none;
+}
+.po-art b{
+  position:absolute;left:8px;bottom:6px;font:700 9px/1 "Hanken Grotesk",sans-serif;
+  letter-spacing:.18em;text-transform:uppercase;color:#dbe7f0cc;
+}
+.po-type{
+  padding:7px 10px 2px;font:600 10.5px/1.25 "Hanken Grotesk",sans-serif;color:#a9b8c4;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.po-oracle{
+  padding:2px 10px 8px;font:400 10px/1.4 "Hanken Grotesk",sans-serif;color:#cfd9e4;
+  overflow:hidden;flex:1;
+}
+.po-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  padding:6px 10px;border-top:1px solid #ffffff12;
+  font:700 8.5px/1 "Hanken Grotesk",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#93a1ae;
+}
+.po-gem{width:11px;height:11px;border-radius:50%;background:#7d8894;box-shadow:0 0 8px #ffffff33}
+.po-card.r-uncommon .po-gem{background:#8fb6cf;box-shadow:0 0 8px #8fb6cf99}
+.po-card.r-rare .po-gem{background:#e8c574;box-shadow:0 0 10px #e8c574cc}
+.po-card.r-mythic .po-gem{background:#ff9b6b;box-shadow:0 0 12px #ff9b6bcc}
+
+.po-new{
+  position:absolute;left:8px;top:8px;z-index:3;
+  font:700 8px/1 "Hanken Grotesk",sans-serif;letter-spacing:.12em;text-transform:uppercase;
+  color:#1a1206;background:linear-gradient(180deg,#f6e7bb,#d8b45f);border-radius:4px;padding:3px 5px;
+  box-shadow:0 2px 8px #0006;
+}
+
+/* brillo según rareza, encima de la carta */
+.po-shine{position:absolute;inset:0;border-radius:12px;pointer-events:none;opacity:0}
+.po-card.r-rare .po-shine,
+.po-card.r-mythic .po-shine{opacity:1}
+.po-card.r-rare .po-shine{
+  background:linear-gradient(115deg,transparent 30%,#fff2c966 45%,transparent 60%);
+  background-size:260% 260%;animation:po-shine 3.4s ease-in-out infinite;
+}
+.po-card.r-mythic .po-shine{
+  background:linear-gradient(115deg,transparent 26%,#ffd0a899 44%,#fff6e0aa 50%,transparent 64%);
+  background-size:260% 260%;animation:po-shine 2.1s ease-in-out infinite;
+}
+@keyframes po-shine{0%{background-position:120% 0}100%{background-position:-20% 0}}
+
+/* aura al voltear */
+.po-flip.front .po-card.r-rare{box-shadow:0 0 0 1px #e8c57466,0 0 34px #e8c57455,0 26px 46px #000a}
+.po-flip.front .po-card.r-mythic{box-shadow:0 0 0 1px #ff9b6b88,0 0 52px #ff8f5a66,0 26px 46px #000a}
+
+/* ---------- bandeja de reveladas ---------- */
+/* las reveladas se colocan en dos filas centradas, como un abanico sobre la mesa */
+.po-tray{
+  position:absolute;left:0;right:0;bottom:88px;max-width:560px;margin:0 auto;
+  display:flex;align-items:flex-end;justify-content:center;flex-wrap:wrap;gap:6px;
+  padding:0 14px;max-height:196px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;
+  opacity:0;transition:opacity .3s ease;
+}
+.po-overlay[data-phase="reveal"] .po-tray,
+.po-overlay[data-phase="done"] .po-tray{opacity:1}
+.po-tray .po-mini{
+  flex:0 0 auto;width:56px;aspect-ratio:5/7;border-radius:6px;overflow:hidden;
+  border:1px solid #ffffff1f;background:#0b1117;
+  animation:po-mini-in .35s cubic-bezier(.2,.9,.25,1) both;
+  position:relative;
+}
+@keyframes po-mini-in{from{opacity:0;transform:translateY(18px) scale(.8)}to{opacity:1;transform:none}}
+.po-mini .po-mini-name{
+  position:absolute;left:0;right:0;bottom:0;padding:2px 3px;
+  font:600 6.5px/1.15 "Hanken Grotesk",sans-serif;color:#e6eef7;
+  background:linear-gradient(180deg,transparent,#000000dd 40%);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.po-mini.r-rare{border-color:#e8c57488;box-shadow:0 0 12px #e8c57444}
+.po-mini.r-mythic{border-color:#ff9b6baa;box-shadow:0 0 16px #ff8f5a55}
+.po-mini.r-uncommon{border-color:#8fb6cf66}
+
+/* al terminar, el montón pasa al centro de la mesa */
+.po-overlay[data-phase="done"] .po-tray{
+  bottom:auto;top:50%;transform:translateY(-50%);max-width:640px;max-height:none;
+}
+.po-overlay[data-phase="done"] .po-tray .po-mini{width:70px}
+.po-mini i{position:absolute;left:4px;top:4px;width:6px;height:6px;border-radius:50%;background:#e8c574;box-shadow:0 0 6px #e8c574}
+
+/* ---------- barra inferior ---------- */
+.po-bar{
+  position:absolute;left:0;right:0;bottom:0;padding:14px 18px calc(14px + env(safe-area-inset-bottom));
+  display:flex;align-items:center;gap:10px;justify-content:center;flex-wrap:wrap;
+  background:linear-gradient(180deg,transparent,#04070acc 55%);
+  opacity:0;transform:translateY(8px);pointer-events:none;
+  transition:opacity .3s ease, transform .3s ease;
+}
+.po-overlay[data-phase="reveal"] .po-bar,
+.po-overlay[data-phase="done"] .po-bar{opacity:1;transform:none;pointer-events:auto}
+.po-count{
+  font:700 11px/1 "Hanken Grotesk",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#93a1ae;
+  margin-right:4px;
+}
+.po-btn{
+  cursor:pointer;border:0;border-radius:10px;padding:11px 16px;
+  font:700 13px/1 "Hanken Grotesk",sans-serif;color:#1a1206;
+  background:linear-gradient(180deg,#f6e7bb,#d8b45f);box-shadow:0 2px 0 #8a6d33;
+  transition:filter .15s,transform .1s;
+}
+.po-btn:hover{filter:brightness(1.06)}
+.po-btn:active{transform:translateY(1px);box-shadow:0 1px 0 #8a6d33}
+.po-btn.ghost{background:#ffffff10;color:#cfdae5;border:1px solid #ffffff26;box-shadow:none}
+.po-btn.ghost:hover{background:#ffffff1c}
+.po-btn:disabled{opacity:.45;cursor:default;box-shadow:none}
+.po-btn:focus-visible{outline:2px solid #e8c574;outline-offset:2px}
+
+/* resumen final, dentro de la barra */
+.po-summary{
+  display:none;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;
+  padding:8px 14px;border-radius:999px;background:#0b141bee;border:1px solid #e8c57444;
+}
+.po-overlay[data-phase="done"] .po-summary{display:flex}
+.po-summary b{font:700 12px/1 "Hanken Grotesk",sans-serif;letter-spacing:.06em;color:#f4e3b4}
+.po-summary span{font:600 11px/1 "Hanken Grotesk",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#93a1ae}
+
+/* confeti de mítica */
+.po-confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.po-confetti i{
+  position:absolute;top:-16px;width:8px;height:12px;border-radius:2px;opacity:0;
+  animation:po-conf 1.7s ease-in forwards;
+}
+@keyframes po-conf{
+  0%{opacity:0;transform:translateY(0) rotate(0)}
+  10%{opacity:1}
+  100%{opacity:0;transform:translateY(88vh) rotate(540deg)}
+}
+
+/* aviso para lectores de pantalla */
+.po-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- sin movimiento ---------- */
+@media (prefers-reduced-motion: reduce){
+  .po-pack-body::before,.po-pack-art::after,.po-card .po-shine{animation:none!important}
+  .po-pack,.po-pack-in{animation:none!important}
+  .po-flip{transition:none}
+  .po-burst,.po-confetti{display:none}
+  .po-overlay[data-phase="tear"] .po-pack{animation:none!important;opacity:0}
+}
+
+/* ---------- pantallas bajas y móvil ---------- */
+@media (max-height:700px){
+  .po-tray{bottom:76px;max-height:150px}
+  .po-spot{width:min(250px,58vw);top:40%}
+  .po-pack{width:min(220px,52vw)}
+}
+@media (max-width:560px){
+  .po-tray{bottom:96px;max-width:100%}
+  .po-spot{width:min(270px,72vw);top:40%}
+  .po-bar{padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+  .po-summary{bottom:160px;left:12px;right:12px;transform:none}
+}

@@ -1,0 +1,1112 @@
+{
+ "name": "Cube Draft Brawl",
+ "id": "cube_brawl",
+ "players": [
+  2,
+  3,
+  4
+ ],
+ "life": {
+  "2": 25,
+  "3": 30,
+  "4": 30
+ },
+ "deckSize": 40,
+ "commanders": [
+  {
+   "name": "Vega, the Watcher",
+   "set": "KHM"
+  },
+  {
+   "name": "Harbin, Vanguard Aviator",
+   "set": "BRO"
+  },
+  {
+   "name": "Anowon, the Ruin Thief",
+   "set": "ZNR"
+  },
+  {
+   "name": "Krydle of Baldur's Gate",
+   "set": "AFR"
+  },
+  {
+   "name": "Mahadi, Emporium Master",
+   "set": "CLB"
+  },
+  {
+   "name": "Juri, Master of the Revue",
+   "set": "CMR"
+  },
+  {
+   "name": "Kardur, Doomscourge",
+   "set": "KHM"
+  },
+  {
+   "name": "Grumgully, the Generous",
+   "set": "ELD"
+  },
+  {
+   "name": "Ruby, Daring Tracker",
+   "set": "WOE"
+  },
+  {
+   "name": "Trelasarra, Moon Dancer",
+   "set": "AFR"
+  },
+  {
+   "name": "Cadira, Caller of the Small",
+   "set": "CLB"
+  },
+  {
+   "name": "Emiel the Blessed",
+   "set": "JMP"
+  },
+  {
+   "name": "Killian, Ink Duelist",
+   "set": "STX"
+  },
+  {
+   "name": "Thalisse, Reverent Medium",
+   "set": "CMR"
+  },
+  {
+   "name": "Vadrik, Astral Archmage",
+   "set": "MID"
+  },
+  {
+   "name": "Captain Storm, Cosmium Raider",
+   "set": "LCI"
+  },
+  {
+   "name": "Kaza, Roil Chaser",
+   "set": "ZNR"
+  },
+  {
+   "name": "Dina, Soul Steeper",
+   "set": "STX"
+  },
+  {
+   "name": "Lathril, Blade of the Elves",
+   "set": "KHM"
+  },
+  {
+   "name": "Reyav, Master Smith",
+   "set": "CMR"
+  },
+  {
+   "name": "Akiri, Fearless Voyager",
+   "set": "ZNR"
+  },
+  {
+   "name": "Zimone, Quandrix Prodigy",
+   "set": "STX"
+  },
+  {
+   "name": "Tatyova, Benthic Druid",
+   "set": "DOM"
+  },
+  {
+   "name": "Imoti, Celebrant of Bounty",
+   "set": "CMR"
+  }
+ ],
+ "main": [
+  {
+   "name": "Thraben Inspector",
+   "set": "SOI"
+  },
+  {
+   "name": "Usher of the Fallen",
+   "set": "KHM"
+  },
+  {
+   "name": "Dauntless Bodyguard",
+   "set": "DOM"
+  },
+  {
+   "name": "Skrelv, Defector Mite",
+   "set": "ONE"
+  },
+  {
+   "name": "Ephemerate",
+   "set": "MH1"
+  },
+  {
+   "name": "Swords to Plowshares",
+   "set": "CMR"
+  },
+  {
+   "name": "Path to Exile",
+   "set": "2XM"
+  },
+  {
+   "name": "Valorous Stance",
+   "set": "VOW"
+  },
+  {
+   "name": "Kor Cartographer",
+   "set": "CMR"
+  },
+  {
+   "name": "Inspiring Overseer",
+   "set": "SNC"
+  },
+  {
+   "name": "Spirited Companion",
+   "set": "NEO"
+  },
+  {
+   "name": "Wall of Omens",
+   "set": "EMA"
+  },
+  {
+   "name": "Flickerwisp",
+   "set": "EMA"
+  },
+  {
+   "name": "Sun Titan",
+   "set": "C21"
+  },
+  {
+   "name": "Reverent Hoplite",
+   "set": "THB"
+  },
+  {
+   "name": "Felidar Retreat",
+   "set": "ZNR"
+  },
+  {
+   "name": "Prison Realm",
+   "set": "WAR"
+  },
+  {
+   "name": "Oblivion Ring",
+   "set": "MM2"
+  },
+  {
+   "name": "Banishing Light",
+   "set": "THB"
+  },
+  {
+   "name": "Generous Gift",
+   "set": "MH1"
+  },
+  {
+   "name": "Fateful Absence",
+   "set": "MID"
+  },
+  {
+   "name": "Cathars' Crusade",
+   "set": "JMP"
+  },
+  {
+   "name": "Intrepid Adversary",
+   "set": "MID"
+  },
+  {
+   "name": "Adeline, Resplendent Cathar",
+   "set": "MID"
+  },
+  {
+   "name": "Welcoming Vampire",
+   "set": "VOW"
+  },
+  {
+   "name": "Mentor of the Meek",
+   "set": "2X2"
+  },
+  {
+   "name": "Cloudgoat Ranger",
+   "set": "MMA"
+  },
+  {
+   "name": "Angel of Vitality",
+   "set": "JMP"
+  },
+  {
+   "name": "Daxos, Blessed by the Sun",
+   "set": "THB"
+  },
+  {
+   "name": "Heliod's Pilgrim",
+   "set": "THB"
+  },
+  {
+   "name": "All That Glitters",
+   "set": "ELD"
+  },
+  {
+   "name": "Ethereal Armor",
+   "set": "RTR"
+  },
+  {
+   "name": "Danitha Capashen, Paragon",
+   "set": "DOM"
+  },
+  {
+   "name": "Sram, Senior Edificer",
+   "set": "AER"
+  },
+  {
+   "name": "Armored Skyhunter",
+   "set": "CMR"
+  },
+  {
+   "name": "Make a Stand",
+   "set": "CMR"
+  },
+  {
+   "name": "Ponder",
+   "set": "C21"
+  },
+  {
+   "name": "Preordain",
+   "set": "CMR"
+  },
+  {
+   "name": "Opt",
+   "set": "XLN"
+  },
+  {
+   "name": "Consider",
+   "set": "MID"
+  },
+  {
+   "name": "Counterspell",
+   "set": "CMR"
+  },
+  {
+   "name": "Negate",
+   "set": "ZNR"
+  },
+  {
+   "name": "Arcane Denial",
+   "set": "CMR"
+  },
+  {
+   "name": "Essence Scatter",
+   "set": "IKO"
+  },
+  {
+   "name": "Reality Shift",
+   "set": "FRF"
+  },
+  {
+   "name": "Pongify",
+   "set": "TSR"
+  },
+  {
+   "name": "Rapid Hybridization",
+   "set": "C21"
+  },
+  {
+   "name": "Resculpt",
+   "set": "STX"
+  },
+  {
+   "name": "Mulldrifter",
+   "set": "CMR"
+  },
+  {
+   "name": "Ghostly Flicker",
+   "set": "CMR"
+  },
+  {
+   "name": "Essence Flux",
+   "set": "SOI"
+  },
+  {
+   "name": "Thassa's Oracle",
+   "set": "THB"
+  },
+  {
+   "name": "Augur of Bolas",
+   "set": "WAR"
+  },
+  {
+   "name": "Sea Gate Oracle",
+   "set": "CMR"
+  },
+  {
+   "name": "Archaeomancer",
+   "set": "UMA"
+  },
+  {
+   "name": "Murmuring Mystic",
+   "set": "C20"
+  },
+  {
+   "name": "Talrand, Sky Summoner",
+   "set": "2X2"
+  },
+  {
+   "name": "Winged Words",
+   "set": "JMP"
+  },
+  {
+   "name": "Chart a Course",
+   "set": "XLN"
+  },
+  {
+   "name": "Fact or Fiction",
+   "set": "CMR"
+  },
+  {
+   "name": "Thirst for Discovery",
+   "set": "VOW"
+  },
+  {
+   "name": "Chemister's Insight",
+   "set": "C20"
+  },
+  {
+   "name": "Aetherize",
+   "set": "IMA"
+  },
+  {
+   "name": "River's Rebuke",
+   "set": "XLN"
+  },
+  {
+   "name": "Whelming Wave",
+   "set": "CMR"
+  },
+  {
+   "name": "Faerie Seer",
+   "set": "MH1"
+  },
+  {
+   "name": "Siren Stormtamer",
+   "set": "XLN"
+  },
+  {
+   "name": "Spectral Sailor",
+   "set": "JMP"
+  },
+  {
+   "name": "Malcolm, Keen-Eyed Navigator",
+   "set": "CMR"
+  },
+  {
+   "name": "Esior, Wardwing Familiar",
+   "set": "CMR"
+  },
+  {
+   "name": "Chasm Skulker",
+   "set": "C20"
+  },
+  {
+   "name": "Watcher for Tomorrow",
+   "set": "MH1"
+  },
+  {
+   "name": "Fatal Push",
+   "set": "2XM"
+  },
+  {
+   "name": "Go for the Throat",
+   "set": "BRO"
+  },
+  {
+   "name": "Doom Blade",
+   "set": "IMA"
+  },
+  {
+   "name": "Heartless Act",
+   "set": "IKO"
+  },
+  {
+   "name": "Feed the Swarm",
+   "set": "ZNR"
+  },
+  {
+   "name": "Tragic Slip",
+   "set": "EMA"
+  },
+  {
+   "name": "Village Rites",
+   "set": "KHM"
+  },
+  {
+   "name": "Deadly Dispute",
+   "set": "AFR"
+  },
+  {
+   "name": "Sign in Blood",
+   "set": "STA"
+  },
+  {
+   "name": "Night's Whisper",
+   "set": "5DN"
+  },
+  {
+   "name": "Read the Bones",
+   "set": "THS"
+  },
+  {
+   "name": "Ravenous Chupacabra",
+   "set": "A25"
+  },
+  {
+   "name": "Shriekmaw",
+   "set": "UMA"
+  },
+  {
+   "name": "Plaguecrafter",
+   "set": "C19"
+  },
+  {
+   "name": "Fleshbag Marauder",
+   "set": "CMR"
+  },
+  {
+   "name": "Vampire Nighthawk",
+   "set": "E02"
+  },
+  {
+   "name": "Gifted Aetherborn",
+   "set": "JMP"
+  },
+  {
+   "name": "Zulaport Cutthroat",
+   "set": "BFZ"
+  },
+  {
+   "name": "Blood Artist",
+   "set": "EMA"
+  },
+  {
+   "name": "Bastion of Remembrance",
+   "set": "IKO"
+  },
+  {
+   "name": "Gray Merchant of Asphodel",
+   "set": "THB"
+  },
+  {
+   "name": "Massacre Wurm",
+   "set": "2XM"
+  },
+  {
+   "name": "Noxious Gearhulk",
+   "set": "KLD"
+  },
+  {
+   "name": "Gonti, Lord of Luxury",
+   "set": "KLD"
+  },
+  {
+   "name": "Phyrexian Rager",
+   "set": "EMA"
+  },
+  {
+   "name": "Dusk Legion Zealot",
+   "set": "RIX"
+  },
+  {
+   "name": "Carrion Feeder",
+   "set": "MH1"
+  },
+  {
+   "name": "Mire Triton",
+   "set": "THB"
+  },
+  {
+   "name": "Reanimate",
+   "set": "UMA"
+  },
+  {
+   "name": "Animate Dead",
+   "set": "EMA"
+  },
+  {
+   "name": "Victimize",
+   "set": "CMR"
+  },
+  {
+   "name": "Dread Return",
+   "set": "TSR"
+  },
+  {
+   "name": "Unburial Rites",
+   "set": "UMA"
+  },
+  {
+   "name": "Oubliette",
+   "set": "2XM"
+  },
+  {
+   "name": "Dogged Pursuit",
+   "set": "KHM"
+  },
+  {
+   "name": "Ayara, First of Locthwain",
+   "set": "ELD"
+  },
+  {
+   "name": "Lightning Bolt",
+   "set": "2X2"
+  },
+  {
+   "name": "Abrade",
+   "set": "CMR"
+  },
+  {
+   "name": "Lightning Strike",
+   "set": "XLN"
+  },
+  {
+   "name": "Play with Fire",
+   "set": "MID"
+  },
+  {
+   "name": "Flame Slash",
+   "set": "CN2"
+  },
+  {
+   "name": "Fiery Impulse",
+   "set": "CMR"
+  },
+  {
+   "name": "Chain Reaction",
+   "set": "CMR"
+  },
+  {
+   "name": "Blasphemous Act",
+   "set": "CMR"
+  },
+  {
+   "name": "Pyroclasm",
+   "set": "A25"
+  },
+  {
+   "name": "Monastery Swiftspear",
+   "set": "BRO"
+  },
+  {
+   "name": "Goblin Guide",
+   "set": "2XM"
+  },
+  {
+   "name": "Dragon's Rage Channeler",
+   "set": "MH2"
+  },
+  {
+   "name": "Young Pyromancer",
+   "set": "2X2"
+  },
+  {
+   "name": "Guttersnipe",
+   "set": "CMR"
+  },
+  {
+   "name": "Thermo-Alchemist",
+   "set": "MID"
+  },
+  {
+   "name": "Firebrand Archer",
+   "set": "HOU"
+  },
+  {
+   "name": "Impulsive Pilferer",
+   "set": "CMR"
+  },
+  {
+   "name": "Captain Lannery Storm",
+   "set": "XLN"
+  },
+  {
+   "name": "Professional Face-Breaker",
+   "set": "SNC"
+  },
+  {
+   "name": "Big Score",
+   "set": "SNC"
+  },
+  {
+   "name": "Unexpected Windfall",
+   "set": "AFR"
+  },
+  {
+   "name": "Thrill of Possibility",
+   "set": "ELD"
+  },
+  {
+   "name": "Faithless Looting",
+   "set": "EMA"
+  },
+  {
+   "name": "Act on Impulse",
+   "set": "2X2"
+  },
+  {
+   "name": "Reckless Impulse",
+   "set": "VOW"
+  },
+  {
+   "name": "Wrenn's Resolve",
+   "set": "MOM"
+  },
+  {
+   "name": "Etali, Primal Storm",
+   "set": "RIX"
+  },
+  {
+   "name": "Inferno Titan",
+   "set": "C20"
+  },
+  {
+   "name": "Zealous Conscripts",
+   "set": "MM3"
+  },
+  {
+   "name": "Combat Celebrant",
+   "set": "AKH"
+  },
+  {
+   "name": "Breeches, Brazen Plunderer",
+   "set": "CMR"
+  },
+  {
+   "name": "Kediss, Emberclaw Familiar",
+   "set": "CMR"
+  },
+  {
+   "name": "Torbran, Thane of Red Fell",
+   "set": "ELD"
+  },
+  {
+   "name": "Feldon of the Third Path",
+   "set": "CMR"
+  },
+  {
+   "name": "Goblin Bombardment",
+   "set": "MH2"
+  },
+  {
+   "name": "Impact Tremors",
+   "set": "DTK"
+  },
+  {
+   "name": "Llanowar Elves",
+   "set": "DOM"
+  },
+  {
+   "name": "Elvish Mystic",
+   "set": "CMR"
+  },
+  {
+   "name": "Fyndhorn Elves",
+   "set": "CMR"
+  },
+  {
+   "name": "Birds of Paradise",
+   "set": "CN2"
+  },
+  {
+   "name": "Arbor Elf",
+   "set": "A25"
+  },
+  {
+   "name": "Sakura-Tribe Elder",
+   "set": "C20"
+  },
+  {
+   "name": "Rampant Growth",
+   "set": "2X2"
+  },
+  {
+   "name": "Farseek",
+   "set": "C19"
+  },
+  {
+   "name": "Cultivate",
+   "set": "CMR"
+  },
+  {
+   "name": "Kodama's Reach",
+   "set": "CMR"
+  },
+  {
+   "name": "Three Visits",
+   "set": "CMR"
+  },
+  {
+   "name": "Nature's Lore",
+   "set": "CLB"
+  },
+  {
+   "name": "Beast Within",
+   "set": "BBD"
+  },
+  {
+   "name": "Return to Nature",
+   "set": "THB"
+  },
+  {
+   "name": "Reclamation Sage",
+   "set": "CMR"
+  },
+  {
+   "name": "Acidic Slime",
+   "set": "CMR"
+  },
+  {
+   "name": "Eternal Witness",
+   "set": "UMA"
+  },
+  {
+   "name": "Timeless Witness",
+   "set": "MH2"
+  },
+  {
+   "name": "Evolution Sage",
+   "set": "WAR"
+  },
+  {
+   "name": "Rishkar, Peema Renegade",
+   "set": "JMP"
+  },
+  {
+   "name": "Armorcraft Judge",
+   "set": "CMR"
+  },
+  {
+   "name": "Inspiring Call",
+   "set": "CMR"
+  },
+  {
+   "name": "Hardened Scales",
+   "set": "2X2"
+  },
+  {
+   "name": "Rancor",
+   "set": "A25"
+  },
+  {
+   "name": "Harmonize",
+   "set": "CMR"
+  },
+  {
+   "name": "Shamanic Revelation",
+   "set": "C20"
+  },
+  {
+   "name": "Garruk's Uprising",
+   "set": "WOT"
+  },
+  {
+   "name": "Elemental Bond",
+   "set": "C19"
+  },
+  {
+   "name": "Rampaging Baloths",
+   "set": "CMR"
+  },
+  {
+   "name": "Avenger of Zendikar",
+   "set": "CMR"
+  },
+  {
+   "name": "Terastodon",
+   "set": "CMR"
+  },
+  {
+   "name": "Wood Elves",
+   "set": "CMR"
+  },
+  {
+   "name": "Farhaven Elf",
+   "set": "CMR"
+  },
+  {
+   "name": "Springbloom Druid",
+   "set": "MH1"
+  },
+  {
+   "name": "Ooze Flux",
+   "set": "GTC"
+  },
+  {
+   "name": "Tireless Provisioner",
+   "set": "MH2"
+  },
+  {
+   "name": "Soulherder",
+   "set": "MH1"
+  },
+  {
+   "name": "Dovin's Veto",
+   "set": "WAR"
+  },
+  {
+   "name": "Cloudblazer",
+   "set": "KLD"
+  },
+  {
+   "name": "Baleful Strix",
+   "set": "2XM"
+  },
+  {
+   "name": "Drown in the Loch",
+   "set": "ELD"
+  },
+  {
+   "name": "Shadowmage Infiltrator",
+   "set": "A25"
+  },
+  {
+   "name": "Terminate",
+   "set": "2X2"
+  },
+  {
+   "name": "Rakdos Charm",
+   "set": "C20"
+  },
+  {
+   "name": "Mayhem Devil",
+   "set": "WAR"
+  },
+  {
+   "name": "Gruul Charm",
+   "set": "GTC"
+  },
+  {
+   "name": "Bloodbraid Elf",
+   "set": "2X2"
+  },
+  {
+   "name": "Hull Breach",
+   "set": "CMR"
+  },
+  {
+   "name": "Qasali Pridemage",
+   "set": "2X2"
+  },
+  {
+   "name": "Mirari's Wake",
+   "set": "MH2"
+  },
+  {
+   "name": "Kitchen Finks",
+   "set": "UMA"
+  },
+  {
+   "name": "Vindicate",
+   "set": "MH2"
+  },
+  {
+   "name": "Anguished Unmaking",
+   "set": "SOI"
+  },
+  {
+   "name": "Lingering Souls",
+   "set": "MM3"
+  },
+  {
+   "name": "Expressive Iteration",
+   "set": "STX"
+  },
+  {
+   "name": "Izzet Charm",
+   "set": "2X2"
+  },
+  {
+   "name": "Prismari Command",
+   "set": "STX"
+  },
+  {
+   "name": "Abrupt Decay",
+   "set": "2X2"
+  },
+  {
+   "name": "Putrefy",
+   "set": "KHM"
+  },
+  {
+   "name": "Grisly Salvage",
+   "set": "C20"
+  },
+  {
+   "name": "Boros Charm",
+   "set": "CMR"
+  },
+  {
+   "name": "Wear // Tear",
+   "set": "DGM"
+  },
+  {
+   "name": "Lightning Helix",
+   "set": "STA"
+  },
+  {
+   "name": "Coiling Oracle",
+   "set": "2X2"
+  },
+  {
+   "name": "Urban Evolution",
+   "set": "CMR"
+  },
+  {
+   "name": "Trygon Predator",
+   "set": "EMA"
+  },
+  {
+   "name": "Arcane Signet",
+   "set": "CMR"
+  },
+  {
+   "name": "Mind Stone",
+   "set": "WTH"
+  },
+  {
+   "name": "Fellwar Stone",
+   "set": "C19"
+  },
+  {
+   "name": "Commander's Sphere",
+   "set": "CMR"
+  },
+  {
+   "name": "Thought Vessel",
+   "set": "CMR"
+  },
+  {
+   "name": "Wayfarer's Bauble",
+   "set": "MM2"
+  },
+  {
+   "name": "Coldsteel Heart",
+   "set": "2X2"
+  },
+  {
+   "name": "Star Compass",
+   "set": "IMA"
+  },
+  {
+   "name": "Swiftfoot Boots",
+   "set": "CMR"
+  },
+  {
+   "name": "Lightning Greaves",
+   "set": "2XM"
+  },
+  {
+   "name": "Loxodon Warhammer",
+   "set": "C21"
+  },
+  {
+   "name": "Skullclamp",
+   "set": "C20"
+  },
+  {
+   "name": "Solemn Simulacrum",
+   "set": "C21"
+  },
+  {
+   "name": "Burnished Hart",
+   "set": "CMR"
+  },
+  {
+   "name": "Meteor Golem",
+   "set": "CMR"
+  },
+  {
+   "name": "Command Tower",
+   "set": "CMR"
+  },
+  {
+   "name": "Exotic Orchard",
+   "set": "CN2"
+  },
+  {
+   "name": "Path of Ancestry",
+   "set": "CMR"
+  },
+  {
+   "name": "Evolving Wilds",
+   "set": "CMR"
+  },
+  {
+   "name": "Terramorphic Expanse",
+   "set": "CMR"
+  },
+  {
+   "name": "Ash Barrens",
+   "set": "CMR"
+  },
+  {
+   "name": "Myriad Landscape",
+   "set": "CMR"
+  },
+  {
+   "name": "Opal Palace",
+   "set": "CMR"
+  },
+  {
+   "name": "Shire Terrace",
+   "set": "LTR"
+  },
+  {
+   "name": "Promising Vein",
+   "set": "LCI"
+  },
+  {
+   "name": "Tranquil Cove",
+   "set": "NEO"
+  },
+  {
+   "name": "Dismal Backwater",
+   "set": "NEO"
+  },
+  {
+   "name": "Bloodfell Caves",
+   "set": "NEO"
+  },
+  {
+   "name": "Rugged Highlands",
+   "set": "NEO"
+  },
+  {
+   "name": "Blossoming Sands",
+   "set": "NEO"
+  },
+  {
+   "name": "Tocasia's Welcome",
+   "set": "BRO"
+  },
+  {
+   "name": "Frantic Search",
+   "set": "CMR"
+  },
+  {
+   "name": "Morbid Opportunist",
+   "set": "MID"
+  },
+  {
+   "name": "Chaos Warp",
+   "set": "CMR"
+  },
+  {
+   "name": "Harrow",
+   "set": "CMR"
+  },
+  {
+   "name": "Everflowing Chalice",
+   "set": "2XM"
+  }
+ ],
+ "basics": [
+  "Plains",
+  "Island",
+  "Swamp",
+  "Mountain",
+  "Forest"
+ ],
+ "draft": {
+  "commanderPacks": 4,
+  "commanderPackSize": 6,
+  "mainPacks": 4,
+  "mainPackSize": 15
+ }
+}

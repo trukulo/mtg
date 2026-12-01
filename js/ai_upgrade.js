@@ -1,4 +1,4 @@
-/* ===== Mejoras de la IA (los cuatro tableros) =====
+/* ===== Mejoras de la IA (el tablero único) =====
    Capa compartida: no toca el motor, solo envuelve (o sustituye) funciones globales.
 
    1. Red de seguridad: el turno de la IA (y el piloto automático) ya no puede

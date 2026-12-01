@@ -1,4 +1,4 @@
-/* ===== Bloqueos estilo Arena (los cuatro tableros) =====
+/* ===== Bloqueos estilo Arena (el tablero único) =====
    No toca el motor: el panel de bloqueos sigue siendo #jBlockWrap y sus
    <select data-blk> la fuente de verdad (también en multijugador). Esta capa
    los oculta y pinta una mesa con tus criaturas, los atacantes y flechas.

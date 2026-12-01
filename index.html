@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#070a0e">
-<title>Magic TCG · Cuatro formatos de juego</title>
+<title>Magic TruTools · Seis formatos de juego</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2312181f'/%3E%3Cpath d='M32 11l6.4 14.6 15.6 1.9-11.6 10.6 3.1 15.5L32 46.4 18.5 53.6l3.1-15.5L10 27.5l15.6-1.9z' fill='%23e8c574'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,14 +20,16 @@ body{
   margin:0;min-height:100vh;color:var(--txt);
   font:400 16px/1.6 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
   background:radial-gradient(ellipse 120% 80% at 50% -10%,#16222e 0%,#0a1016 45%,#04070a 100%) fixed;
+  overflow-x:hidden;
 }
 .wrap{
-  max-width:1720px;margin:0 auto;
+  max-width:1200px;margin:0 auto;
   display:flex;flex-direction:column;min-height:100svh;
-  padding:clamp(20px,2.4vw,34px) clamp(18px,4vw,48px) clamp(14px,1.8vw,24px)
+  padding:clamp(16px,2vw,32px) clamp(16px,3vw,40px) clamp(12px,1.5vw,24px);
+  align-items:center;
 }
 
-.langsw{display:flex;justify-content:flex-end;gap:6px;margin:0 0 10px}
+.langsw{display:flex;justify-content:center;gap:6px;margin:0 0 12px}
 .langsw button{
   font:700 11px/1 "Hanken Grotesk",sans-serif;letter-spacing:.12em;
   padding:7px 11px;border-radius:999px;border:1px solid #ffffff1f;background:#ffffff08;
@@ -41,170 +43,155 @@ body{
 
 .eyebrow{
   font:600 11px/1 "Hanken Grotesk",sans-serif;letter-spacing:.34em;text-transform:uppercase;
-  color:var(--gold2);margin:0 0 10px
+  color:var(--gold2);margin:0 0 8px;text-align:center
 }
 h1{
-  margin:0;font:850 clamp(28px,3.1vw,44px)/1.06 "Fraunces",Georgia,serif;
-  letter-spacing:-.01em;color:#f7f2e3
+  margin:0;font:850 clamp(26px,3vw,42px)/1.06 "Fraunces",Georgia,serif;
+  letter-spacing:-.01em;color:#f7f2e3;text-align:center
 }
 h1 em{font-style:normal;color:var(--gold)}
-.lede{margin:12px 0 0;max-width:min(96ch,100%);color:var(--muted);font-size:clamp(14px,1.05vw,16.5px)}
-.rule{height:1px;margin:clamp(16px,2vw,26px) 0 0;background:linear-gradient(90deg,var(--gold) 0%,#e8c57444 22%,transparent 60%)}
+.lede{margin:10px 0 0;max-width:72ch;color:var(--muted);font-size:clamp(13px,1vw,16px);text-align:center}
+.rule{height:1px;margin:clamp(12px,1.5vw,20px) 0 0;background:linear-gradient(90deg,transparent 0%,var(--gold) 50%,transparent 100%);width:60%}
 
-.grid{
-  display:grid;gap:clamp(14px,1.1vw,20px);margin-top:clamp(16px,2vw,26px);
-  flex:1;min-height:0;align-content:stretch;
-  grid-template-columns:repeat(auto-fit,minmax(280px,1fr))
+/* Carrusel */
+.carousel-wrap{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  width:100%;min-height:0;margin-top:clamp(12px,1.5vw,24px);
 }
-@media (min-width:1240px){.grid{grid-template-columns:repeat(4,1fr)}}
-
-/* pantallas anchas pero bajas: apretar el encabezado para que no haya scroll */
-@media (min-width:1240px) and (max-height:920px){
-  .wrap{padding-top:clamp(12px,1.4vw,20px);padding-bottom:clamp(10px,1.2vw,16px)}
-  .langsw{margin-bottom:6px}
-  .eyebrow{margin-bottom:6px}
-  h1{font-size:clamp(26px,2.4vw,38px)}
-  .lede{margin-top:8px}
-  .rule{margin-top:10px}
-  .grid{margin-top:10px}
-  .desc{line-height:1.45}
-  .facts li{padding:5px 9px;font-size:11px}
-  footer{padding-top:10px}
+.carousel{
+  position:relative;width:100%;max-width:780px;
+  display:flex;align-items:center;justify-content:center;
 }
-
-/* muy bajas (720p): el encabezado mínimo y la entradilla fuera, para que las cuatro quepan */
-@media (min-width:1240px) and (max-height:830px){
-  .wrap{padding-top:8px;padding-bottom:8px}
-  .langsw{margin-bottom:4px}
-  .eyebrow{margin-bottom:4px}
-  h1{font-size:clamp(21px,1.8vw,28px)}
-  .lede{display:none}
-  .rule{margin-top:8px}
-  .grid{margin-top:8px}
-  .body{padding:14px 16px 16px;gap:9px}
-  .desc{font-size:12.5px;line-height:1.4}
-  .facts li{padding:4px 8px}
-  .go .cta{padding:9px 16px}
-  footer{padding-top:8px;margin-top:8px}
+.carousel-track{
+  position:relative;width:100%;aspect-ratio:16/10;
+  border-radius:16px;overflow:hidden;
+  box-shadow:0 24px 60px #000c,0 0 40px #e8c57418;
 }
-.fmt{
-  display:flex;flex-direction:column;position:relative;overflow:hidden;height:100%;
-  border:1px solid #ffffff1a;border-radius:14px;background:linear-gradient(170deg,var(--panel2),#070b0f 70%);
-  color:inherit;text-decoration:none;
-  box-shadow:0 18px 40px #000a,inset 0 1px 0 #ffffff0d;
-  transition:transform .18s ease,border-color .18s,box-shadow .18s
+.slide{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;
+  opacity:0;transform:scale(.96) translateX(40px);
+  transition:opacity .5s ease,transform .5s ease;
+  pointer-events:none;
+  background:linear-gradient(170deg,var(--panel2),#070b0f 70%);
+  border:1px solid #ffffff1a;border-radius:16px;overflow:hidden;
 }
-.fmt:hover,.fmt:focus-visible{
-  transform:translateY(-4px);border-color:#e8c57488;outline:none;
-  box-shadow:0 26px 60px #000c,0 0 34px #e8c57433,inset 0 1px 0 #ffffff14
+.slide.active{
+  opacity:1;transform:scale(1) translateX(0);
+  pointer-events:auto;
 }
-.shot{position:relative;aspect-ratio:16/9;overflow:hidden;background:#0a1117}
-@media (min-width:1240px){.shot{flex:1 1 auto;max-height:305px}}
-.shot img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s ease,filter .3s}
-.fmt:hover .shot img{transform:scale(1.045);filter:brightness(1.06)}
-.shot::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#070b0f00 45%,#070b0f 100%)}
-.badge{
-  position:absolute;left:12px;top:12px;z-index:2;
+.slide.hero-slide{
+  background:linear-gradient(135deg,#1c2836 0%,#131d26 40%,#0a1016 100%);
+  border-color:#e8c5744d;
+}
+.slide.hero-slide .slide-badge{
+  background:linear-gradient(180deg,#f6e7bb,#d8b45f);
+  font-size:11px;padding:8px 14px;
+}
+.slide.hero-slide .slide-title{
+  font-size:clamp(26px,2.4vw,36px);
+  background:linear-gradient(180deg,#f7f2e3,#e8c574);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.slide.hero-slide .slide-img::after{
+  background:linear-gradient(180deg,#070b0f00 30%,#070b0f 100%);
+}
+.slide-img{
+  position:relative;flex:1;overflow:hidden;background:#0a1117;
+}
+.slide-img img{width:100%;height:100%;object-fit:cover;display:block}
+.slide-img::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#070b0f00 40%,#070b0f 100%)}
+.slide-badge{
+  position:absolute;left:14px;top:14px;z-index:2;
   font:700 10px/1 "Hanken Grotesk",sans-serif;letter-spacing:.18em;text-transform:uppercase;
   color:#1d1408;background:linear-gradient(180deg,#f6e7bb,#d8b45f);
   padding:7px 10px;border-radius:999px;box-shadow:0 3px 10px #000a
 }
-.body{padding:18px 20px 20px;display:flex;flex-direction:column;gap:11px;flex:1}
-.fmt h2{margin:0;font:600 clamp(19px,1.35vw,24px)/1.2 "Fraunces",Georgia,serif;color:#f7f2e3}
-.tag{margin:0;color:var(--gold);font:600 12px/1.3 "Hanken Grotesk",sans-serif;letter-spacing:.1em;text-transform:uppercase}
-.desc{margin:0;color:#b6c1cc;font-size:clamp(13.5px,.9vw,15.5px);line-height:1.6}
-.facts{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 0;padding:0;list-style:none}
-.facts li{
+.slide-body{
+  padding:16px 24px 20px;display:flex;flex-direction:column;gap:8px;
+}
+.slide-tag{margin:0;color:var(--gold);font:600 12px/1.3 "Hanken Grotesk",sans-serif;letter-spacing:.1em;text-transform:uppercase}
+.slide-title{margin:0;font:600 clamp(22px,2vw,30px)/1.2 "Fraunces",Georgia,serif;color:#f7f2e3}
+.slide-desc{margin:0;color:#b6c1cc;font-size:clamp(13px,.9vw,15px);line-height:1.6;max-width:60ch}
+.slide-facts{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 0;padding:0;list-style:none}
+.slide-facts li{
   font:600 11.5px/1 "Hanken Grotesk",sans-serif;color:#cfdae5;
   border:1px solid #ffffff1f;background:#ffffff08;border-radius:999px;padding:6px 10px;white-space:nowrap
 }
-.go{margin-top:auto;padding-top:6px;display:flex;align-items:center;gap:8px}
-.go .cta{
+.slide-go{margin-top:8px}
+.slide-cta{
   font:700 14px/1 "Hanken Grotesk",sans-serif;color:#1d1408;
-  background:linear-gradient(180deg,#f6e7bb,#d8b45f);border-radius:999px;padding:11px 18px;
-  box-shadow:0 3px 0 #8a6d33,0 8px 20px #000a;transition:transform .12s
+  background:linear-gradient(180deg,#f6e7bb,#d8b45f);border-radius:999px;padding:11px 22px;
+  box-shadow:0 3px 0 #8a6d33,0 8px 20px #000a;transition:transform .12s;display:inline-block;text-decoration:none
 }
-.fmt:hover .go .cta{transform:translateY(-1px)}
+.slide:hover .slide-cta{transform:translateY(-1px)}
 
-/* ---- la Forja de mazos: banner ancho, con más protagonismo que un enlace de pie ---- */
-.forge{
-  display:flex;align-items:center;gap:clamp(14px,1.6vw,24px);margin-top:clamp(12px,1.2vw,17px);
-  padding:clamp(12px,1.1vw,17px) clamp(16px,1.8vw,24px);border-radius:14px;color:inherit;text-decoration:none;
-  border:1px solid #e8c5744d;
-  background:linear-gradient(100deg,#1c2836 0%,#131d26 55%,#0a1016 100%);
-  box-shadow:0 18px 40px #000a,inset 0 1px 0 #ffffff0d;
-  transition:transform .18s ease,border-color .18s,box-shadow .18s
+/* Flechas */
+.arr{
+  position:absolute;top:50%;transform:translateY(-50%);
+  width:44px;height:44px;border-radius:50%;border:1px solid #ffffff1f;
+  background:#ffffff08;color:#cfdae5;cursor:pointer;
+  display:grid;place-items:center;font-size:20px;
+  transition:background .15s,color .15s; z-index:5;
 }
-.forge:hover,.forge:focus-visible{
-  transform:translateY(-3px);border-color:#e8c57499;outline:none;
-  box-shadow:0 26px 60px #000c,0 0 34px #e8c57426,inset 0 1px 0 #ffffff14
-}
-.forge-mark{
-  flex:0 0 auto;display:grid;place-items:center;width:clamp(46px,4vw,62px);aspect-ratio:1;border-radius:50%;
-  font-size:clamp(22px,2vw,29px);color:#1d1408;background:linear-gradient(180deg,#f6e7bb,#d8b45f);
-  box-shadow:0 4px 14px #000a
-}
-.forge-txt{flex:1;min-width:0}
-.forge-txt h2{margin:2px 0 0;font:600 clamp(20px,1.6vw,27px)/1.15 "Fraunces",Georgia,serif;color:#f7f2e3}
-.forge-txt .desc{margin-top:5px;max-width:82ch}
-.forge-side{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:9px}
-.forge-side .facts{justify-content:flex-end}
-@media (max-width:900px){
-  .forge{flex-wrap:wrap}
-  .forge-txt{flex:1 1 100%}
-  .forge-side{width:100%;align-items:flex-start}
-  .forge-side .facts{justify-content:flex-start}
+.arr:hover{background:#ffffff14;color:#fff;border-color:#e8c57488}
+.arr.prev{left:-22px}
+.arr.next{right:-22px}
+@media (max-width:860px){
+  .arr.prev{left:8px}
+  .arr.next{right:8px}
 }
 
-/* pantallas anchas pero bajas: la Forja se queda en una tira fina */
-@media (min-width:1240px) and (max-height:920px){
-  .forge{margin-top:8px;padding:8px 14px;gap:12px}
-  .forge-mark{width:36px;font-size:18px}
-  .forge-txt h2{font-size:19px}
-  .forge-txt .desc{display:none}
-  .forge-side{flex-direction:row;align-items:center;gap:12px}
-  .forge-side .facts li{padding:5px 9px;font-size:11px}
-  .forge-side .go{padding-top:0}
-  .forge-side .cta{padding:9px 15px;font-size:13px}
-  .body{padding:14px 16px 16px;gap:9px}
+/* Selector de puntos */
+.dots{
+  display:flex;gap:10px;margin-top:18px;align-items:center;justify-content:center;
 }
-/* 720p: la Forja aún más fina y el arte de las tarjetas cede altura */
-@media (min-width:1240px) and (max-height:830px){
-  .forge{padding:6px 12px;gap:10px;margin-top:6px}
-  .forge-mark{width:28px;font-size:15px}
-  .forge-txt h2{font-size:17px}
-  .forge-side .facts{display:none}
-  .forge-side .cta{padding:8px 13px;font-size:12.5px}
-  .shot{min-height:0}
-  .fmt{min-height:0}
-  .fmt .facts{display:none}
-  .fmt .body{gap:7px;padding:12px 14px 14px}
+.dot{
+  width:10px;height:10px;border-radius:50%;border:2px solid #ffffff33;
+  background:transparent;cursor:pointer;transition:all .25s;
+  padding:0;
 }
+.dot.active{background:var(--gold);border-color:var(--gold);transform:scale(1.3)}
+.dot:hover{border-color:#e8c57488}
+
+/* Miniaturas de selector */
+.thumbs{
+  display:flex;gap:8px;margin-top:14px;justify-content:center;flex-wrap:wrap;
+}
+.thumb{
+  font:600 11px/1 "Hanken Grotesk",sans-serif;color:#98a4b0;
+  border:1px solid #ffffff1f;background:#ffffff08;border-radius:999px;
+  padding:6px 12px;cursor:pointer;transition:all .15s;white-space:nowrap;
+}
+.thumb.active{color:#1d1408;background:linear-gradient(180deg,#f6e7bb,#d8b45f);border-color:#e8c574}
+.thumb:hover:not(.active){background:#ffffff14;color:#cfdae5}
 
 footer{
-  margin-top:clamp(14px,1.8vw,26px);padding-top:14px;border-top:1px solid #ffffff12;
-  display:flex;flex-wrap:wrap;gap:10px 18px;justify-content:space-between;align-items:center;
-  color:#7f8b97;font-size:13px
+  margin-top:clamp(10px,1.2vw,18px);padding-top:10px;border-top:1px solid #ffffff12;
+  display:flex;flex-wrap:wrap;gap:10px 18px;justify-content:center;align-items:center;
+  color:#7f8b97;font-size:12px;text-align:center
 }
 footer a{color:#a9b4c0;text-decoration:none;border-bottom:1px dotted #ffffff33}
 footer a:hover{color:var(--gold);border-bottom-color:var(--gold)}
+
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .skip-link{position:fixed;left:12px;top:-60px;z-index:9999;padding:10px 14px;
   border-radius:8px;background:#f6e7bb;color:#1d1408;font-weight:800;text-decoration:none}
 .skip-link:focus{top:12px}
-.grid a:focus-visible{outline:3px solid #f6e7bb;outline-offset:4px}
 </style>
 </head>
 <body>
-<a class="skip-link" href="#formatGrid">Ir a los formatos</a>
+<a class="skip-link" href="#carousel">Ir a los formatos</a>
 <div class="wrap">
 
   <header>
     <div class="langsw" id="langSw" role="group" aria-label="Language / Idioma / Langue">
-      <button type="button" data-lang="es" aria-pressed="true">ES</button><button type="button" data-lang="en" aria-pressed="false">EN</button><button type="button" data-lang="fr" aria-pressed="false">FR</button>
+      <button type="button" data-lang="es" aria-pressed="true">ES</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      <button type="button" data-lang="fr" aria-pressed="false">FR</button>
     </div>
-    <p class="eyebrow" data-i18n="eyebrow">Magic TCG · mesa de juego</p>
-    <h1 data-i18n-html="h1">Cuatro formas de jugar<br>a <em>Magic</em>.</h1>
+    <p class="eyebrow" data-i18n="eyebrow">Magic TruTools · mesa de juego</p>
+    <h1 data-i18n-html="h1">Seis formas de jugar<br>a <em>Magic</em>.</h1>
     <p class="lede" data-i18n="lede">
       Cuatro variantes completas que corren en el navegador: elige formato, arma el mazo y juega
       contra la IA con reglas de verdad — zonas, fases, combate, pila y mulligan.
@@ -212,317 +199,255 @@ footer a:hover{color:var(--gold);border-bottom-color:var(--gold)}
     <div class="rule"></div>
   </header>
 
-  <main class="grid" id="formatGrid" tabindex="-1">
-
-    <a class="fmt" href="standard.html">
-      <div class="shot">
-        <span class="badge" data-i18n="std.badge">El clásico</span>
-        <img src="img/standard.jpg" width="1392" height="752"
-             data-i18n-alt="std.alt"
-             alt="Dos filas de cartas enfrentadas sobre una mesa de madera, con sus tierras y dos dados marcando veinte">
-      </div>
-      <div class="body">
-        <p class="tag" data-i18n="std.tag">Sesenta cartas, veinte vidas</p>
-        <h2>Standard</h2>
-        <p class="desc" data-i18n="std.desc">
-          El formato de siempre y sin comandante: sesenta cartas en la biblioteca, veinte vidas y
-          las reglas oficiales. Eliges mazo, barajas y a jugar — sin zona de mando de por medio.
-        </p>
-        <ul class="facts">
-          <li data-i18n="std.f60">60 cartas</li>
-          <li data-i18n="std.flife20">20 vidas</li>
-          <li data-i18n="std.fnocmd">Sin comandante</li>
-        </ul>
-        <p class="go"><span class="cta" data-i18n="std.cta">Jugar Standard →</span></p>
-      </div>
-    </a>
-
-    <a class="fmt" href="brawl.html">
-      <div class="shot">
-        <span class="badge" data-i18n="brawl.badge">1 vs 1</span>
-        <img src="img/brawl.jpg" width="1392" height="752"
-             data-i18n-alt="brawl.alt"
-             alt="Sesenta cartas desplegadas en arco sobre la mesa, con una carta de comandante iluminada en el centro">
-      </div>
-      <div class="body">
-        <p class="tag" data-i18n="brawl.tag">Sesenta cartas, un comandante</p>
-        <h2>Brawl</h2>
-        <p class="desc" data-i18n="brawl.desc">
-          El formato corto: sesenta cartas sin repetidas y un comandante siempre a mano en la
-          zona de mando. Partidas rápidas, con la misma tensión que el Commander de verdad.
-        </p>
-        <ul class="facts">
-          <li data-i18n="facts.60">60 cartas</li>
-          <li data-i18n="facts.life30">30 vidas</li>
-          <li data-i18n="facts.noCmd">Sin daño de comandante</li>
-        </ul>
-        <p class="go"><span class="cta" data-i18n="brawl.cta">Jugar Brawl →</span></p>
-      </div>
-    </a>
-
-    <a class="fmt" href="commander.html">
-      <div class="shot">
-        <span class="badge" data-i18n="cmd.badge">Formato completo</span>
-        <img src="img/commander.jpg" width="1392" height="752" loading="lazy"
-             data-i18n-alt="cmd.alt"
-             alt="Abanico ancho de cien cartas sobre una mesa de piedra con anillos rúnicos y una carta de comandante con marco dorado">
-      </div>
-      <div class="body">
-        <p class="tag" data-i18n="cmd.tag">Cien cartas, un comandante</p>
-        <h2>Commander</h2>
-        <p class="desc" data-i18n="cmd.desc">
-          Cien cartas únicas, el comandante en la zona de mando y veintiún puntos de daño de
-          comandante como sentencia. El formato largo, con más margen para montar la mesa.
-        </p>
-        <ul class="facts">
-          <li data-i18n="facts.100">100 cartas</li>
-          <li data-i18n="facts.life40">40 vidas</li>
-          <li data-i18n="facts.cmd21">21 de daño de comandante</li>
-        </ul>
-        <p class="go"><span class="cta" data-i18n="cmd.cta">Jugar Commander →</span></p>
-      </div>
-    </a>
-
-    <a class="fmt" href="captain.html">
-      <div class="shot">
-        <span class="badge" data-i18n="cap.badge">Sobres</span>
-        <img src="img/captain.jpg" width="1392" height="752" loading="lazy"
-             data-i18n-alt="cap.alt"
-             alt="Dos sobres abiertos sobre la mesa con sus pilas de cartas y una carta de capitán en pie entre ellos">
-      </div>
-      <div class="body">
-        <p class="tag" data-i18n="cap.tag">Dos sobres, un capitán</p>
-        <h2>Captain Jumpstart</h2>
-        <p class="desc" data-i18n="cap.desc">
-          Abres dos sobres de veinte cartas, los mezclas en un mazo singleton de cuarenta y eliges
-          una criatura como capitán. El mazo se arma solo; tú decides a quién mandas.
-        </p>
-        <ul class="facts">
-          <li data-i18n="facts.2x20">2 × 20 cartas</li>
-          <li data-i18n="facts.sg40">40 singleton</li>
-          <li data-i18n="facts.life20">20 vidas</li>
-        </ul>
-        <p class="go"><span class="cta" data-i18n="cap.cta">Jugar Captain →</span></p>
-      </div>
-    </a>
-
-  </main>
-
-  <a class="forge" href="deckbuilder.html">
-    <span class="forge-mark" aria-hidden="true">⚒</span>
-    <div class="forge-txt">
-      <p class="tag" data-i18n="forge.tag">Constructor de mazos · cinco formatos</p>
-      <h2 data-i18n="forge.title">La Forja de mazos</h2>
-      <p class="desc" data-i18n="forge.desc">Elige formato, identidad y sets, y monta el mazo carta a carta o deja que lo genere: curva, tierras, fuentes de color y avisos al instante. De ahí, a jugar en cualquiera de los cuatro tableros con un clic.</p>
+  <div class="carousel-wrap" id="carousel">
+    <div class="carousel">
+      <button class="arr prev" id="prevBtn" aria-label="Anterior">‹</button>
+      <div class="carousel-track" id="track"></div>
+      <button class="arr next" id="nextBtn" aria-label="Siguiente">›</button>
     </div>
-    <div class="forge-side">
-      <ul class="facts">
-        <li data-i18n="forge.f1">Carta a carta</li>
-        <li data-i18n="forge.f2">Mi colección</li>
-        <li data-i18n="forge.f3">Horda · 99</li>
-      </ul>
-      <p class="go"><span class="cta" data-i18n="forge.cta">Abrir la Forja →</span></p>
-    </div>
-  </a>
+    <div class="dots" id="dots"></div>
+    <div class="thumbs" id="thumbs"></div>
+  </div>
 
   <footer>
     <span data-i18n="foot.note">Sin instalación: todo se guarda en tu navegador. Las cartas se cargan de Scryfall.</span>
-    <span class="footlinks" style="display:flex;gap:14px;flex-wrap:wrap;align-items:center">
-      <a href="commander.html">Commander</a>
-      <a href="brawl.html">Brawl</a>
-      <a href="captain.html">Captain</a>
-      <a href="standard.html">Standard</a>
-      <a href="deckbuilder.html" data-i18n="foot.builder">Forja de mazos</a>
-      <a href="taller.html" data-i18n="foot.workshop">Taller de mazos</a>
-      <a href="sobres.html" data-i18n="foot.packs">Sobres y álbum</a>
-    </span>
   </footer>
 
 </div>
 
 <script>
-/* ---------- idiomas de la portada: ES / EN / FR ---------- */
+const FORMATS = [
+  { key:'forge', href:'deckbuilder.html', badge:'forge.badge', tag:'forge.tag', titleKey:'forge.title',
+    desc:'forge.desc', facts:['forge.f1','forge.f2','forge.f3'], cta:'forge.cta', alt:'forge.alt',
+    img:'img/forge.jpg', hero:true },
+  { key:'sobres', href:'sobres.html', badge:'sobres.badge', tag:'sobres.tag', titleKey:'sobres.title',
+    desc:'sobres.desc', facts:['sobres.f1','sobres.f2','sobres.f3'], cta:'sobres.cta', alt:'sobres.alt',
+    img:'img/sobres.jpg' },
+  { key:'std', href:'game.html?format=standard', badge:'std.badge', tag:'std.tag', title:'Standard',
+    desc:'std.desc', facts:['std.f60','std.flife20','std.fnocmd'], cta:'std.cta', alt:'std.alt',
+    img:'img/standard.jpg' },
+  { key:'brawl', href:'game.html?format=brawl', badge:'brawl.badge', tag:'brawl.tag', title:'Brawl',
+    desc:'brawl.desc', facts:['facts.60','facts.life30','facts.noCmd'], cta:'brawl.cta', alt:'brawl.alt',
+    img:'img/brawl.jpg' },
+  { key:'cmd', href:'game.html?format=commander', badge:'cmd.badge', tag:'cmd.tag', title:'Commander',
+    desc:'cmd.desc', facts:['facts.100','facts.life40','facts.cmd21'], cta:'cmd.cta', alt:'cmd.alt',
+    img:'img/commander.jpg' },
+  { key:'cap', href:'game.html?format=captain', badge:'cap.badge', tag:'cap.tag', title:'Captain Jumpstart',
+    desc:'cap.desc', facts:['facts.2x20','facts.sg40','facts.life20'], cta:'cap.cta', alt:'cap.alt',
+    img:'img/captain.jpg' },
+  { key:'lim', href:'limited.html', badge:'lim.badge', tag:'lim.tag', title:'Limited Sealed',
+    desc:'lim.desc', facts:['lim.f6','lim.f40','lim.f20'], cta:'lim.cta', alt:'lim.alt',
+    img:'img/limited.jpg' },
+  { key:'drf', href:'draft.html', badge:'drf.badge', tag:'drf.tag', title:'Booster Draft',
+    desc:'drf.desc', facts:['drf.f3','drf.f8','drf.f40'], cta:'drf.cta', alt:'drf.alt',
+    img:'img/draft.jpg' },
+  { key:'cube', href:'cubedraft.html', badge:'cube.badge', tag:'cube.tag', title:'Cube Draft Brawl',
+    desc:'cube.desc', facts:['cube.f270','cube.f24','cube.f40'], cta:'cube.cta', alt:'cube.alt',
+    img:'img/draft.jpg' },
+];
+
 const I18N = {
   es: {
-    'doc.title':'Magic TCG · Commander, Brawl, Captain y Standard',
-    'eyebrow':'Magic TCG · mesa de juego',
-    'h1':'Cuatro formas de jugar<br>a <em>Magic</em>.',
-    'lede':'Cuatro variantes completas que corren en el navegador: elige formato, arma el mazo y juega contra la IA con reglas de verdad — zonas, fases, combate, pila y mulligan.',
+    'doc.title':'Magic TruTools · Seis formatos de juego',
+    'eyebrow':'Magic TruTools · mesa de juego',
+    'h1':'Seis formas de jugar<br>a <em>Magic</em>.',
+    'lede':'Seis formatos completos que corren en el navegador: construido, limitado y draft. Elige, arma el mazo y juega contra la IA con reglas de verdad — zonas, fases, combate, pila y mulligan.',
 
-    'std.badge':'El clásico',
-    'std.tag':'Sesenta cartas, veinte vidas',
+    'std.badge':'El clásico', 'std.tag':'Sesenta cartas, veinte vidas',
     'std.desc':'El formato de siempre y sin comandante: sesenta cartas en la biblioteca, veinte vidas y las reglas oficiales. Eliges mazo, barajas y a jugar, sin zona de mando de por medio.',
-    'std.cta':'Jugar Standard →',
-    'std.alt':'Dos filas de cartas enfrentadas sobre una mesa de madera, con sus tierras y dos dados marcando veinte',
+    'std.cta':'Jugar Standard →', 'std.alt':'Dos filas de cartas enfrentadas sobre una mesa de madera, con sus tierras y dos dados marcando veinte',
     'std.f60':'60 cartas','std.flife20':'20 vidas','std.fnocmd':'Sin comandante',
 
-    'brawl.badge':'1 vs 1',
-    'brawl.tag':'Sesenta cartas, un comandante',
+    'brawl.badge':'1 vs 1', 'brawl.tag':'Sesenta cartas, un comandante',
     'brawl.desc':'El formato corto: sesenta cartas sin repetidas y un comandante siempre a mano en la zona de mando. Partidas rápidas, con la misma tensión que el Commander de verdad.',
-    'brawl.cta':'Jugar Brawl →',
-    'brawl.alt':'Sesenta cartas desplegadas en arco sobre la mesa, con una carta de comandante iluminada en el centro',
+    'brawl.cta':'Jugar Brawl →', 'brawl.alt':'Sesenta cartas desplegadas en arco sobre la mesa, con una carta de comandante iluminada en el centro',
 
-    'cmd.badge':'Formato completo',
-    'cmd.tag':'Cien cartas, un comandante',
+    'cmd.badge':'Formato completo', 'cmd.tag':'Cien cartas, un comandante',
     'cmd.desc':'Cien cartas únicas, el comandante en la zona de mando y veintiún puntos de daño de comandante como sentencia. El formato largo, con más margen para montar la mesa.',
-    'cmd.cta':'Jugar Commander →',
-    'cmd.alt':'Abanico ancho de cien cartas sobre una mesa de piedra con anillos rúnicos y una carta de comandante con marco dorado',
+    'cmd.cta':'Jugar Commander →', 'cmd.alt':'Abanico ancho de cien cartas sobre una mesa de piedra con anillos rúnicos y una carta de comandante con marco dorado',
 
-    'cap.badge':'Sobres',
-    'cap.tag':'Dos sobres, un capitán',
+    'cap.badge':'Sobres', 'cap.tag':'Dos sobres, un capitán',
     'cap.desc':'Abres dos sobres de veinte cartas, los mezclas en un mazo singleton de cuarenta y eliges una criatura como capitán. El mazo se arma solo; tú decides a quién mandas.',
-    'cap.cta':'Jugar Captain →',
-    'cap.alt':'Dos sobres abiertos sobre la mesa con sus pilas de cartas y una carta de capitán en pie entre ellos',
+    'cap.cta':'Jugar Captain →', 'cap.alt':'Dos sobres abiertos sobre la mesa con sus pilas de cartas y una carta de capitán en pie entre ellos',
+
+    'lim.badge':'Próximamente', 'lim.tag':'Seis sobres, un mazo',
+    'lim.desc':'Abres seis sobres, eliges cuarenta cartas de la piscina y montas un mazo de verdad. El formato de torneo: cada carta cuenta, y no hay comodines.',
+    'lim.cta':'Próximamente →', 'lim.alt':'Seis sobres abiertos sobre la mesa con sus pilas de cartas para construir un mazo',
+    'lim.f6':'6 sobres','lim.f40':'40 cartas','lim.f20':'20 vidas',
+
+    'drf.badge':'Limitado', 'drf.tag':'Ocho jugadores, tres sobres',
+    'drf.desc':'Ocho jugadores, tres sobres de catorce cartas por cabeza: abres, eliges, pasas y montas un mazo de cuarenta. Luego, siete rondas contra el resto de la mesa y clasificación final.',
+    'drf.cta':'Abrir el draft →', 'drf.alt':'Ocho jugadores alrededor de una mesa pasándose sobres abiertos',
+    'drf.f3':'3 sobres','drf.f8':'8 jugadores','drf.f40':'7 partidas',
+
+    'cube.badge':'Draft de cubo', 'cube.tag':'Dos fases: comandantes y cubo',
+    'cube.desc':'Un cubo cerrado de 270 cartas que se draftea en dos fases: cuatro sobres de seis comandantes de dos colores y después diez sobres de seis cartas del cubo en los que coges una, pasas el resto y las dos últimas se descartan. Con lo elegido armas cuarenta y una cartas —cuarenta más el comandante— dentro de su identidad de color.',
+    'cube.cta':'Abrir el cubo →', 'cube.alt':'Cuatro jugadores pasando sobres de cartas sobre una mesa con un comandante al centro',
+    'cube.f270':'270 cartas','cube.f24':'24 comandantes','cube.f40':'41 cartas',
 
     'facts.60':'60 cartas','facts.100':'100 cartas','facts.2x20':'2 × 20 cartas',
     'facts.life30':'30 vidas','facts.life40':'40 vidas','facts.life20':'20 vidas',
     'facts.cmd21':'21 de daño de comandante','facts.noCmd':'Sin daño de comandante','facts.sg40':'40 singleton',
 
-    'forge.tag':'Constructor de mazos · cinco formatos',
-    'forge.title':'La Forja de mazos',
-    'forge.desc':'Elige formato, identidad y sets, y monta el mazo carta a carta o deja que lo genere: curva, tierras, fuentes de color y avisos al instante. De ahí, a jugar en cualquiera de los cuatro tableros con un clic.',
-    'forge.f1':'Carta a carta','forge.f2':'Mi colección','forge.f3':'Horda · 99',
+    'sobres.badge':'Colección', 'sobres.tag':'Sobres, álbum y minijuegos', 'sobres.title':'Sobres y álbum',
+    'sobres.desc':'Abre sobres y completa el álbum de cada colección: cinco sets, un sobre por partida jugada y una apertura que se ve. Un juego aparte.',
+    'sobres.cta':'Abrir sobres →', 'sobres.alt':'Sobres abiertos con pilas de cartas y álbum de colección',
+    'sobres.f1':'Abrir sobres','sobres.f2':'Mi álbum','sobres.f3':'Cinco colecciones',
+    'forge.badge':'El corazón', 'forge.tag':'Constructor de mazos · seis formatos', 'forge.title':'La Forja de mazos',
+    'forge.desc':'Elige formato, identidad y sets, y monta el mazo carta a carta o deja que lo genere: curva, tierras, fuentes de color y avisos al instante. De ahí, a jugar en cualquiera de los seis tableros con un clic.',
+    'forge.alt':'Constructor de mazos con curva, tierras y fuentes de color',
+    'forge.f1':'Carta a carta','forge.f2':'Mi colección','forge.f3':'Horde · 99',
     'forge.cta':'Abrir la Forja →',
 
     'foot.note':'Sin instalación: todo se guarda en tu navegador. Las cartas se cargan de Scryfall.',
-    'foot.builder':'Forja de mazos',
-    'foot.workshop':'Taller de mazos',
-    'foot.packs':'Sobres y álbum'
+    'foot.builder':'Forja de mazos', 'foot.workshop':'Taller de mazos', 'foot.packs':'Sobres y álbum'
   },
   en: {
-    'doc.title':'Magic TCG · Commander, Brawl, Captain and Standard',
-    'eyebrow':'Magic TCG · gaming table',
-    'h1':'Four ways to play<br><em>Magic</em>.',
-    'lede':'Four complete variants that run in the browser: pick a format, build the deck and play the AI with real rules — zones, phases, combat, the stack and mulligan.',
+    'doc.title':'Magic TruTools · Six game formats',
+    'eyebrow':'Magic TruTools · gaming table',
+    'h1':'Six ways to play<br><em>Magic</em>.',
+    'lede':'Six complete formats that run in the browser: constructed, limited and draft. Pick one, build the deck and play the AI with real rules — zones, phases, combat, the stack and mulligan.',
 
-    'std.badge':'The classic',
-    'std.tag':'Sixty cards, twenty life',
-    'std.desc':'The original format, no commander involved: sixty cards in the library, twenty life and the official rules. Pick a deck, shuffle and play, with no command zone in the way.',
-    'std.cta':'Play Standard →',
-    'std.alt':'Two facing rows of cards on a wooden table with their lands and two dice showing twenty',
+    'std.badge':'The classic', 'std.tag':'Sixty cards, twenty life',
+    'std.desc':'The original format, no commander involved: sixty cards in the library, twenty life and the official rules.',
+    'std.cta':'Play Standard →', 'std.alt':'Two facing rows of cards on a wooden table with their lands and two dice showing twenty',
     'std.f60':'60 cards','std.flife20':'20 life','std.fnocmd':'No commander',
 
-    'brawl.badge':'1 vs 1',
-    'brawl.tag':'Sixty cards, one commander',
-    'brawl.desc':'The short format: sixty singleton cards and a commander always at hand in the command zone. Fast games, with the same tension as real Commander.',
-    'brawl.cta':'Play Brawl →',
-    'brawl.alt':'Sixty cards fanned in an arc on the table, with a lit commander card in the middle',
+    'brawl.badge':'1 vs 1', 'brawl.tag':'Sixty cards, one commander',
+    'brawl.desc':'The short format: sixty singleton cards and a commander always at hand in the command zone.',
+    'brawl.cta':'Play Brawl →', 'brawl.alt':'Sixty cards fanned in an arc on the table, with a lit commander card in the middle',
 
-    'cmd.badge':'Full format',
-    'cmd.tag':'One hundred cards, one commander',
-    'cmd.desc':'One hundred unique cards, the commander in the command zone and twenty-one commander damage as the finishing line. The long format, with more room to build a board.',
-    'cmd.cta':'Play Commander →',
-    'cmd.alt':'A wide fan of one hundred cards on a stone table with runic rings and a gold-framed commander card',
+    'cmd.badge':'Full format', 'cmd.tag':'One hundred cards, one commander',
+    'cmd.desc':'One hundred unique cards, the commander in the command zone and twenty-one commander damage.',
+    'cmd.cta':'Play Commander →', 'cmd.alt':'A wide fan of one hundred cards on a stone table with runic rings',
 
-    'cap.badge':'Packs',
-    'cap.tag':'Two packs, one captain',
-    'cap.desc':'Open two twenty-card packs, shuffle them into a forty-card singleton deck and choose a creature as your captain. The deck builds itself; you decide who leads it.',
-    'cap.cta':'Play Captain →',
-    'cap.alt':'Two opened packs on the table with their piles of cards and a captain card standing between them',
+    'cap.badge':'Packs', 'cap.tag':'Two packs, one captain',
+    'cap.desc':'Open two twenty-card packs, shuffle them into a forty-card singleton deck and choose a creature as your captain.',
+    'cap.cta':'Play Captain →', 'cap.alt':'Two opened packs on the table with their piles of cards',
+
+    'lim.badge':'Soon', 'lim.tag':'Six packs, one deck',
+    'lim.desc':'Open six packs, pick forty cards from the pool and build a real deck.',
+    'lim.cta':'Coming soon →', 'lim.alt':'Six opened packs on the table',
+    'lim.f6':'6 packs','lim.f40':'40 cards','lim.f20':'20 life',
+
+    'drf.badge':'Limited', 'drf.tag':'Eight players, three packs',
+    'drf.desc':'Eight players, three fourteen-card packs each: open, pick, pass and build a forty-card deck. Then seven rounds against the rest of the table and a final standing.',
+    'drf.cta':'Open the draft →', 'drf.alt':'Eight players around a table passing opened packs',
+    'drf.f3':'3 packs','drf.f8':'8 players','drf.f40':'7 rounds',
+
+    'cube.badge':'Cube draft', 'cube.tag':'Two phases: commanders and cube',
+    'cube.desc':'A closed 270-card cube drafted in two phases: four packs of six two-colour commanders, then ten packs of six cube cards where you take one, pass the rest and the last two are discarded. From what you picked you build forty-one cards —forty plus the commander— inside its colour identity.',
+    'cube.cta':'Open the cube →', 'cube.alt':'Four players passing card packs over a table with a commander in the middle',
+    'cube.f270':'270 cards','cube.f24':'24 commanders','cube.f40':'41 cards',
 
     'facts.60':'60 cards','facts.100':'100 cards','facts.2x20':'2 × 20 cards',
     'facts.life30':'30 life','facts.life40':'40 life','facts.life20':'20 life',
     'facts.cmd21':'21 commander damage','facts.noCmd':'No commander damage','facts.sg40':'40 singleton',
 
-    'forge.tag':'Deck builder · five formats',
-    'forge.title':'The Deck Forge',
-    'forge.desc':'Pick a format, identity and sets, then build the deck card by card or let it generate itself: curve, lands, colour sources and warnings on the spot. From there, play it on any of the four tables with one click.',
+    'sobres.badge':'Collection', 'sobres.tag':'Packs, album and minigames', 'sobres.title':'Packs & album',
+    'sobres.desc':'Open packs and complete the album of each collection: five sets, one pack per game played and an opening you can watch. A game of its own.',
+    'sobres.cta':'Open packs →', 'sobres.alt':'Opened packs with card piles and collection album',
+    'sobres.f1':'Open packs','sobres.f2':'My album','sobres.f3':'Five collections',
+    'forge.badge':'The core', 'forge.tag':'Deck builder · six formats', 'forge.title':'The Deck Forge',
+    'forge.desc':'Pick a format, identity and sets, then build the deck card by card or let it generate itself.',
+    'forge.alt':'Deck builder with curve, lands and colour sources',
     'forge.f1':'Card by card','forge.f2':'My collection','forge.f3':'Horde · 99',
     'forge.cta':'Open the Forge →',
 
     'foot.note':'No install: everything is stored in your browser. Cards load from Scryfall.',
-    'foot.builder':'Deck forge',
-    'foot.workshop':'Deck workshop',
-    'foot.packs':'Packs & album'
+    'foot.builder':'Deck forge', 'foot.workshop':'Deck workshop', 'foot.packs':'Packs & album'
   },
   fr: {
-    'doc.title':'Magic TCG · Trois formats, un commandant',
-    'eyebrow':'Magic TCG · table de jeu',
-    'h1':'Trois façons de jouer<br>avec <em>un commandant</em>.',
-    'lede':'Quatre variantes complètes qui tournent dans le navigateur : choisissez un format, montez le deck et jouez contre l’IA avec de vraies règles — zones, phases, combat, pile et mulligan.',
+    'doc.title':'Magic TruTools · Six formats de jeu',
+    'eyebrow':'Magic TruTools · table de jeu',
+    'h1':'Six façons de jouer<br>à <em>Magic</em>.',
+    'lede':'Six formats complets qui tournent dans le navigateur : construit, limité et draft. Choisissez, montez le deck et jouez contre l\'IA avec de vraies règles.',
 
-    'std.badge':'Le classique',
-    'std.tag':'Soixante cartes, vingt points de vie',
-    'std.desc':'Le format d’origine, sans commandant : soixante cartes en bibliothèque, vingt points de vie et les règles officielles. Choisissez un deck, mélangez et jouez, sans zone de commandement.',
-    'std.cta':'Jouer Standard →',
-    'std.alt':'Deux rangées de cartes face à face sur une table en bois, avec leurs terrains et deux dés marquant vingt',
+    'std.badge':'Le classique', 'std.tag':'Soixante cartes, vingt points de vie',
+    'std.desc':'Le format d\'origine, sans commandant.',
+    'std.cta':'Jouer Standard →', 'std.alt':'Deux rangées de cartes face à face',
     'std.f60':'60 cartes','std.flife20':'20 points de vie','std.fnocmd':'Sans commandant',
 
-    'brawl.badge':'1 contre 1',
-    'brawl.tag':'Soixante cartes, un commandant',
-    'brawl.desc':'Le format court : soixante cartes en un seul exemplaire et un commandant toujours à portée de main dans la zone de commandement. Des parties rapides, avec la même tension qu’un vrai Commander.',
-    'brawl.cta':'Jouer Brawl →',
-    'brawl.alt':'Soixante cartes déployées en arc sur la table, avec une carte de commandant éclairée au centre',
+    'brawl.badge':'1 contre 1', 'brawl.tag':'Soixante cartes, un commandant',
+    'brawl.desc':'Le format court : soixante cartes en un seul exemplaire.',
+    'brawl.cta':'Jouer Brawl →', 'brawl.alt':'Soixante cartes déployées en arc',
 
-    'cmd.badge':'Format complet',
-    'cmd.tag':'Cent cartes, un commandant',
-    'cmd.desc':'Cent cartes uniques, le commandant dans la zone de commandement et vingt-et-une blessures de commandant comme sentence. Le format long, avec plus de place pour installer son plateau.',
-    'cmd.cta':'Jouer Commander →',
-    'cmd.alt':'Un large éventail de cent cartes sur une table de pierre avec des anneaux runiques et une carte de commandant à cadre doré',
+    'cmd.badge':'Format complet', 'cmd.tag':'Cent cartes, un commandant',
+    'cmd.desc':'Cent cartes uniques, le commandant dans la zone de commandement.',
+    'cmd.cta':'Jouer Commander →', 'cmd.alt':'Un large éventail de cent cartes',
 
-    'cap.badge':'Boosters',
-    'cap.tag':'Deux boosters, un capitaine',
-    'cap.desc':'Ouvrez deux boosters de vingt cartes, mélangez-les en un deck singleton de quarante et choisissez une créature comme capitaine. Le deck se construit tout seul ; vous décidez qui le mène.',
-    'cap.cta':'Jouer Captain →',
-    'cap.alt':'Deux boosters ouverts sur la table avec leurs piles de cartes et une carte de capitaine debout entre eux',
+    'cap.badge':'Boosters', 'cap.tag':'Deux boosters, un capitaine',
+    'cap.desc':'Ouvrez deux boosters de vingt cartes.',
+    'cap.cta':'Jouer Captain →', 'cap.alt':'Deux boosters ouverts sur la table',
+
+    'lim.badge':'Bientôt', 'lim.tag':'Six boosters, un deck',
+    'lim.desc':'Ouvrez six boosters.',
+    'lim.cta':'Bientôt →', 'lim.alt':'Six boosters ouverts',
+    'lim.f6':'6 boosters','lim.f40':'40 cartes','lim.f20':'20 points de vie',
+
+    'drf.badge':'Limité', 'drf.tag':'Huit joueurs, trois boosters',
+    'drf.desc':'Huit joueurs, trois boosters de quatorze cartes chacun : ouvrez, choisissez, passez et montez un deck de quarante cartes. Puis sept rondes contre le reste de la table et un classement final.',
+    'drf.cta':'Ouvrir le draft →', 'drf.alt':'Huit joueurs autour d’une table qui se passent des boosters ouverts',
+    'drf.f3':'3 boosters','drf.f8':'8 joueurs','drf.f40':'7 rondes',
+
+    'cube.badge':'Draft de cube', 'cube.tag':'Deux phases : commandants et cube',
+    'cube.desc':'Un cube fermé de 270 cartes drafté en deux phases : quatre boosters de six commandants bicolores, puis dix boosters de six cartes du cube où vous en prenez une, passez le reste et les deux dernières sont défaussées. Avec votre sélection vous montez quarante et une cartes —quarante plus le commandant— dans son identité de couleur.',
+    'cube.cta':'Ouvrir le cube →', 'cube.alt':'Quatre joueurs qui se passent des boosters au-dessus d’une table avec un commandant au centre',
+    'cube.f270':'270 cartes','cube.f24':'24 commandants','cube.f40':'41 cartes',
 
     'facts.60':'60 cartes','facts.100':'100 cartes','facts.2x20':'2 × 20 cartes',
     'facts.life30':'30 points de vie','facts.life40':'40 points de vie','facts.life20':'20 points de vie',
     'facts.cmd21':'21 blessures de commandant','facts.noCmd':'Sans dégâts de commandant','facts.sg40':'40 singleton',
 
-    'forge.tag':'Constructeur de decks · cinq formats',
-    'forge.title':'La Forge de decks',
-    'forge.desc':'Choisissez un format, une identité et des sets, puis montez le deck carte par carte ou laissez-le se générer : courbe, terrains, sources de couleur et avertissements immédiats. De là, jouez-le sur n’importe laquelle des quatre tables en un clic.',
+    'sobres.badge':'Collection', 'sobres.tag':'Boosters, album et minijeux', 'sobres.title':'Boosters et album',
+    'sobres.desc':'Ouvrez des boosters et remplissez l’album de chaque collection : cinq sets, un booster par partie jouée et une ouverture animée. Un jeu à part.',
+    'sobres.cta':'Ouvrir les boosters →', 'sobres.alt':'Boosters ouverts avec piles de cartes et album',
+    'sobres.f1':'Ouvrir','sobres.f2':'Mon album','sobres.f3':'Cinq collections',
+    'forge.badge':'Le coeur', 'forge.tag':'Constructeur de decks · six formats', 'forge.title':'La Forge de decks',
+    'forge.desc':'Choisissez un format, une identité et des sets, puis montez le deck carte par carte.',
+    'forge.alt':'Constructeur de decks avec courbe, terrains et sources',
     'forge.f1':'Carte par carte','forge.f2':'Ma collection','forge.f3':'Horde · 99',
     'forge.cta':'Ouvrir la Forge →',
 
-    'foot.note':'Aucune installation : tout est enregistré dans votre navigateur. Les cartes viennent de Scryfall.',
-    'foot.builder':'Forge de decks',
-    'foot.workshop':'Atelier de decks',
-    'foot.packs':'Boosters et album'
+    'foot.note':'Aucune installation : tout est enregistré dans votre navigateur.',
+    'foot.builder':'Forge de decks', 'foot.workshop':'Atelier de decks', 'foot.packs':'Boosters et album'
   }
 };
 
-const LANG_KEY = 'cj2_lang';   /* la misma clave que los tres tableros */
-
+const LANG_KEY = 'cj2_lang';
 function detectLang(){
   let saved = '';
   try { saved = (localStorage.getItem(LANG_KEY) || '').slice(0, 2).toLowerCase(); } catch (e) {}
   if (I18N[saved]) return saved;
-
-  const list = (navigator.languages && navigator.languages.length)
-    ? navigator.languages
-    : [navigator.language || ''];
+  const list = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || ''];
   for (const raw of list) {
     const l = String(raw || '').slice(0, 2).toLowerCase();
     if (I18N[l]) return l;
   }
   return 'es';
 }
-
 let LANG = detectLang();
+function t(key){ const d = I18N[LANG] || I18N.es; return d[key] != null ? d[key] : key; }
 
 function applyLang(){
-  const d = I18N[LANG] || I18N.es;
   document.documentElement.lang = LANG;
+  const d = I18N[LANG] || I18N.es;
   if (d['doc.title']) document.title = d['doc.title'];
   document.querySelectorAll('[data-i18n]').forEach(el => {
-    const v = d[el.dataset.i18n];
-    if (v != null) el.textContent = v;
+    const v = d[el.dataset.i18n]; if (v != null) el.textContent = v;
   });
   document.querySelectorAll('[data-i18n-html]').forEach(el => {
-    const v = d[el.dataset.i18nHtml];
-    if (v != null) el.innerHTML = v;
+    const v = d[el.dataset.i18nHtml]; if (v != null) el.innerHTML = v;
   });
   document.querySelectorAll('[data-i18n-alt]').forEach(el => {
-    const v = d[el.dataset.i18nAlt];
-    if (v != null) el.alt = v;
+    const v = d[el.dataset.i18nAlt]; if (v != null) el.alt = v;
   });
   document.querySelectorAll('#langSw [data-lang]').forEach(b => {
     const on = b.dataset.lang === LANG;
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
+  renderCarousel();
 }
 
 document.getElementById('langSw').addEventListener('click', e => {
@@ -533,7 +458,66 @@ document.getElementById('langSw').addEventListener('click', e => {
   applyLang();
 });
 
+// Carrusel
+let current = 0;
+const track = document.getElementById('track');
+const dotsEl = document.getElementById('dots');
+const thumbsEl = document.getElementById('thumbs');
+
+function renderCarousel(){
+  track.innerHTML = '';
+  dotsEl.innerHTML = '';
+  thumbsEl.innerHTML = '';
+
+  FORMATS.forEach((f, i) => {
+    const slide = document.createElement('a');
+    slide.className = 'slide' + (i === current ? ' active' : '') + (f.hero ? ' hero-slide' : '');
+    slide.href = f.href;
+    slide.innerHTML = `
+      <div class="slide-img">
+        <span class="slide-badge">${t(f.badge)}</span>
+        <img src="${f.img}" alt="${t(f.alt)}" loading="lazy">
+      </div>
+      <div class="slide-body">
+        <p class="slide-tag">${t(f.tag)}</p>
+        <h2 class="slide-title">${f.titleKey ? t(f.titleKey) : f.title}</h2>
+        <p class="slide-desc">${t(f.desc)}</p>
+        <ul class="slide-facts">${f.facts.map(k=>`<li>${t(k)}</li>`).join('')}</ul>
+        <p class="slide-go"><span class="slide-cta">${t(f.cta)}</span></p>
+      </div>`;
+    track.appendChild(slide);
+
+    const dot = document.createElement('button');
+    dot.className = 'dot' + (i === current ? ' active' : '');
+    dot.addEventListener('click', () => goTo(i));
+    dotsEl.appendChild(dot);
+
+    const thumb = document.createElement('button');
+    thumb.className = 'thumb' + (i === current ? ' active' : '');
+    thumb.textContent = f.titleKey ? t(f.titleKey) : f.title;
+    thumb.addEventListener('click', () => goTo(i));
+    thumbsEl.appendChild(thumb);
+  });
+}
+
+function goTo(i){
+  current = (i + FORMATS.length) % FORMATS.length;
+  renderCarousel();
+}
+
+document.getElementById('prevBtn').addEventListener('click', () => goTo(current - 1));
+document.getElementById('nextBtn').addEventListener('click', () => goTo(current + 1));
+
+// Auto-advance
+setInterval(() => goTo(current + 1), 6000);
+
+// Teclado
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') goTo(current - 1);
+  if (e.key === 'ArrowRight') goTo(current + 1);
+});
+
 applyLang();
 </script>
 </body>
-</html>
+</html>

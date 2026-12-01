@@ -1,33 +1,39 @@
 /* Sobres y álbum (sobres.html).
    ------------------------------------------------------------------
-   Minijuego aparte de la Forja: la página `sobres.html` pone el marco
-   y este archivo pone el juego. Un sobre por partida jugada: los cuatro
-   tableros incrementan `mtgb_games_v1` al empezar una partida, y aquí se
-   cambia por sobres. Cada sobre se abre de una de las cinco colecciones
-   que se ofrecen y sus cartas caen en el álbum de esa colección
-   (`mtgb_albums_v1`) y en la colección de la app (`mtgb_coll_v1`), así
-   que también sirven para montar mazos en «Mi colección» de la Forja.
+   Minijuego independiente del resto de la app: la página `sobres.html`
+   pone el marco y este archivo pone el juego. Un sobre por partida
+   jugada: los cuatro tableros incrementan `mtgb_games_v1` al empezar una
+   partida, y aquí se cambia por sobres. Cada sobre se abre de una de las
+   cinco colecciones que se ofrecen y sus cartas caen **solo** en el álbum
+   de esa colección (`mtgb_albums_v1`). La apertura no toca «Mi colección»
+   (`mtgb_coll_v1`) ni la Forja: es un juego aparte.
 
-   Fuente de cartas: `data/cartas_reglas.json` (la base local, 3.323
-   cartas con rareza). Nada de red: los sobres son instantáneos.
+   Fuente de cartas: `data/sobres.json` / `data/sobres.js`, descargada de
+   Scryfall por `tmp/sobres_fetch.py`: las cartas reales de cada colección, con
+   su nombre, tipo, texto, rareza y la imagen oficial. No se inventa ninguna
+   carta. El sobre se genera al instante; lo único que viene de internet son las
+   imágenes, y si no hay red la carta se pinta con su ficha.
 */
 (function () {
   'use strict';
 
   var SETS = [
-    { code: 'FDN', name: 'Foundations' },
-    { code: 'M20', name: 'Core Set 2020' },
-    { code: 'M21', name: 'Core Set 2021' },
-    { code: 'GRN', name: 'Guilds of Ravnica' },
-    { code: 'DOM', name: 'Dominaria' }
+    { code: 'FRA', name: 'Reality Fracture' },
+    { code: 'BLB', name: 'Bloomburrow' },
+    { code: 'TLA', name: 'Avatar: The Last Airbender' },
+    { code: 'MSH', name: 'Marvel Super Heroes' },
+    { code: 'TRK', name: 'Star Trek' }
   ];
   var KEY_ALB = 'mtgb_albums_v1';
   var KEY_GAMES = 'mtgb_games_v1';
-  var DATA_URL = 'data/cartas_reglas.json';
+  /* la versión en la URL es lo que invalida la caché del navegador cuando la
+     base crece (los sobres nuevos añadieron cuatro sets) */
+  var DATA_URL = 'data/sobres.json?v=20261201b';
+  var DATA_JS = 'data/sobres.js?v=20261201b';
 
   var DB = null;             /* {code: {all:[], common:[], uncommon:[], rare:[], mythic:[], land:[]}} */
   var DB_ERR = '';
-  var open = { set: 'FDN', last: null };
+  var open = { set: 'FRA', last: null };
   /* estado de la descarga de la base (~1 MB): sirve para la barra y para que un
      clic con la base a medias espere en vez de decir que no hay cartas */
   var LOAD = { active: false, pct: 0, want: false };
@@ -54,12 +60,60 @@
   }
 
   /* ---------------- datos ---------------- */
-  function loadDb() {
-    if (DB) return Promise.resolve(DB);
-    if (DB_ERR) return Promise.reject(new Error(DB_ERR));
-    if (window.__pkLoading) return window.__pkLoading;
-    LOAD.active = true; LOAD.pct = 0; paintLoad();
-    window.__pkLoading = fetch(DATA_URL, { cache: 'force-cache' })
+  /* La base existe dos veces: el .json (con barra de progreso) y el .js, que es la
+     misma lista asignada a window.__CARTAS_DB. Si el fetch falla —página abierta con
+     doble clic (file://), servidor que no sirve data/ o bloqueo del navegador— se
+     carga el .js: un <script src> sí se lee desde disco, un fetch no. */
+  function loadDbScript() {
+    if (window.__SOBRES_DB) return Promise.resolve(window.__SOBRES_DB);
+    return new Promise(function (res, rej) {
+      var s = document.createElement('script');
+      s.src = DATA_JS;
+      s.async = true;
+      s.onload = function () {
+        if (window.__SOBRES_DB) res(window.__SOBRES_DB);
+        else rej(new Error('La base no definió window.__SOBRES_DB'));
+      };
+      s.onerror = function () { rej(new Error('No se pudo cargar ' + DATA_JS)); };
+      document.head.appendChild(s);
+    });
+  }
+
+  function groupList(db) {
+    var by = {};
+    SETS.forEach(function (s) {
+      by[s.code] = { name: s.name, released: '', all: [], common: [], uncommon: [], rare: [], mythic: [], land: [] };
+    });
+    Object.keys(db || {}).forEach(function (code) {
+      var set = db[code], box = by[code];
+      if (!box || !set || !set.cards) return;
+      box.name = set.name || box.name;
+      box.released = set.released || '';
+      set.cards.forEach(function (c) {
+        if (!c || !c.n) return;
+        var card = {
+          name: c.n, set: code, type: c.t || '', oracle: c.o || '',
+          mana: c.m || '', cmc: Number(c.c) || 0, colors: c.co || [],
+          pow: c.p == null ? null : c.p, tou: c.tu == null ? null : c.tu,
+          rarity: String(c.r || 'common').toLowerCase(),
+          img: c.i || '', small: c.s || c.i || '', cn: c.cn || ''
+        };
+        box.all.push(card);
+        if (/basic land/i.test(card.type)) { box.land.push(card); return; }
+        if (box[card.rarity]) box[card.rarity].push(card);
+        else box.common.push(card);
+      });
+    });
+    DB = by;
+    LOAD.active = false; LOAD.pct = 100; paintLoad();
+    return DB;
+  }
+
+  /* Una sola promesa con la lista cruda: el .json por fetch (con barra de progreso) o,
+     si ese fetch falla, el .js que asigna window.__CARTAS_DB. */
+  function fetchDb() {
+    if (location.search.indexOf('db=js') >= 0) return loadDbScript();   /* ?db=js: probar el respaldo */
+    return fetch(DATA_URL, { cache: 'force-cache' })
       .then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         var total = Number(r.headers.get('content-length')) || 0;
@@ -78,28 +132,22 @@
         }
         return pump();
       })
-      .then(function (list) {
-        var by = {};
-        SETS.forEach(function (s) { by[s.code] = { all: [], common: [], uncommon: [], rare: [], mythic: [], land: [] }; });
-        (list || []).forEach(function (c) {
-          var code = String(c.set || '').toUpperCase();
-          var box = by[code];
-          if (!box || !c.name) return;
-          var card = {
-            name: c.name, set: code, type: c.type || '', oracle: c.oracle || '',
-            mana: c.mana || '', cmc: Number(c.cmc) || 0, colors: c.colors || [],
-            rarity: String(c.rarity || 'common').toLowerCase(), keywords: c.keywords || []
-          };
-          box.all.push(card);
-          if (/basic land/i.test(card.type)) { box.land.push(card); return; }
-          if (box[card.rarity]) box[card.rarity].push(card);
-          else box.common.push(card);
+      .catch(function (e) {
+        LOAD.pct = 0; paintLoad();
+        return loadDbScript().catch(function (e2) {
+          DB_ERR = (e.message || String(e)) + ' / ' + (e2.message || String(e2));
+          LOAD.active = false; paintLoad();
+          throw e;
         });
-        DB = by;
-        LOAD.active = false; LOAD.pct = 100; paintLoad();
-        return DB;
-      })
-      .catch(function (e) { LOAD.active = false; paintLoad(); DB_ERR = e.message || String(e); throw e; });
+      });
+  }
+
+  function loadDb() {
+    if (DB) return Promise.resolve(DB);
+    if (DB_ERR) return Promise.reject(new Error(DB_ERR));
+    if (window.__pkLoading) return window.__pkLoading;
+    LOAD.active = true; LOAD.pct = 0; paintLoad();
+    window.__pkLoading = fetchDb().then(groupList);
     return window.__pkLoading;
   }
 
@@ -197,12 +245,15 @@
     });
   }
 
+  /* La carta se pinta con su imagen real de Scryfall; si la imagen no llega
+     (sin red), queda el marco con el nombre para no perder la carta. */
   function tile(card, isNew, count) {
-    return '<div class="pkcard r-' + escH(card.rarity) + (isNew && isNew !== 'old' ? ' new' : '') + '">' +
-      '<span class="pkmana">' + (window.manaPipsHtml ? manaPipsHtml(card.mana) : escH(card.mana || '')) + '</span>' +
-      (isNew && isNew !== 'old' ? '<span class="pknew">nueva</span>' : '') +
-      '<b>' + escH(card.name) + '</b>' +
-      '<span class="pktype">' + escH(card.type) + '</span>' +
+    var nueva = isNew && isNew !== 'old';
+    return '<div class="pkcard r-' + escH(card.rarity) + '" title="' +
+      escH(card.name + ' · ' + card.type + (card.pow != null && card.tou != null ? ' · ' + card.pow + '/' + card.tou : '')) + '">' +
+      (card.small ? '<img src="' + escH(card.small) + '" alt="" loading="lazy" decoding="async">' : '') +
+      (nueva ? '<span class="pknew">nueva</span>' : '') +
+      '<span class="pkname">' + escH(card.name) + '</span>' +
       (count ? '<span class="pkcount">×' + count + '</span>' : '') +
       '</div>';
   }
@@ -239,9 +290,8 @@
         var n = owned(a, open.set, card.name);
         return '<div class="pkslot' + (n ? ' have' : '') + ' r-' + escH(card.rarity) + '" title="' +
           escH(card.name + ' · ' + card.type + (n ? ' · tienes ' + n : ' · no la tienes')) + '">' +
-          '<span class="pkmana">' + (window.manaPipsHtml ? manaPipsHtml(card.mana) : escH(card.mana || '')) + '</span>' +
-          '<b>' + (n ? escH(card.name) : '?') + '</b>' +
-          (n ? '<span class="pkslotq">×' + n + '</span>' : '') +
+          (card.small ? '<img src="' + escH(card.small) + '" alt="" loading="lazy" decoding="async">' : '') +
+          (n ? '<span class="pkslotq">×' + n + '</span>' : '<span class="pkno">?</span>') +
           '</div>';
       }).join('') + '</div>';
   }
@@ -249,23 +299,6 @@
   function paintAll() { paintLoad(); paintHead(); paintSets(); paintStage(); paintAlbum(); }
 
   /* ---------------- abrir ---------------- */
-  function addToCollection(cards) {
-    try {
-      if (typeof COLL === 'undefined' || !COLL) return;
-      COLL.cards = COLL.cards || {};
-      COLL.qty = COLL.qty || {};
-      cards.forEach(function (c) {
-        COLL.cards[c.name] = COLL.cards[c.name] || {
-          name: c.name, type: c.type, oracle: c.oracle, mana: c.mana,
-          cmc: c.cmc, colors: c.colors, rarity: c.rarity, set: c.set
-        };
-        COLL.qty[c.name] = Number(COLL.qty[c.name] || 0) + 1;
-      });
-      if (typeof saveColl === 'function') saveColl();
-      else localStorage.setItem('mtgb_coll_v1', JSON.stringify(COLL));
-    } catch (e) { /* la colección es un extra: si falla, el álbum ya está guardado */ }
-  }
-
   function doOpen() {
     if (pending() <= 0) {
       log(games() ? 'No te quedan sobres: juega una partida y vuelve' : 'Juega una partida en un tablero para ganar tu primer sobre');
@@ -298,12 +331,16 @@
     });
     a.opened += 1;
     saveAlbum(a);
-    addToCollection(cards);
     open.last = { set: open.set, cards: cards };
     var nuevas = cards.filter(function (c) { return c.__new === 'new'; }).length;
     var mythic = cards.some(function (c) { return c.rarity === 'mythic'; });
     log('Sobre abierto: ' + cards.length + ' cartas · ' + nuevas + ' nuevas' + (mythic ? ' · ¡mítica!' : ''));
-    paintAll();
+    /* la animación manda: primero se abre el sobre y luego se repinta la página */
+    if (window.PackOpening) {
+      paintHead(); paintSets(); paintAlbum();
+      window.PackOpening.play({ cards: cards, set: open.set, setName: setMeta(open.set).name },
+        function () { paintAll(); });
+    } else paintAll();
   }
 
   /* ---------------- arranque ---------------- */
@@ -319,8 +356,8 @@
     loadDb().then(function () { paintSets(); paintHead(); paintAlbum(); })
       .catch(function () {
         var box = $('#pkAlbum');
-        if (box) box.innerHTML = '<p class="hint">No se pudo leer <code>' + DATA_URL + '</code> (' +
-          escH(DB_ERR) + '). Sirve la carpeta con un servidor estático.</p>';
+        if (box) box.innerHTML = '<p class="hint">No se pudo leer la base de los sobres (<code>' + DATA_URL + '</code> ni <code>' + DATA_JS + '</code>) (' +
+          escH(DB_ERR) + '). Ábrela con un servidor estático o comprueba que existe <code>data/sobres.js</code>.</p>';
       });
     /* si se juega una partida en otra pestaña, el contador cambia al volver */
     window.addEventListener('focus', function () { if ($('#panelPacks') && !$('#panelPacks').hidden) paintAll(); });

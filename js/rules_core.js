@@ -32,7 +32,7 @@
 (() => {
   if (typeof G === 'undefined' || typeof applySpell !== 'function') return;
 
-  const VERSION = 'rules-core 3.5';
+  const VERSION = 'rules-core 3.7';
   const low = s => String(s == null ? '' : s).toLowerCase();
   /* El reglamento se interpreta SIEMPRE en inglés. Scryfall guarda el texto de
      reglas en `oracle` (inglés) y la capa guarda la copia explícita en `en`;
@@ -49,9 +49,19 @@
     if (typeof I18N === 'object' && I18N && I18N.es) {
       Object.assign(I18N.es, {
         'r.sacrifice': '{c} se sacrifica.',
-        'r.sacPick': 'Sacrificar',
+                'r.sacMay': 'Sacrificio opcional',
+        'r.sacMaySub': '{c}: {n} permanente(s) para sacrificar.',
+        'r.sacSkip': 'No sacrificar',
+        'r.sacDecline': 'No se sacrifica nada para {c}.',
+'r.sacPick': 'Sacrificar',
         'r.sacPickSub': 'Elige qué sacrificar para {c}.',
         'r.sacNo': 'No hay nada que sacrificar para {c}.',
+        'r.unlessHd': 'Daño o sacrificio',
+        'r.unlessSub': '{c}: {n} de daño salvo que sacrifiques una criatura.',
+        'r.unlessTake': 'Recibir {n} de daño',
+        'r.unlessGive': 'Sacrificar',
+        'r.unlessSac': '{c}: {t} se sacrifica y el daño no llega.',
+        'r.unlessHit': '{c}: {n} de daño, sin sacrificio.',
         'r.sacUnless': '{c}: se sacrifica {t}.',
         'r.scryHd': 'Scry {n}',
         'r.scrySub': 'Elige qué queda arriba, en orden.',
@@ -74,9 +84,19 @@
       });
       Object.assign(I18N.en, {
         'r.sacrifice': '{c} is sacrificed.',
-        'r.sacPick': 'Sacrifice',
+                'r.sacMay': 'Optional sacrifice',
+        'r.sacMaySub': '{c}: {n} permanent(s) to sacrifice.',
+        'r.sacSkip': 'Do not sacrifice',
+        'r.sacDecline': 'Nothing is sacrificed for {c}.',
+'r.sacPick': 'Sacrifice',
         'r.sacPickSub': 'Choose what to sacrifice for {c}.',
         'r.sacNo': 'Nothing to sacrifice for {c}.',
+        'r.unlessHd': 'Damage or sacrifice',
+        'r.unlessSub': '{c}: {n} damage unless you sacrifice a creature.',
+        'r.unlessTake': 'Take {n} damage',
+        'r.unlessGive': 'Sacrifice',
+        'r.unlessSac': '{c}: {t} is sacrificed and the damage does not happen.',
+        'r.unlessHit': '{c}: {n} damage, no sacrifice.',
         'r.sacUnless': '{c}: {t} is sacrificed.',
         'r.scryHd': 'Scry {n}',
         'r.scrySub': 'Choose what stays on top, in order.',
@@ -99,9 +119,19 @@
       });
       Object.assign(I18N.fr, {
         'r.sacrifice': '{c} est sacrifié.',
-        'r.sacPick': 'Sacrifier',
+                'r.sacMay': 'Sacrifice facultatif',
+        'r.sacMaySub': '{c} : {n} permanent(s) à sacrifier.',
+        'r.sacSkip': 'Ne pas sacrifier',
+        'r.sacDecline': 'Rien n’est sacrifié pour {c}.',
+'r.sacPick': 'Sacrifier',
         'r.sacPickSub': 'Choisissez quoi sacrifier pour {c}.',
         'r.sacNo': 'Rien à sacrifier pour {c}.',
+        'r.unlessHd': 'Dégâts ou sacrifice',
+        'r.unlessSub': '{c} : {n} dégâts sauf si vous sacrifiez une créature.',
+        'r.unlessTake': 'Subir {n} dégâts',
+        'r.unlessGive': 'Sacrifier',
+        'r.unlessSac': '{c} : {t} est sacrifié et les dégâts n’ont pas lieu.',
+        'r.unlessHit': '{c} : {n} dégâts, sans sacrifice.',
         'r.sacUnless': '{c} : {t} est sacrifié.',
         'r.scryHd': 'Scry {n}',
         'r.scrySub': 'Choisissez ce qui reste au-dessus, dans l’ordre.',
@@ -206,7 +236,7 @@
     if (spec === 'land') return bf.filter(isLnd);
     if (spec === 'artifact') return bf.filter(x => /artifact/.test(typeOf(x)));
     if (spec === 'enchantment') return bf.filter(x => /enchantment/.test(typeOf(x)));
-    if (spec === 'permanent') return bf.filter(x => !isLnd(x) || true);
+    if (spec === 'permanent') return bf.slice();
     const cre = bf.filter(isCrea);
     if (spec === 'creature or planeswalker') return bf.filter(x => isCrea(x) || /planeswalker/.test(typeOf(x)));
     return cre;
@@ -252,12 +282,10 @@
     const run = (spec, target, allowChoice) => {
       if (target === 'all') {
         [P, F].forEach(Q => sacrificeFor(Q, spec, srcName, !quiet));
-      } else if (target === 'foe') {
-        sacrificeFor(F, spec, srcName, !quiet);
-      } else if (target === 'opponents') {
+      } else if (target === 'foe' || target === 'opponents') {
         sacrificeFor(F, spec, srcName, !quiet);
       } else {
-        sacrificeFor(P, spec, srcName, !quiet || false);
+        sacrificeFor(P, spec, srcName, !quiet);
       }
     };
 
@@ -299,15 +327,93 @@
       else log(T('r.sacNo', { c: srcName }), who(P));
       return stripClause(oracle, /sacrifice (this creature|this permanent|this artifact|this enchantment|it)[^.]*\.?/i);
     }
+    /* «you may sacrifice …»: es una elección del jugador, no una obligación.
+       Se ofrece con el selector (la opción marcada por defecto es NO sacrificar, que
+       es lo que decide el piloto y la IA: el motor no sabe cobrar la recompensa del
+       «if you do», así que aceptar sería perder la criatura a cambio de nada) y la
+       cláusula se quita igual, para que el resto del hechizo siga su curso. */
+    /* ojo: COST_LINE empieza por «^you may sacrifice», así que aquí no sirve:
+       un coste de verdad lleva «as an additional cost» o dos puntos. */
+    const costLike = /^as an additional cost|rather than pay|sacrifice[^:.]{0,40}:/i;
+    const mayM = !costLike.test(o) && o.match(/you may sacrifice (?:a|an|another|one|two|three|\d+) ([a-z]+(?: or [a-z]+)?)/);
+    if (mayM) {
+      const specMay = mayM[1].replace(/\s+or\s+planeswalker/, '').trim();
+      const poolMay = poolFor(P, specMay);
+      if (poolMay.length) {
+        if (P === G.you && !quiet && !autoPilot()) {
+          picker(T('r.sacMay'), T('r.sacMaySub', { c: srcName, n: poolMay.length }), [
+            { label: T('r.sacSkip') },
+            { label: T('r.sacPick') + ' · ' + cardNameOf(pickVictim(P, specMay).card) }
+          ], i => {
+            if (i === 1) {
+              const v = pickVictim(P, specMay);
+              if (v && sacrifice(P, v)) { try { checkDeaths(); renderBoard(); } catch (e) {} }
+            } else {
+              log(T('r.sacDecline', { c: srcName }), who(P));
+            }
+          });
+        } else {
+          log(T('r.sacDecline', { c: srcName }), who(P));
+        }
+      }
+      return stripClause(oracle, /you may sacrifice (?:a|an|another|one|two|three|\d+) [a-z ]{3,26}[^.]*\.?/i);
+    }
     /* «sacrifice a creature / another creature / a land» como efecto.
-       Si es opcional («you may sacrifice») o alternativo («unless»), no se fuerza. */
-    const optional = /you may sacrifice|unless .{0,40}sacrific|may have you sacrifice/i.test(o);
+       Si es alternativo («unless»), no se fuerza. */
+    const optional = /may have you sacrifice|unless (?:.{0,60}sacrific|you (?:pay|discard|exile))/i.test(o);
     m = o.match(/sacrifice (?:a|an|another|one|two|three|\d+) ([a-z]+(?: or [a-z]+)?)/);
     if (m && !optional && !COST_LINE.test(o)) {
       run(m[1].replace(/\s+or\s+planeswalker/, '').trim(), 'self', true);
       return stripClause(oracle, /sacrifice (?:a|an|another|one|two|three|\d+) [a-z ]{3,26}[^.]*\.?/i);
     }
     return oracle;
+  }
+
+  /* «… deals N damage to <alguien> unless <ese jugador> sacrifices a creature»
+     (Demanding Dragon). Antes se cobraba el sacrificio y el daño a la vez; ahora
+     quien lo sufre elige: se le ofrece con el selector y la IA decide por valor
+     (sacrifica si la criatura cuesta menos que el daño). La frase entera se quita
+     del texto para que el motor no vuelva a cobrar el daño. */
+  function handleUnless(P, oracle, card, srcName, quiet) {
+    const o = low(oracle);
+    if (!/unless/.test(o)) return oracle;
+    const rx = /deals? (\d+) damage to (target opponent|target player|each opponent|that player|you|any target) unless (?:that player|its controller|you|an opponent|defending player) sacrifices? (?:a|an|one) ([a-z]+)/i;
+    const m = rx.exec(o);
+    if (!m) return oracle;
+    const n = +m[1];
+    const sufferer = /^you$/.test(m[2]) ? P : others(P);
+    const spec = m[3].replace(/\s+or\s+planeswalker$/, '').trim();
+    const line = /deals? \d+ damage to [^.]*?unless [^.]*\.?/i;
+    const pool = poolFor(sufferer, spec);
+    if (!pool.length) {
+      /* sin criatura que sacrificar, no hay elección: se come el daño */
+      spreadDamage(P, n, [sufferer], card, srcName);
+      log(T('r.unlessHit', { c: srcName, n }), who(sufferer));
+      return stripClause(oracle, line);
+    }
+    const victim = pickVictim(sufferer, spec);
+    const give = () => {
+      if (sacrifice(sufferer, victim)) {
+        log(T('r.unlessSac', { c: srcName, t: cardNameOf(victim.card) }), who(sufferer));
+        try { checkDeaths(); renderBoard(); } catch (e) {}
+      }
+    };
+    const take = () => {
+      spreadDamage(P, n, [sufferer], card, srcName);
+      log(T('r.unlessHit', { c: srcName, n }), who(sufferer));
+    };
+    if (sufferer === G.you && !quiet && !autoPilot()) {
+      picker(T('r.unlessHd'), T('r.unlessSub', { c: srcName, n }),
+        [{ label: T('r.unlessTake', { n }) },
+         { label: T('r.unlessGive') + ' · ' + cardNameOf(victim.card) }],
+        i => { if (i === 0) take(); else give(); },
+        (typeof cardImg === 'function' ? cardImg(card) : ''));
+    } else if (victim.token || n >= tOf(victim)) {
+      give();
+    } else {
+      take();
+    }
+    return stripClause(oracle, line);
   }
 
   function stripClause(text, rx) {
@@ -524,6 +630,11 @@
         return true;
       }
     }
+    /* «… unless <jugador> sacrifices a creature»: elección antes que el daño */
+    {
+      const afterUnless = handleUnless(P, oracle, card, srcName || cardNameOf(card), !!quiet);
+      if (afterUnless !== oracle) { oracle = afterUnless; changed = true; if (!oracle.trim()) return true; }
+    }
     /* daño con protección y prevención (Forge: DamageDealEffect + ReplaceDamage) */
     {
       const afterDmg = handleSpellDamage(P, oracle, card, srcName || cardNameOf(card));
@@ -585,6 +696,12 @@
       if (afterEx !== oracle) { oracle = afterEx; changed = true; }
       const afterMill = handleMill(P, oracle, srcName || cardNameOf(card));
       if (afterMill !== oracle) { oracle = afterMill; changed = true; }
+      const afterDisc = handleDiscardMore(P, oracle, srcName || cardNameOf(card));
+      if (afterDisc !== oracle) { oracle = afterDisc; changed = true; }
+      if (!oracle.trim()) return true;
+      const afterExG = handleExileCardFromGrave(P, oracle, srcName || cardNameOf(card));
+      if (afterExG !== oracle) { oracle = afterExG; changed = true; }
+      if (!oracle.trim()) return true;
       const afterFight = handleFight(P, oracle, srcName || cardNameOf(card));
       if (afterFight !== oracle) { oracle = afterFight; changed = true; }
       const afterRe = handleReanimate(P, oracle, srcName || cardNameOf(card));
@@ -1146,10 +1263,53 @@
     return 1;
   }
 
+  /* «Target player discards two cards» / «Each opponent discards two cards»:
+     el motor solo descarta una carta por objetivo, sea cual sea el número.
+     Forge: DiscardEffect con NumCards. */
+  function handleDiscardMore(P, oracle, srcName) {
+    const o = low(oracle);
+    const m = o.match(/(target player|target opponent|each opponent|each player|that player|you) discards? (two|three|four|five|six|seven|eight|nine|ten|\d+) cards?/);
+    if (!m) return oracle;
+    const n = /^\d+$/.test(m[2]) ? +m[2] : (numOf(m[2]) || 1);
+    if (n <= 1) return oracle;
+    const who2 = m[1];
+    const targets = /each opponent|each player/.test(who2)
+      ? (/each player/.test(who2) ? [P, others(P)] : [others(P)])
+      : (/you/.test(who2) ? [P] : [others(P)]);
+    targets.forEach(Q => {
+      if (!Q) return;
+      for (let i = 0; i < n; i++) {
+        if (!(Q.hand || []).length) break;
+        try { discardOne(Q); } catch (e) {}
+      }
+    });
+    try { checkDeaths(); renderBoard(); } catch (e) {}
+    return stripClause(oracle, /(?:target player|target opponent|each opponent|each player|that player|you) discards? (?:two|three|four|five|six|seven|eight|nine|ten|\d+) cards?[^.]*\.?/i);
+  }
+
+  /* «Exile target card from a graveyard»: el motor solo exilia permanentes
+     y, a veces, el cementerio entero (Angel of Finality). Aquí se exilia
+     una carta concreta del cementerio del rival. Forge: ChangeZone. */
+  function handleExileCardFromGrave(P, oracle, srcName) {
+    const o = low(oracle);
+    const m = o.match(/exile (?:up to (one|two|three|four|five|\d+) )?target (?:card|cards) from (?:a|target player'?s|that player'?s|your|an opponent'?s) graveyard/);
+    if (!m) return oracle;
+    const n = m[1] ? (/^\d+$/.test(m[1]) ? +m[1] : (numOf(m[1]) || 1)) : 1;
+    const F = others(P);
+    const taken = (F.gy || []).slice(0, n);
+    taken.forEach(nm => {
+      F.gy = (F.gy || []).filter(x => x !== nm);
+      if (!(F.exile || []).includes(nm)) (F.exile = F.exile || []).push(nm);
+    });
+    try { log(T('r.exile', { c: srcName, t: taken.length ? taken.join(', ') : 'card' }), who(P)); } catch (e) {}
+    try { checkDeaths(); renderBoard(); } catch (e) {}
+    return stripClause(oracle, /exile (?:up to (?:one|two|three|four|five|\d+) )?target (?:card|cards) from (?:a|target player'?s|that player'?s|your|an opponent'?s) graveyard[^.]*\.?/i);
+  }
+
   /* «X fights Y» (Hunt the Weak). Forge: DB$ Fight | Defined$ ParentTarget |
      ValidTgts$ Creature.YouDontCtrl → cada una hace daño igual a su fuerza a
      la otra, y el contador previo («Put a +1/+1 counter on target creature you
-     control») cuenta para ese daño. */
+     control») */
   function handleFight(P, oracle, srcName) {
     const o = low(oracle);
     if (!/fights? (?:target|up to one target|another target) creature/.test(o)) return oracle;
@@ -2561,7 +2721,7 @@
       return r;
     };
   }
-  /* `paintLife` se pinta desde `renderBoard` en los cuatro tableros: es el punto
+  /* `paintLife` se pinta desde `renderBoard` en el tablero único: es el punto
      por el que pasan todas las vidas que se enseñan. */
   if (typeof paintLife === 'function') {
     const lifePaintBase = paintLife;
@@ -2579,7 +2739,7 @@
     unblockable, canItBlock, handleCounters, handleExile, upgradeToken,
     landwalkOf, landwalkBlocked,
     finishUse, gyTargets, mentorEtb, gainLife, settleGain, taintedRemedyOf,
-    protectedFrom, protQualities, dealDamage, shields, addShield, consumeShield,
+    protectedFrom, protQualities, dealDamage, shields, addShield, consumeShield, handleUnless,
     applyPrevention, modesOf, handleSpellDamage, handleCopy, copyPerm,
     /* el `applySpell` que envuelve la capa: el banco lo llama para comparar la
        predicción de objetivo de `handleSpellDamage` con la del motor */
