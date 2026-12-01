@@ -1448,6 +1448,9 @@
               logLine(t('game.lifeLost', { p: foe.name, n }), P === G.you ? 'you' : 'ai');
             }
           } catch (e) {}
+          /* el drenaje podía dejar la vida por debajo de 0 sin cerrar la partida:
+             se comprueba aquí, antes de que sigan disparándose más ganancias */
+          try { if (typeof checkLife === 'function') checkLife(); } catch (e) {}
         });
       });
       try { if (typeof checkDeaths === 'function') checkDeaths(); } catch (e) {}
@@ -2521,6 +2524,53 @@
     }, true);
   }
 
+  /* ---------- la vida nunca queda en negativo con la partida en marcha ----------
+     Varias reglas bajan la vida por su cuenta (drenaje de «whenever you gain
+     life», pérdidas de vida de una habilidad, sangrado) y no todas llaman a
+     `checkLife`: la partida seguía jugándose con el marcador en valores
+     imposibles (informes de «-2544»). Se cierra en cuanto un jugador llega a 0
+     y la vida se deja a 0 para que el marcador nunca enseñe negativos. */
+  let lifeGuardBusy = false;
+  /* con la partida cerrada (o con la vida a 0) el marcador se queda en 0 */
+  function clampLives() {
+    if (typeof G === 'undefined' || !G || !G.you || !G.ai) return;
+    if (!Number.isFinite(G.you.life) || !Number.isFinite(G.ai.life)) return;
+    if (G.over || G.you.life <= 0) G.you.life = Math.max(0, G.you.life);
+    if (G.over || G.ai.life <= 0) G.ai.life = Math.max(0, G.ai.life);
+  }
+  function lifeGuard() {
+    if (lifeGuardBusy) return;
+    if (typeof G === 'undefined' || !G || !G.you || !G.ai) return;
+    if (!Number.isFinite(G.you.life) || !Number.isFinite(G.ai.life)) return;
+    lifeGuardBusy = true;
+    try {
+      if (!G.over && (G.you.life <= 0 || G.ai.life <= 0)) {
+        try { if (typeof checkLife === 'function') checkLife(); } catch (e) {}
+      }
+      clampLives();
+    } finally { lifeGuardBusy = false; }
+  }
+  /* `checkLife` cierra la partida y deja la vida a 0 en el mismo paso: así
+     cualquier regla que baje la vida sin pintar el tablero tampoco deja
+     marcadores negativos por medio. */
+  if (typeof checkLife === 'function') {
+    const lifeCheckBase = checkLife;
+    checkLife = function () {
+      const r = lifeCheckBase.apply(this, arguments);
+      try { clampLives(); } catch (e) {}
+      return r;
+    };
+  }
+  /* `paintLife` se pinta desde `renderBoard` en los cuatro tableros: es el punto
+     por el que pasan todas las vidas que se enseñan. */
+  if (typeof paintLife === 'function') {
+    const lifePaintBase = paintLife;
+    paintLife = function () {
+      try { lifeGuard(); } catch (e) {}
+      return lifePaintBase.apply(this, arguments);
+    };
+  }
+
   /* ---------- API para el banco de pruebas ---------- */
   window.RULES = {
     version: VERSION,
@@ -2537,6 +2587,7 @@
     /* restricciones estáticas (3.5): el banco las consulta con cartas sintéticas
        y reinicia el contador del turno entre casos */
     castRefusal, cannotLose, spellsThisTurn,
+    lifeGuard,
     resetSpells: P => { CASTS.delete(P); }
   };
 })();

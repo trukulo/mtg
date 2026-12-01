@@ -456,56 +456,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   .stats{grid-template-columns:repeat(2,1fr)}
   .qtybox button{width:28px;height:28px}
 }
-/* ---------- sobres y álbum ---------- */
-#panelPacks .pkhead{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between}
-.pkpills{display:flex;gap:6px;flex-wrap:wrap}
-.pkpill{font:700 11px/1 "Hanken Grotesk",sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:6px 9px;
-  border-radius:999px;border:1px solid #ffffff1a;color:#93a1ae;background:#ffffff08}
-.pkpill.on{border-color:#e8c57466;color:#f1e2b6;background:#e8c57414}
-.pksets{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
-@media(max-width:980px){.pksets{grid-template-columns:repeat(2,1fr)}}
-.pkset{display:flex;flex-direction:column;gap:5px;text-align:left;cursor:pointer;border:1px solid #ffffff14;
-  background:#ffffff06;border-radius:10px;padding:9px 10px;color:#cfd9e4;font:inherit}
-.pkset:hover{border-color:#ffffff2a}
-.pkset.on{border-color:#e8c574aa;background:#e8c57412}
-.pkset b{font-size:12.5px;color:#eef4f9}
-.pkcode,.pkpct{font-size:10.5px;color:#93a1ae;letter-spacing:.04em}
-.pkbar{display:block;height:5px;border-radius:99px;background:#ffffff14;overflow:hidden}
-.pkbar i{display:block;height:100%;background:linear-gradient(90deg,#e8c574,#9fe0b0)}
-.pkbar.big{flex:1;min-width:120px}
-.pkload{display:flex;align-items:center;gap:10px;margin-top:10px}
-.pkload[hidden]{display:none}
-.pkloadtxt{font-size:11px;color:#93a1ae;letter-spacing:.03em;white-space:nowrap}
-.pkload .pkbar{flex:1;height:6px}
-.pkopenrow{margin-top:10px}
-.pkstage{margin-top:12px;border:1px solid #ffffff12;border-radius:12px;padding:10px;background:#ffffff05}
-.pkstagehead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
-.pkrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
-.pkcard{position:relative;border:1px solid #ffffff14;border-radius:8px;padding:14px 6px 6px;background:#0e141b;
-  min-height:92px;display:flex;flex-direction:column;gap:3px}
-.pkcard b{font-size:10.5px;line-height:1.2;color:#e6eef7}
-.pktype{font-size:9px;color:#8d9aa6;line-height:1.2}
-.pkmana{position:absolute;top:4px;right:5px;font-size:9px;color:#cfd9e4;opacity:.85;
-  display:flex;align-items:center;gap:1px}
-.pkmana .mpip{width:12px;height:12px;font-size:7px;box-shadow:inset 0 0 0 1px #00000055}
-.pknew{position:absolute;left:5px;top:4px;font:700 8px/1 "Hanken Grotesk",sans-serif;letter-spacing:.08em;
-  text-transform:uppercase;color:#1a1206;background:#e8c574;border-radius:3px;padding:2px 3px}
-.pkcount{font-size:9px;color:#f1e2b6}
-.pkcard.r-mythic{border-color:#f0a08f88}
-.pkcard.r-rare{border-color:#e8c57466}
-.pkcard.r-uncommon{border-color:#bfd8ea55}
-.pkalbum{margin-top:16px}
-.pkalbhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
-.pkgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:5px}
-.pkslot{position:relative;border:1px dashed #ffffff10;border-radius:7px;padding:14px 5px 5px;min-height:66px;
-  display:flex;flex-direction:column;gap:2px;background:#0b1117;opacity:.5}
-.pkslot.have{opacity:1;border-style:solid;border-color:#ffffff22;background:#101922}
-.pkslot b{font-size:9.5px;line-height:1.15;color:#cfd9e4;overflow:hidden}
-.pkslot.have b{color:#e6eef7}
-.pkslotq{position:absolute;right:4px;bottom:3px;font-size:9px;color:#e8c574}
-.pkslot.r-mythic.have{border-color:#f0a08f77}
-.pkslot.r-rare.have{border-color:#e8c57466}
-/* ---------- análisis del mazo ---------- */
+
 #panelAnalysis .anahead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .anagrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
 @media(max-width:1080px){.anagrid{grid-template-columns:1fr 1fr}}
@@ -723,19 +674,7 @@ body.adv #maybeBox{grid-column:2}
   a{color:#111!important;text-decoration:none}
 }
 </style>
-<style id="packs-mode-css">
-/* ---------- Sobres y álbum: pantalla propia ----------
-   Es un minijuego de coleccionismo, no una mesa de construcción: mientras está
-   abierto no se enseña el formato/identidad/comandante ni el panel del mazo. */
-body.mode-packs .wtop,
-body.mode-packs #settings,
-body.mode-packs #deckPane{display:none!important}
-body.mode-packs main.shell{grid-template-columns:minmax(0,1fr);max-width:1180px}
-@media (max-width:1080px){body.mode-packs main.shell{grid-template-columns:minmax(0,1fr)}}
-body.mode-packs #panelPacks{padding:20px 22px}
-body.mode-packs #pkOpen{min-width:260px;padding:12px 18px}
-body.mode-packs .pkalbum .pkgrid{grid-template-columns:repeat(auto-fill,minmax(94px,1fr))}
-</style>
+
 <script id="bracket-rules" src="js/bracket_rules.js?v=20261129a"></script>
 </head>
 <body>
@@ -746,13 +685,13 @@ body.mode-packs .pkalbum .pkgrid{grid-template-columns:repeat(auto-fill,minmax(9
         <a href="commander.html">Commander</a><span class="sep">·</span>
         <a href="brawl.html">Brawl</a><span class="sep">·</span>
         <a href="captain.html">Captain</a><span class="sep">·</span>
-        <a href="standard.html">Standard</a>
+        <a href="standard.html">Standard</a><span class="sep">·</span>
+        <a href="sobres.html">Sobres</a>
       </nav>
     </div>
     <div class="modesw" role="tablist" aria-label="Modo de construcción">
       <button type="button" data-mode="virtual" class="on" role="tab" aria-selected="true">Mazo virtual</button>
       <button type="button" data-mode="collection" role="tab" aria-selected="false">Mi colección</button>
-      <button type="button" data-mode="packs" role="tab" aria-selected="false">Sobres y álbum</button>
     </div>
   </div>
 <div class="wtop">
@@ -1008,30 +947,6 @@ body.mode-packs .pkalbum .pkgrid{grid-template-columns:repeat(auto-fill,minmax(9
       </div>
     </section>
 
-
-    <section class="panel" id="panelPacks" hidden>
-      <div class="pkhead">
-        <div>
-          <h2>Sobres y álbum</h2>
-          <p class="hint" style="margin:6px 0 0">Cada partida jugada en cualquiera de los cuatro tableros te da un sobre.
-            Elige una de las cinco colecciones, ábrelo y mira cómo avanza el álbum. Las cartas que salen también entran
-            en «Mi colección».</p>
-        </div>
-        <div class="pkpills">
-          <span class="pkpill" id="pkGames">0 partidas</span>
-          <span class="pkpill" id="pkOpened">0 sobres abiertos</span>
-          <span class="pkpill on" id="pkPending">0 por abrir</span>
-        </div>
-      </div>
-      <div class="pkload" id="pkLoad" hidden>
-        <span class="pkloadtxt" id="pkLoadTxt">Cargando la base de cartas…</span>
-        <span class="pkbar"><i id="pkLoadBar" style="width:0%"></i></span>
-      </div>
-      <div class="pksets" id="pkSets"></div>
-      <div class="pkopenrow"><button class="btn" id="pkOpen">Abrir sobre</button></div>
-      <div class="pkstage" id="pkStage"></div>
-      <div class="pkalbum" id="pkAlbum"></div>
-    </section>
   </div>
 
   <!-- ============ MAZO ============ -->
@@ -1045,6 +960,7 @@ body.mode-packs .pkalbum .pkgrid{grid-template-columns:repeat(auto-fill,minmax(9
     </div>
     <input class="deckname" type="text" id="deckName" placeholder="Ponle nombre al mazo…" autocomplete="off">
     <div class="xs muted" id="saveHint" style="margin-top:6px">Guardado automático en este navegador.</div>
+    <div class="xs muted" id="deckSavedAt" style="margin-top:2px" hidden></div>
     <div id="deckCmd"></div>
     <div class="stats" id="deckStats"></div>
     <div class="deckbrief" id="deckBrief" hidden>
@@ -1054,24 +970,6 @@ body.mode-packs .pkalbum .pkgrid{grid-template-columns:repeat(auto-fill,minmax(9
     </div>
     <div class="srcrow" id="srcRow"></div>
     <div class="comprow" id="compRow"></div>
-    <div class="analysis-tabs" id="analysisTabs" role="tablist" aria-label="Análisis del mazo">
-      <button type="button" class="on" data-analysis="summary">Resumen</button>
-      <button type="button" data-analysis="curve">Curva</button>
-      <button type="button" data-analysis="synergy">Sinergia</button>
-      <button type="button" data-analysis="ranking">Ranking</button>
-      <button type="button" data-analysis="bracket">Bracket</button>
-      <button type="button" data-analysis="matchups">Goldfish</button>
-    </div>
-    <div id="analysisSummary" class="analysis-panel on"></div>
-    <div id="analysisCurve" class="analysis-panel"></div>
-    <div id="analysisSynergy" class="analysis-panel"></div>
-    <div id="analysisRanking" class="analysis-panel"></div>
-    <div id="analysisBracket" class="analysis-panel"></div>
-    <div id="analysisMatchups" class="analysis-panel"></div>
-    <div class="curve" id="deckCurve" title="Curva de maná de los hechizos"></div>
-    <div class="handbox" id="handBox" hidden></div>
-    <div class="issues" id="deckIssues"></div>
-    <div id="buyBox"></div>
     <div class="deckfilter"><input type="search" id="deckFilter" placeholder="Filtrar el mazo por nombre o tipo…" autocomplete="off">
       <select id="deckGroup" title="Agrupar las cartas del mazo" aria-label="Agrupar las cartas">
         <option value="type">Agrupar: tipo</option>
@@ -1095,6 +993,26 @@ body.mode-packs .pkalbum .pkgrid{grid-template-columns:repeat(auto-fill,minmax(9
       <div class="maybelist" id="maybeList"></div>
     </div>
     <div class="deckempty" id="deckEmpty">Todavía no hay cartas. Usa el buscador o genera un mazo completo.</div>
+    <!-- el análisis va después de la lista: primero se ve el mazo, luego los números -->
+    <div class="analysis-tabs" id="analysisTabs" role="tablist" aria-label="Análisis del mazo">
+      <button type="button" class="on" data-analysis="summary">Resumen</button>
+      <button type="button" data-analysis="curve">Curva</button>
+      <button type="button" data-analysis="synergy">Sinergia</button>
+      <button type="button" data-analysis="ranking">Ranking</button>
+      <button type="button" data-analysis="bracket">Bracket</button>
+      <button type="button" data-analysis="matchups">Goldfish</button>
+    </div>
+    <div id="analysisSummary" class="analysis-panel on"></div>
+    <div id="analysisCurve" class="analysis-panel"></div>
+    <div id="analysisSynergy" class="analysis-panel"></div>
+    <div id="analysisRanking" class="analysis-panel"></div>
+    <div id="analysisBracket" class="analysis-panel"></div>
+    <div id="analysisMatchups" class="analysis-panel"></div>
+    <div class="curve" id="deckCurve" title="Curva de maná de los hechizos"></div>
+    <div class="handbox" id="handBox" hidden></div>
+    <!-- avisos y lista de la compra: bajo el mazo y el análisis, que es lo que se mira primero -->
+    <div class="issues" id="deckIssues"></div>
+    <div id="buyBox"></div>
     <details class="fx-more">
       <summary>Más acciones del mazo</summary>
       <div class="fx-more-body">
@@ -2777,6 +2695,7 @@ function renderDeck(){
   badge.classList.toggle('full', total === f.size);
 
   $('#deckName').value = S.deck.name || '';
+  updateSavedAt();
   $('#deckEmpty').hidden = S.deck.list.length > 0 || !!S.commander;
   const cm = S.commander;
   const cmArt = cm ? (cm.big || cm.img || cm.art || '') : '';
@@ -4004,6 +3923,7 @@ function scheduleDraft(){
       fmt:S.fmt, name:S.deck.name, list:S.deck.list,
       commander:S.commander ? mini(S.commander) : null, maybe:(S.maybe || []).slice(), at:Date.now()
     });
+    updateSavedAt();
   }, 250);
 }
 
@@ -4061,19 +3981,58 @@ function syncDeckToBoard(){
   save(key, decks);
   return obj;
 }
+function fmtDeckDate(ts){
+  if (!ts) return '';
+  const d = new Date(ts);
+  if (isNaN(d.getTime())) return '';
+  const p = n => String(n).padStart(2, '0');
+  return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
 function renderSaved(){
   const sel = $('#savedSel');
   const cur = sel.value;
   const list = savedDecks();
   sel.innerHTML = '<option value="">Mazos guardados… (' + list.length + ')</option>' +
-    list.map(d => '<option value="' + esc(d.id) + '">' + esc(d.name) + ' · ' + esc(FORMATS[d.fmt] ? FORMATS[d.fmt].label : d.fmt) + '</option>').join('');
+    list.map(d => {
+      const when = fmtDeckDate(d.updatedAt || d.at);
+      const label = esc(d.name) + ' · ' + esc(FORMATS[d.fmt] ? FORMATS[d.fmt].label : d.fmt) + (when ? ' · ' + esc(when) : '');
+      return '<option value="' + esc(d.id) + '">' + label + '</option>';
+    }).join('');
   if (cur && list.some(d => d.id === cur)) sel.value = cur;
+}
+function updateSavedAt(){
+  const el = $('#deckSavedAt');
+  if (!el) return;
+  const id = S.currentDeckId;
+  if (!id){
+    /* sin mazo guardado, la fecha que hay es la del borrador autoguardado */
+    const dr = load(LS.draft, null);
+    if (dr && dr.at && Array.isArray(dr.list) && dr.list.length){
+      el.innerHTML = '<div>Borrador guardado: ' + esc(fmtDeckDate(dr.at)) + '</div>';
+      el.hidden = false;
+    } else { el.hidden = true; el.textContent = ''; }
+    return;
+  }
+  const d = savedDecks().find(x => x.id === id);
+  if (!d){ el.hidden = true; el.textContent = ''; return; }
+  /* los mazos viejos solo traen `at` (el último guardado): no sabemos cuándo
+     se crearon, así que se muestra como «Editado» y no se inventa el alta */
+  const created = d.createdAt || 0;
+  const updated = d.updatedAt || d.at;
+  const rows = [];
+  if (created) rows.push('Creado: ' + fmtDeckDate(created));
+  if (updated && updated !== created) rows.push('Editado: ' + fmtDeckDate(updated));
+  el.innerHTML = rows.map(r => '<div>' + esc(r) + '</div>').join('');
+  el.hidden = !rows.length;
 }
 function saveDeck(){
   if (!deckCount()){ toast('El mazo está vacío'); return; }
   const name = ($('#deckName').value || '').trim() || 'Mazo sin nombre';
   S.deck.name = name;
   const id = S.currentDeckId || ('d' + Date.now());
+  const now = Date.now();
+  const prev = savedDecks().find(d => d.id === id);
+  const createdAt = (prev && (prev.createdAt || prev.at)) || now;
   const obj = {
     id, name, fmt:S.fmt,
     commander:S.commander ? mini(S.commander) : null,
@@ -4084,7 +4043,7 @@ function saveDeck(){
       return o;
     }),
     maybe:(S.maybe || []).slice(),
-    at:Date.now()
+    at:now, createdAt, updatedAt:now
   };
   const list = savedDecks().filter(d => d.id !== id);
   list.unshift(obj);
@@ -4092,6 +4051,7 @@ function saveDeck(){
   S.currentDeckId = id;
   try { syncDeckToBoard(); } catch(e){ console.error(e); }
   renderSaved();
+  updateSavedAt();
   $('#savedSel').value = id;
   toast('Mazo guardado y añadido a ' + F().label);
 }
@@ -4112,6 +4072,7 @@ function loadDeck(){
   S.currentDeckId = d.id;
   (d.list || []).forEach(e => { if (!cardFor(e.name)) { /* se resolverá al buscar o generar */ } });
   renderAll();
+  updateSavedAt();
   resolveDeckNames();
   toast('Mazo cargado');
 }
@@ -4136,6 +4097,7 @@ function deleteDeck(){
   save(LS.decks, savedDecks().filter(d => d.id !== id));
   if (S.currentDeckId === id) S.currentDeckId = null;
   renderSaved();
+  updateSavedAt();
   toast('Mazo borrado');
 }
 
@@ -4439,12 +4401,8 @@ function setMode(m){
   });
   $('#panelVirtual').hidden = m !== 'virtual';
   $('#panelCollection').hidden = m !== 'collection';
-  $('#panelPacks').hidden = m !== 'packs';
-  /* la pantalla de sobres va sola (#packs-mode-css): fuera formato y mazo */
-  document.body.classList.toggle('mode-packs', m === 'packs');
   const pa = $('#panelAnalysis'); if (pa) pa.hidden = m !== 'analysis';
   if (m === 'collection') renderColl();
-  if (m === 'packs' && window.__packsAlbum) window.__packsAlbum.reload();
   if (m === 'analysis' && window.__deckAnalysis) window.__deckAnalysis.render();
   renderSettings(); renderDeck();
 }
@@ -4792,7 +4750,6 @@ loadSets();
 if (S.deck.list.length || (S.commander && !cmdReady())) resolveDeckNames();
 $('#cardQuery').focus();
 </script>
-<script id="packs-album" src="js/packs_album.js?v=20261130f"></script>
 <script id="deck-analysis" src="js/deck_analysis.js?v=20261129j"></script>
 <script id="forge-ux-js">
 /* =========================================================
@@ -4951,11 +4908,11 @@ body.adv .cmdcard .pset{display:none}
    fila. Las pilas se reparten en columnas desde `stackify()` (capa `adv-view`),
    no con CSS `columns`: una pila más alta que la columna se partiría y su
    cabecera quedaría suelta en otra columna. */
-body.adv #deckList.grid{display:flex;justify-content:center;gap:10px;align-items:flex-start;padding:2px}
-body.adv #deckList.grid .dcol{flex:1 1 0;min-width:0;max-width:400px;display:flex;flex-direction:column;gap:10px}
+body.adv #deckList.grid{display:flex;justify-content:center;gap:6px;align-items:flex-start;padding:0}
+body.adv #deckList.grid .dcol{flex:1 1 0;min-width:0;max-width:400px;display:flex;flex-direction:column;gap:7px}
 body.adv #deckList.grid .dgroup{display:block;padding:0;position:relative;z-index:1}
 body.adv #deckList.grid .dgroup:has(.drow:hover){z-index:20}
-body.adv #deckList.grid .dgroup>h4{display:flex;align-items:baseline;gap:8px;margin:0;padding:8px 10px;
+body.adv #deckList.grid .dgroup>h4{display:flex;align-items:baseline;gap:8px;margin:0;padding:6px 8px;
   border-bottom:1px solid #ffffff12;background:#ffffff08;text-transform:none;
   font:700 12px/1.2 "Hanken Grotesk",system-ui,sans-serif;letter-spacing:.03em;color:#e7eef6}
 body.adv #deckList.grid .dgroup>h4 .n{margin-left:auto;color:#e8c574;font-size:11.5px;font-weight:700;letter-spacing:.02em}
@@ -4964,16 +4921,33 @@ body.adv #deckList.grid .dgroup>h4 .pr{font-weight:500;letter-spacing:0;text-tra
    nombre), como en las pilas de Archidekt. La fila es una ventana de 30 px
    sobre la carta entera; al pasar por encima crece hasta la carta completa y
    empuja hacia abajo a las de debajo. No hay recuadro flotante ni zoom aparte:
-   lo que se ve es siempre la imagen buena de la carta. La fila enseña 32 px de
+   lo que se ve es siempre la imagen buena de la carta. La fila enseña 20 px de
    la carta empezando 24 px más abajo (para saltarse el borde negro) y el resto
    queda tapado hasta que se despliega. */
-body.adv #deckList.grid .drow{position:relative;display:block;width:auto;height:32px;
+body.adv #deckList.grid .drow{position:relative;display:block;width:auto;height:20px;
   margin:0;padding:0;background:none;border:0;border-radius:6px;overflow:hidden;z-index:1;
   box-shadow:0 -1px 0 #00000066;
   transition:height .18s ease,box-shadow .18s ease,border-radius .18s ease}
 body.adv #deckList.grid .drow + .drow{margin-top:1px}
+/* un pelín más de aire sobre cada carta de «Ver»: +2 px en el margen superior
+   (antes 1 px entre filas y 0 px en la primera; ahora 3 px y 2 px) */
+body.adv #deckList.grid .drow{margin-top:2px}
+body.adv #deckList.grid .drow + .drow{margin-top:3px}
 body.adv #deckList.grid .drow:hover{height:var(--ch,507px);border-radius:10px;z-index:5;
   box-shadow:0 14px 30px #000000aa}
+/* Esquinas blancas: algunos JPG de Scryfall traen rellena de blanco la
+   transparencia de fuera de la esquina de la carta (medido: triángulo de ~14 px
+   en la imagen de 488, o sea ~8 px a 292 de ancho; en este mazo, 20 de 78
+   cartas). Al desplegarse, el recorte redondeado de la fila dejaba ver esos
+   picos blancos «detrás» de la carta. Se tapan con el mismo color de fondo de
+   la miniatura, en cuatro cuartos de círculo, y el borde redondeado real de la
+   carta queda limpio. */
+body.adv #deckList.grid .drow:hover::after{content:'';position:absolute;inset:0;
+  pointer-events:none;border-radius:inherit;background:
+    radial-gradient(circle at 0 0,#0d151c 0 11px,transparent 11px) 0 0/24px 24px no-repeat,
+    radial-gradient(circle at 100% 0,#0d151c 0 11px,transparent 11px) 100% 0/24px 24px no-repeat,
+    radial-gradient(circle at 0 100%,#0d151c 0 11px,transparent 11px) 0 100%/24px 24px no-repeat,
+    radial-gradient(circle at 100% 100%,#0d151c 0 11px,transparent 11px) 100% 100%/24px 24px no-repeat}
 /* la imagen, a ancho completo: los 32 px de la fila enseñan la barra del
    nombre, que empieza 24 px más abajo que el borde de la carta */
 body.adv #deckList.grid .drow .dthumb{position:absolute;left:0;top:0;display:block;
@@ -4989,8 +4963,8 @@ body.adv #deckList.grid .dthumb.noart{display:flex;align-items:flex-start;justif
 body.adv #deckList.grid .dname,
 body.adv #deckList.grid .drow .dmana{display:none}
 body.adv #deckList.grid .drow:has(.dthumb.noart) .dname{position:absolute;left:0;top:0;right:46px;
-  height:32px;display:flex;align-items:center;padding:0 10px;z-index:2}
-body.adv #deckList.grid .drow:has(.dthumb.noart) .dmana{position:absolute;right:6px;top:0;height:32px;
+  height:20px;display:flex;align-items:center;padding:0 10px;z-index:2}
+body.adv #deckList.grid .drow:has(.dthumb.noart) .dmana{position:absolute;right:6px;top:0;height:20px;
   display:flex;align-items:center;gap:3px;margin:0;background:none;box-shadow:none;z-index:2;
   filter:drop-shadow(0 1px 2px #000c)}
 body.adv #deckList.grid .dname b{display:block;font-size:12px;line-height:1.2;white-space:nowrap;
@@ -5055,6 +5029,73 @@ body.adv .drow[data-colors] .dname small{color:var(--row-ink,#c3ced8);opacity:.8
 .drow[data-colors] .qtybox button:hover{background:#ffffff30}
 .drow[data-colors]:hover{filter:brightness(1.06)}
 </style>
+<style id="edit-layout-css">
+/* ===== Editar · el mazo al centro, el buscador en una columna estrecha =====
+   La vista simple tenía el buscador ocupando casi todo el ancho y el mazo en una
+   columna de 400 px. Aquí se cambia el reparto: a la izquierda (340–384 px) los
+   ajustes y la búsqueda, en una columna que se queda quieta y rueda sola; a la
+   derecha el mazo entero, con la lista en columnas como Archidekt para ver de un
+   vistazo cómo está montado. Todo va bajo `body:not(.adv)` y `min-width:1081px`:
+   la vista «Ver» tiene su banda inferior y las pantallas estrechas su apilado. */
+@media (min-width:1081px){
+  body:not(.adv) main.shell{grid-template-columns:minmax(340px,384px) minmax(0,1fr)}
+  /* la columna de la izquierda no se va con la página: rueda ella */
+  body:not(.adv) main.shell>.adv-top{position:sticky;top:calc(var(--fx-bar) + 10px);
+    max-height:calc(100vh - var(--fx-bar) - 26px);overflow:auto;overflow-x:hidden;
+    scrollbar-width:thin;overscroll-behavior:contain;padding-right:4px}
+  body:not(.adv) main.shell>.adv-top>.panel{margin-bottom:0}
+
+  /* ---------- la búsqueda, apretada en su columna ---------- */
+  body:not(.adv) #panelVirtual>h2{font-size:16px;margin-top:6px}
+  body:not(.adv) #panelVirtual>.fx-lede{display:none}
+  body:not(.adv) #panelVirtual .fx-grid{grid-template-columns:minmax(0,1fr);gap:8px;margin-top:10px}
+  /* los sets y filtros se abren con su botón (el mismo de las pantallas estrechas) */
+  body:not(.adv) #panelVirtual .fx-side{position:static;max-height:46vh;display:none}
+  body:not(.adv) #panelVirtual.fx-open .fx-side{display:flex}
+  body:not(.adv) #panelVirtual .fx-toggle{display:inline-flex;margin:0 0 8px}
+  /* el buscador se pega arriba de la columna mientras se recorren los resultados */
+  body:not(.adv) #panelVirtual .fx-main .searchbar{top:0;padding:6px;gap:6px}
+  body:not(.adv) #panelVirtual .fx-main .searchbar input{font-size:13.5px;padding:9px 10px}
+  body:not(.adv) #panelVirtual .fx-main .searchbar .btn{padding:0 13px;font-size:12.5px}
+  body:not(.adv) #panelVirtual .results{grid-template-columns:minmax(0,1fr);gap:6px;margin-top:8px}
+  body:not(.adv) #panelVirtual .result{grid-template-columns:40px minmax(0,1fr) auto;gap:8px;padding:5px}
+  body:not(.adv) #panelVirtual .result .rimg{width:40px;height:56px}
+  body:not(.adv) #panelVirtual .result .rmain b{font-size:12.5px}
+  body:not(.adv) #panelVirtual .result .rmain .meta{font-size:10.5px}
+  body:not(.adv) #panelVirtual .result .racts{flex-direction:column;gap:3px}
+  body:not(.adv) #panelVirtual .result .icobtn{font-size:10.5px;padding:5px 7px}
+  body:not(.adv) #panelVirtual .genbar{gap:6px;margin-top:10px;padding-top:10px}
+  body:not(.adv) #panelVirtual .genbar .btn{flex:1 1 44%;padding:9px 11px;font-size:12px}
+  /* la colección también vive en la columna estrecha cuando es su modo */
+  body:not(.adv) #panelCollection .fx-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+  body:not(.adv) #panelCollection .fx-side{position:static;max-height:none;overflow:visible}
+
+  /* ---------- el mazo, con todo el sitio que sobra ---------- */
+  body:not(.adv) .deckpane{max-height:calc(100vh - var(--fx-bar) - 26px)}
+  body:not(.adv) .deckname{max-width:620px}
+  body:not(.adv) #deckStats{max-width:520px}
+  body:not(.adv) .deckfilter{max-width:820px}
+  /* la lista corre en columnas de periódico: los grupos siguen en orden y las
+     filas no se parten. Una columna si el hueco es justo y más cuando el monitor
+     da ancho (cada fila necesita ~390 px para que el nombre respire) */
+  body:not(.adv) #deckList:not(.grid){columns:1;column-gap:18px;margin-top:12px}
+  body:not(.adv) #deckList:not(.grid) .dcat{max-width:92px}
+  body:not(.adv) #deckList:not(.grid) .dgroup{margin:0 0 14px}
+  /* la fila tiene seis piezas (cantidad, nombre, maná, categoría, set y borrar):
+     sin la pista de más, el × se caía a una segunda línea */
+  body:not(.adv) #deckList:not(.grid) .drow{grid-template-columns:auto minmax(0,1fr) auto auto auto auto}
+  body:not(.adv) #deckList:not(.grid) .dgroup h4{break-after:avoid;-webkit-column-break-after:avoid}
+  body:not(.adv) #deckList:not(.grid) .drow{break-inside:avoid;-webkit-column-break-inside:avoid}
+  /* el análisis, debajo de la lista y con el ancho de la columna */
+  body:not(.adv) #analysisTabs{margin-top:16px}
+  body:not(.adv) .analysis-panel,body:not(.adv) .deckbrief{max-width:980px}
+  /* la fila de formato no cabe en 340 px: cada bloque en su línea */
+  body:not(.adv) #settings .setrow{flex-direction:column;align-items:stretch;gap:12px}
+  body:not(.adv) #settings .cmdslot{width:100%}
+}
+@media (min-width:1300px){body:not(.adv) #deckList:not(.grid){columns:2}}
+@media (min-width:1600px){body:not(.adv) #deckList:not(.grid){columns:3}}
+</style>
 <script id="adv-view">
 /* ===== adv-view · conmutador grande entre editar y ver =====
    No reescribe el constructor: pone la clase `adv` en <body> (que hace el
@@ -5116,7 +5157,7 @@ body.adv .drow[data-colors] .dname small{color:var(--row-ink,#c3ced8);opacity:.8
     var cols = Array.prototype.slice.call(list.querySelectorAll('.dcol'));
     if (!groups.length) return;
     if (!cols.length) order = groups;    /* pintado nuevo: las pilas ya vienen en orden */
-    var k = Math.min(groups.length, Math.max(1, Math.min(4, Math.round((list.clientWidth || 0) / 300))));
+    var k = Math.min(groups.length, Math.max(1, Math.min(5, Math.floor((list.clientWidth || 0) / 205))));
     if (cols.length === (k === 1 ? 0 : k)) return;   /* ya está repartido así */
     groups = order.filter(function (g) { return list.contains(g); });
     groups.forEach(function (g) { list.appendChild(g); });   /* las saca de su columna */

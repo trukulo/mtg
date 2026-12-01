@@ -368,7 +368,7 @@
 <meta name="app-version" content="2026-11-29 12:35">
 <title>Brawl · Sesenta cartas, un comandante</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2312181f'/%3E%3Cpath d='M32 11l6.4 14.6 15.6 1.9-11.6 10.6 3.1 15.5L32 46.4 18.5 53.6l3.1-15.5L10 27.5l15.6-1.9z' fill='%23e8c574'/%3E%3C/svg%3E">
-<meta name="description" content="Brawl multijugador: 60 cartas singleton (1 comandante + 59), 30 vidas, identidad de color y comandante criatura legendaria o planiswalker. Construye, analiza, juega e imprime.">
+<meta name="description" content="Brawl multijugador: 60 cartas singleton (1 comandante + 59), 25 vidas, identidad de color y comandante criatura legendaria o planiswalker. Construye, analiza, juega e imprime.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,850&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" onload="this.rel='stylesheet'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,850&family=Hanken+Grotesk:wght@400;500;600;700&display=swap"></noscript>
 <style>@import url("css/board.css");</style>
@@ -419,7 +419,7 @@
     <div class="feature"><span class="ico">🎲</span><b data-i18n="home.f1t">Cinco formas de crear</b><p data-i18n="home.f1p">Generador por color, por comandante, editor manual, tu colección física e importación de listas.</p></div>
     <div class="feature"><span class="ico">♛</span><b data-i18n="home.f2t">Comandante de verdad</b><p data-i18n="home.f2p">Empieza en la zona de mando, paga {2} más cada vez que vuelve y hace daño de comandante.</p></div>
     <div class="feature"><span class="ico">🧪</span><b data-i18n="home.f3t">Análisis que explica</b><p data-i18n="home.f3p">Curva, tierras, fuentes de color, roles, bracket estimado y winrate contra tus otros mazos.</p></div>
-    <div class="feature"><span class="ico">⚔️</span><b data-i18n="home.f4t">Partida contra la IA</b><p data-i18n="home.f4p">30 vidas, combate con todas sus fases, piloto automático y registro completo de la partida.</p></div>
+    <div class="feature"><span class="ico">⚔️</span><b data-i18n="home.f4t">Partida contra la IA</b><p data-i18n="home.f4p">25 vidas, combate con todas sus fases, piloto automático y registro completo de la partida.</p></div>
   </div>
   <div class="panel" style="margin-top:22px">
     <h3 style="margin-bottom:10px" data-i18n="home.stepsTitle">De cero a mesa en cinco pasos</h3>
@@ -445,7 +445,7 @@
     <div class="rule"><b data-i18n="fmt.r1t">100 cartas exactas</b><span data-i18n="fmt.r1p">99 cartas en la biblioteca más el comandante, que empieza en la zona de mando y no cuenta como parte de la biblioteca.</span></div>
     <div class="rule"><b data-i18n="fmt.r2t">Singleton</b><span data-i18n="fmt.r2p">No se repite ninguna carta salvo las tierras básicas (y las cartas que digan expresamente lo contrario).</span></div>
     <div class="rule"><b data-i18n="fmt.r3t">Identidad de color</b><span data-i18n="fmt.r3p">Toda carta del mazo debe caber en la identidad de color del comandante: los símbolos de maná de su coste y de su texto.</span></div>
-    <div class="rule"><b data-i18n="fmt.r4t">30 vidas</b><span data-i18n="fmt.r4p">Se empieza a 30. No hay daño de comandante: se pierde al llegar a 0 o al intentar robar con la biblioteca vacía.</span></div>
+    <div class="rule"><b data-i18n="fmt.r4t">25 vidas</b><span data-i18n="fmt.r4p">Se empieza a 25. No hay daño de comandante: se pierde al llegar a 0 o al intentar robar con la biblioteca vacía.</span></div>
     <div class="rule"><b data-i18n="fmt.r5t">Impuesto de mando</b><span data-i18n="fmt.r5p">Cada vez que lanzas el comandante desde la zona de mando cuesta {2} más que la anterior. Si muere o es exiliado, vuelve a la zona.</span></div>
     <div class="rule"><b data-i18n="fmt.r6t">Mulligan</b><span data-i18n="fmt.r6p">Mulligan de Londres: barajas de nuevo 7, robas 7 y devuelves una carta al fondo de la biblioteca por cada mulligan.</span></div>
   </div>
@@ -2211,20 +2211,20 @@ Object.assign(I18N.es,{
   'home.f1t':'Cinco formas de crear','home.f1p':'Generador por color, por comandante, editor manual, tu colección física e importación de listas.',
   'home.f2t':'Comandante de verdad','home.f2p':'Empieza en la zona de mando y paga {2} más cada vez que vuelve. Treinta vidas por jugador.',
   'home.f3t':'Análisis que explica','home.f3p':'Curva, tierras, fuentes de color, roles y winrate contra tus otros mazos.',
-  'home.f4t':'Partida contra la IA','home.f4p':'30 vidas, combate con todas sus fases, piloto automático y registro completo de la partida.',
+  'home.f4t':'Partida contra la IA','home.f4p':'25 vidas, combate con todas sus fases, piloto automático y registro completo de la partida.',
   'home.stepsTitle':'De cero a mesa en cinco pasos',
   'home.s1t':'1 · Elige comandante','home.s1p':'Una criatura legendaria o un planiswalker: los dos pueden ir en la zona de mando. Su identidad de color manda en todo el mazo.',
   'home.s2t':'2 · Comandante legal','home.s2p':'Brawl permite las dos cosas: cualquier criatura legendaria y cualquier planiswalker. El comandante nunca está en la biblioteca.',
   'home.s3t':'3 · Completa las 60','home.s3p':'59 cartas singleton más el comandante. Solo las tierras básicas se repiten, y todas las cartas deben caber en la identidad.',
   'home.s4t':'4 · Analiza','home.s4p':'Ramp, robo y respuestas con objetivos de 60 cartas, fuentes por color, probabilidades reales y comparación entre mazos.',
-  'home.s5t':'5 · Juega e imprime','home.s5p':'Duelo contra la IA a 30 vidas, y proxies a tamaño real o lista para llevar a la tienda.',
+  'home.s5t':'5 · Juega e imprime','home.s5p':'Duelo contra la IA a 25 vidas, y proxies a tamaño real o lista para llevar a la tienda.',
   'fmt.eyebrow':'Reglas del formato',
   'fmt.t1':'Sesenta cartas.','fmt.t2':'Un comandante.',
   'fmt.lede':'Brawl es el formato de 60 cartas de Magic: The Gathering, pensado para partidas multijugador cortas. Estas son las reglas que aplica esta web.',
   'fmt.r1t':'60 cartas exactas','fmt.r1p':'59 cartas en la biblioteca más el comandante, que empieza en la zona de mando y no cuenta como parte de la biblioteca.',
   'fmt.r2t':'Singleton','fmt.r2p':'No se repite ninguna carta salvo las tierras básicas (y las cartas que digan expresamente lo contrario).',
   'fmt.r3t':'Identidad de color','fmt.r3p':'Toda carta del mazo debe caber en la identidad de color del comandante: los símbolos de maná de su coste y de su texto.',
-  'fmt.r4t':'30 vidas','fmt.r4p':'Se empieza a 30. No hay daño de comandante: se pierde al llegar a 0 o al intentar robar con la biblioteca vacía.',
+  'fmt.r4t':'25 vidas','fmt.r4p':'Se empieza a 25. No hay daño de comandante: se pierde al llegar a 0 o al intentar robar con la biblioteca vacía.',
   'fmt.r5t':'Impuesto de mando','fmt.r5p':'Cada vez que lanzas el comandante desde la zona de mando cuesta {2} más que la anterior. Si muere o es exiliado, vuelve a la zona.',
   'fmt.r6t':'Mulligan de Londres','fmt.r6p':'Cada cambio de mano devuelve una carta al fondo de la biblioteca.',
   'fmt.zoneT':'La zona de mando',
@@ -2269,22 +2269,22 @@ Object.assign(I18N.en,{
   'home.play':'Play a game','home.create':'Build a deck','home.rules':'Format rules','home.demo':'Demo deck',
   'home.status':'Everything is stored in your browser. Cards load from Scryfall.','home.captain':'Commander',
   'home.f1t':'Five ways to build','home.f1p':'Colour generator, commander generator, manual editor, your physical collection and decklist imports.',
-  'home.f2t':'A real commander','home.f2p':'It starts in the command zone and costs {2} more each time it returns. Thirty life each.',
+  'home.f2t':'A real commander','home.f2p':'It starts in the command zone and costs {2} more each time it returns. Twenty-five life each.',
   'home.f3t':'Analysis that explains','home.f3p':'Curve, lands, colour sources, roles and winrate against your other decks.',
-  'home.f4t':'Game against the AI','home.f4p':'30 life, combat with every step, autopilot and a full game log.',
+  'home.f4t':'Game against the AI','home.f4p':'25 life, combat with every step, autopilot and a full game log.',
   'home.stepsTitle':'From nothing to the table in five steps',
   'home.s1t':'1 · Pick a commander','home.s1p':'A legendary creature or a planeswalker: both can lead from the command zone. Its colour identity rules the whole deck.',
   'home.s2t':'2 · A legal commander','home.s2p':'Brawl allows both: any legendary creature and any planeswalker. The commander never sits in the library.',
   'home.s3t':'3 · Fill the 60','home.s3p':'59 singleton cards plus the commander. Only basic lands repeat, and every card must fit the colour identity.',
   'home.s4t':'4 · Analyse','home.s4p':'Ramp, draw and answers with 60-card targets, sources per colour, real odds and deck-to-deck comparison.',
-  'home.s5t':'5 · Play and print','home.s5p':'Duel the AI at 30 life, plus real-size proxies or a list for the shop.',
+  'home.s5t':'5 · Play and print','home.s5p':'Duel the AI at 25 life, plus real-size proxies or a list for the shop.',
   'fmt.eyebrow':'Format rules',
   'fmt.t1':'Sixty cards.','fmt.t2':'One commander.',
   'fmt.lede':'Brawl is Magic: The Gathering’s 60-card format, built for fast multiplayer games. These are the rules this site applies.',
   'fmt.r1t':'Exactly 60 cards','fmt.r1p':'59 cards in the library plus the commander, which starts in the command zone and is not part of the library.',
   'fmt.r2t':'Singleton','fmt.r2p':'No card repeats except basic lands (and cards that explicitly say otherwise).',
   'fmt.r3t':'Colour identity','fmt.r3p':'Every card must fit the commander’s colour identity: the mana symbols in its cost and its rules text.',
-  'fmt.r4t':'30 life','fmt.r4p':'You start at 30. There is no commander damage: you lose at 0 or when you try to draw from an empty library.',
+  'fmt.r4t':'25 life','fmt.r4p':'You start at 25. There is no commander damage: you lose at 0 or when you try to draw from an empty library.',
   'fmt.r5t':'Command tax','fmt.r5p':'Each time you cast your commander from the command zone it costs {2} more than the last time. If it dies or is exiled, it returns to the command zone.',
   'fmt.r6t':'London mulligan','fmt.r6p':'London mulligan: every new hand puts one card on the bottom of the library, starting with the first.',
   'fmt.zoneT':'The command zone',
@@ -2328,7 +2328,7 @@ Object.assign(I18N.fr,{
   'home.play':'Jouer une partie','home.create':'Construire un deck','home.rules':'Règles du format','home.demo':'Deck de démonstration',
   'home.status':'Tout est enregistré dans votre navigateur. Les cartes viennent de Scryfall.','home.captain':'Commandant',
   'home.f1t':'Cinq façons de créer','home.f1p':'Générateur par couleur, par commandant, éditeur manuel, votre collection physique et import de listes.',
-  'home.f2t':'Un vrai commandant','home.f2p':'Il part en zone de commandement et coûte {2} de plus à chaque retour. Trente vies chacun.',
+  'home.f2t':'Un vrai commandant','home.f2p':'Il part en zone de commandement et coûte {2} de plus à chaque retour. Vingt-cinq vies chacun.',
   'home.f3t':'Une analyse qui explique','home.f3p':'Courbe, terrains, sources de couleur, rôles et winrate contre vos autres decks.',
   'home.f4t':'Partie contre l’IA','home.f4p':'30 points de vie, combat complet, pilote automatique et journal de partie.',
   'home.stepsTitle':'De zéro à la table en cinq étapes',
@@ -2336,14 +2336,14 @@ Object.assign(I18N.fr,{
   'home.s2t':'2 · Un commandant légal','home.s2p':'Brawl accepte les deux : toute créature légendaire et tout planeswalker. Le commandant n’est jamais dans la bibliothèque.',
   'home.s3t':'3 · Compléter les 60','home.s3p':'59 cartes singleton plus le commandant. Seuls les terrains de base se répètent, et chaque carte doit tenir dans l’identité.',
   'home.s4t':'4 · Analyser','home.s4p':'Ramp, pioche et réponses avec des objectifs de 60 cartes, sources par couleur, probabilités réelles et comparaison entre decks.',
-  'home.s5t':'5 · Jouer et imprimer','home.s5p':'Duel contre l’IA à 30 vies, proxies à taille réelle ou liste pour la boutique.',
+  'home.s5t':'5 · Jouer et imprimer','home.s5p':'Duel contre l’IA à 25 vies, proxies à taille réelle ou liste pour la boutique.',
   'fmt.eyebrow':'Règles du format',
   'fmt.t1':'Soixante cartes.','fmt.t2':'Un commandant.',
   'fmt.lede':'Brawl est le format 60 cartes de Magic: The Gathering, pensé pour des parties multijoueur rapides. Voici les règles appliquées par ce site.',
   'fmt.r1t':'Exactement 60 cartes','fmt.r1p':'59 cartes dans la bibliothèque plus le commandant, qui part en zone de commandement et ne fait pas partie de la bibliothèque.',
   'fmt.r2t':'Singleton','fmt.r2p':'Aucune carte ne se répète sauf les terrains de base (et les cartes qui le disent explicitement).',
   'fmt.r3t':'Identité de couleur','fmt.r3p':'Chaque carte doit tenir dans l’identité de couleur du commandant : les symboles de mana de son coût et de son texte.',
-  'fmt.r4t':'30 points de vie','fmt.r4p':'On part à 30. Pas de dégâts de commandant : on perd à 0 ou en piochant dans une bibliothèque vide.',
+  'fmt.r4t':'25 points de vie','fmt.r4p':'On part à 25. Pas de dégâts de commandant : on perd à 0 ou en piochant dans une bibliothèque vide.',
   'fmt.r5t':'Taxe de commandement','fmt.r5p':'Chaque lancement depuis la zone de commandement coûte {2} de plus que le précédent. S’il meurt ou est exilé, il revient en zone de commandement.',
   'fmt.r6t':'Mulligan de Londres','fmt.r6p':'Chaque nouvelle main met une carte au fond de la bibliothèque.',
   'fmt.zoneT':'La zone de commandement',
@@ -2398,12 +2398,12 @@ Object.assign(I18N.es,{
   'cm.an.m4':'Bracket: Game Changers, tutores, turnos extra, negación de tierras, maná rápido y coste medio, según la guía de brackets de Wizards (febrero de 2025). Es una estimación, no una sentencia.',
   'cm.an.noOthers':'Sin otros mazos no hay winrate: crea al menos dos para comparar.',
   'cm.an.hist':'Historial','cm.an.mb':'Base de maná','cm.an.cards':'Las 60 cartas','cm.an.plan':'Plan de ajuste',
-  'game.startLine':'Comandante: {c}. 30 vidas.',
+  'game.startLine':'Comandante: {c}. 25 vidas.',
   'game.combos':'{n} mazos disponibles.','game.needPacks':'Necesitas al menos un mazo guardado.','game.noCombos':'Sin mazos',
   'game.sameCombos':'Elige mazos distintos para el duelo.','game.started':'Partida iniciada. Tu comandante: {c}',
   'gp.setupP':'Tu mazo sale de la biblioteca. La IA jugará con otro mazo tuyo. Cada comandante empieza en la zona de mando y su daño no elimina por sí solo.',
   'gp.mine':'Mi mazo','gp.their':'Rival','gp.captain':'Comandante','gp.title':'Jugar',
-  'print.footer':'60 cartas · singleton (solo las tierras básicas se repiten) · identidad de color · 30 vidas · sin daño de comandante. Generado con Brawl.',
+  'print.footer':'60 cartas · singleton (solo las tierras básicas se repiten) · identidad de color · 25 vidas · sin daño de comandante. Generado con Brawl.',
   'print.capLine':'Empieza en la zona de mando · {2} adicional por cada lanzamiento anterior · biblioteca de {n} cartas',
   'print.cards':'cartas','pr.ledeP':'Cada mazo se imprime completo: sus 60 cartas a tamaño real, su carta de portada y las fichas que necesite. Nueve cartas por hoja, con guías de corte y reverso opcional.',
   'pr.proxyT':'Qué se imprime','pr.scope':'Mazos','pr.scopeDeck':'El mazo completo (60)','pr.listTitle':'Lista del mazo',
@@ -2437,12 +2437,12 @@ Object.assign(I18N.en,{
   'cm.an.m4':'Bracket: Game Changers, tutors, extra turns, land denial, fast mana and average cost, following Wizards’ bracket guidance (February 2025). It is an estimate, not a verdict.',
   'cm.an.noOthers':'Without other decks there is no winrate: create at least two to compare.',
   'cm.an.hist':'History','cm.an.mb':'Mana base','cm.an.cards':'The 60 cards','cm.an.plan':'Tuning plan',
-  'game.startLine':'Commander: {c}. 30 life.',
+  'game.startLine':'Commander: {c}. 25 life.',
   'game.combos':'{n} decks available.','game.needPacks':'You need at least one saved deck.','game.noCombos':'No decks',
   'game.sameCombos':'Pick two different decks for the duel.','game.started':'Game on. Your commander: {c}',
   'gp.setupP':'Your deck comes from the library. The AI plays another of your decks. Each commander starts in the command zone and its damage never eliminates on its own.',
   'gp.mine':'My deck','gp.their':'Opponent','gp.captain':'Commander','gp.title':'Play',
-  'print.footer':'60 cards · singleton (only basic lands repeat) · colour identity · 30 life · no commander damage. Generated with Brawl.',
+  'print.footer':'60 cards · singleton (only basic lands repeat) · colour identity · 25 life · no commander damage. Generated with Brawl.',
   'print.capLine':'Starts in the command zone · {2} extra per previous cast · {n}-card library',
   'print.cards':'cards','pr.ledeP':'Each deck prints in full: its 60 cards at real size, its cover card and any tokens it needs. Nine cards per sheet, with cut guides and optional backs.',
   'pr.proxyT':'What gets printed','pr.scope':'Decks','pr.scopeDeck':'The whole deck (60)','pr.listTitle':'Deck list',
@@ -2476,12 +2476,12 @@ Object.assign(I18N.fr,{
   'cm.an.m4':'Bracket : Game Changers, tuteurs, tours supplémentaires, denial de terrains, mana rapide et coût moyen, selon le guide de Wizards (février 2025). C’est une estimation, pas un verdict.',
   'cm.an.noOthers':'Sans autres decks, pas de winrate : créez-en au moins deux pour comparer.',
   'cm.an.hist':'Historique','cm.an.mb':'Base de mana','cm.an.cards':'Les 60 cartes','cm.an.plan':'Plan d’ajustement',
-  'game.startLine':'Commandant : {c}. 30 points de vie.',
+  'game.startLine':'Commandant : {c}. 25 points de vie.',
   'game.combos':'{n} decks disponibles.','game.needPacks':'Il faut au moins un deck enregistré.','game.noCombos':'Aucun deck',
   'game.sameCombos':'Choisissez deux decks différents.','game.started':'Partie lancée. Votre commandant : {c}',
   'gp.setupP':'Votre deck vient de la bibliothèque. L’IA joue un autre de vos decks. Chaque commandant part en zone de commandement et ses dégâts n’éliminent pas seuls.',
   'gp.mine':'Mon deck','gp.their':'Adversaire','gp.captain':'Commandant','gp.title':'Jouer',
-  'print.footer':'60 cartes · singleton (seuls les terrains de base se répètent) · identité de couleur · 30 points de vie · sans dégâts de commandant. Généré avec Brawl.',
+  'print.footer':'60 cartes · singleton (seuls les terrains de base se répètent) · identité de couleur · 25 points de vie · sans dégâts de commandant. Généré avec Brawl.',
   'print.capLine':'Part en zone de commandement · {2} de plus par lancement précédent · bibliothèque de {n} cartes',
   'print.cards':'cartes','pr.ledeP':'Chaque deck s’imprime en entier : ses 60 cartes à taille réelle, sa carte de couverture et les jetons nécessaires. Neuf cartes par page, avec guides de coupe et dos optionnel.',
   'pr.proxyT':'Ce qui s’imprime','pr.scope':'Decks','pr.scopeDeck':'Le deck complet (60)','pr.listTitle':'Liste du deck',
@@ -2503,7 +2503,7 @@ Object.assign(I18N.es,{
   'cm.w.bracket':'El mazo se pasa del bracket elegido.',
   'cm.title':'Brawl · Sesenta cartas, un comandante','cm.winCmd':'Ganaste la partida.','cm.loseCmd':'Perdiste la partida.',
   'pr.scopeAll':'Todos los mazos ({n})',
-  'gp.format':'Formato','gp.fmtEdh':'Brawl multijugador · 30 vidas','gp.fmtDuel':'Duel (French) Commander · 20 vidas','gp.fmtHint':'Treinta vidas y sin daño de comandante: se pierde al llegar a 0 o al robar con la biblioteca vacía.','gp.fmtDuelOn':'Partidas en Duel Commander: 20 vidas y sin daño de comandante.','gp.fmtEdhOn':'Partidas en Brawl: 30 vidas y sin daño de comandante.','gp.fmtEdhLog':'Brawl: {n} vidas.','gp.fmtDuelLog':'Duel Commander: {n} vidas y sin daño de comandante.','gp.mine':'Mi mazo','gp.their':'Mazo rival','gp.captain':'Comandante','gp.setupP':'Tu mazo sale de la biblioteca. La IA juega con otro de tus mazos. Cada comandante empieza en la zona de mando y su daño no elimina por sí solo.','gp.roles':'Roles del mazo',
+  'gp.format':'Formato','gp.fmtEdh':'Brawl multijugador · 25 vidas','gp.fmtDuel':'Duel (French) Commander · 20 vidas','gp.fmtHint':'Veinticinco vidas y sin daño de comandante: se pierde al llegar a 0 o al robar con la biblioteca vacía.','gp.fmtDuelOn':'Partidas en Duel Commander: 20 vidas y sin daño de comandante.','gp.fmtEdhOn':'Partidas en Brawl: 25 vidas y sin daño de comandante.','gp.fmtEdhLog':'Brawl: {n} vidas.','gp.fmtDuelLog':'Duel Commander: {n} vidas y sin daño de comandante.','gp.mine':'Mi mazo','gp.their':'Mazo rival','gp.captain':'Comandante','gp.setupP':'Tu mazo sale de la biblioteca. La IA juega con otro de tus mazos. Cada comandante empieza en la zona de mando y su daño no elimina por sí solo.','gp.roles':'Roles del mazo',
   'print.cover':'Brawl','print.coverSub':'Sesenta cartas. Un comandante.','print.listTitle':'Brawl · Lista del mazo','print.deckTitle':'Brawl · {n}',
   'pk.tab6':'Sets Kit','kit.tab':'Sets Kit','kit.title':'Sets Kit',
   'kit.desc':'Mazos de Commander armados solo con cartas de Magic Origins y los Core Set 2019, 2020 y 2021.',
@@ -2520,7 +2520,7 @@ Object.assign(I18N.en,{
   'cm.w.bracket':'The deck goes past the chosen bracket.',
   'cm.title':'Brawl · Sixty cards, one commander.','cm.winCmd':'You won the game.','cm.loseCmd':'You lost the game.',
   'pr.scopeAll':'All decks ({n})',
-  'gp.format':'Format','gp.fmtEdh':'Brawl multiplayer · 30 life','gp.fmtDuel':'Duel (French) Commander · 20 life','gp.fmtHint':'Thirty life and no commander damage: you lose at 0 or when drawing from an empty library.','gp.fmtDuelOn':'Games in Duel Commander: 20 life, no commander damage.','gp.fmtEdhOn':'Games in Brawl: 30 life, no commander damage.','gp.fmtEdhLog':'Brawl: {n} life.','gp.fmtDuelLog':'Duel Commander: {n} life, no commander damage.','gp.mine':'My deck','gp.their':'Opponent deck','gp.captain':'Commander','gp.setupP':'Your deck comes from the library. The AI plays another of your decks. Each commander starts in the command zone and its damage never eliminates on its own.','gp.roles':'Deck roles',
+  'gp.format':'Format','gp.fmtEdh':'Brawl multiplayer · 25 life','gp.fmtDuel':'Duel (French) Commander · 20 life','gp.fmtHint':'Twenty-five life and no commander damage: you lose at 0 or when drawing from an empty library.','gp.fmtDuelOn':'Games in Duel Commander: 20 life, no commander damage.','gp.fmtEdhOn':'Games in Brawl: 25 life, no commander damage.','gp.fmtEdhLog':'Brawl: {n} life.','gp.fmtDuelLog':'Duel Commander: {n} life, no commander damage.','gp.mine':'My deck','gp.their':'Opponent deck','gp.captain':'Commander','gp.setupP':'Your deck comes from the library. The AI plays another of your decks. Each commander starts in the command zone and its damage never eliminates on its own.','gp.roles':'Deck roles',
   'print.cover':'Brawl','print.coverSub':'Sixty cards. One commander.','print.listTitle':'Brawl · Deck list','print.deckTitle':'Brawl · {n}',
   'pk.tab6':'Sets Kit','kit.tab':'Sets Kit','kit.title':'Sets Kit',
   'kit.desc':'Commander decks built only with cards from Magic Origins and Core Sets 2019, 2020 and 2021.',
@@ -2537,7 +2537,7 @@ Object.assign(I18N.fr,{
   'cm.w.bracket':'Le deck dépasse le bracket choisi.',
   'cm.title':'Brawl · Soixante cartes et un commandant.','cm.winCmd':'Vous avez gagné la partie.','cm.loseCmd':'Vous avez perdu la partie.',
   'pr.scopeAll':'Tous les decks ({n})',
-  'gp.format':'Format','gp.fmtEdh':'Brawl multijoueur · 30 vies','gp.fmtDuel':'Duel (French) Commander · 20 vies','gp.fmtHint':'Trente points de vie et pas de dégâts de commandant : on perd à 0 ou en piochant dans une bibliothèque vide.','gp.fmtDuelOn':'Parties en Duel Commander : 20 vies, sans dégâts de commandant.','gp.fmtEdhOn':'Parties en Brawl : 30 points de vie, sans dégâts de commandant.','gp.fmtEdhLog':'Brawl : {n} points de vie.','gp.fmtDuelLog':'Duel Commander : {n} vies, sans dégâts de commandant.','gp.mine':'Mon deck','gp.their':'Deck adverse','gp.captain':'Commandant','gp.setupP':'Votre deck vient de la bibliothèque. L’IA joue un autre de vos decks. Chaque commandant part en zone de commandement et ses dégâts n’éliminent pas seuls.','gp.roles':'Rôles du deck',
+  'gp.format':'Format','gp.fmtEdh':'Brawl multijoueur · 25 vies','gp.fmtDuel':'Duel (French) Commander · 20 vies','gp.fmtHint':'Vingt-cinq points de vie et pas de dégâts de commandant : on perd à 0 ou en piochant dans une bibliothèque vide.','gp.fmtDuelOn':'Parties en Duel Commander : 20 vies, sans dégâts de commandant.','gp.fmtEdhOn':'Parties en Brawl : 25 points de vie, sans dégâts de commandant.','gp.fmtEdhLog':'Brawl : {n} points de vie.','gp.fmtDuelLog':'Duel Commander : {n} vies, sans dégâts de commandant.','gp.mine':'Mon deck','gp.their':'Deck adverse','gp.captain':'Commandant','gp.setupP':'Votre deck vient de la bibliothèque. L’IA joue un autre de vos decks. Chaque commandant part en zone de commandement et ses dégâts n’éliminent pas seuls.','gp.roles':'Rôles du deck',
   'print.cover':'Brawl','print.coverSub':'Soixante cartes. Un commandant.','print.listTitle':'Brawl · Liste du deck','print.deckTitle':'Brawl · {n}',
   'pk.tab6':'Sets Kit','kit.tab':'Sets Kit','kit.title':'Sets Kit',
   'kit.desc':'Decks Commander montés uniquement avec des cartes de Magic Origins et des Core Set 2019, 2020 et 2021.',
@@ -6788,6 +6788,7 @@ async function playerMulligan(){
 }
 async function startGame(myDeck,oppDeck){
   /* una partida jugada = un sobre para la Forja (sección Sobres y álbum) */
+  try{if(myDeck&&myDeck.basicArtLang){CLANG=myDeck.basicArtLang;try{localStorage.setItem('cj2_cardlang',CLANG)}catch(e){}const _cs=document.getElementById('cardLang');if(_cs)_cs.value=CLANG}}catch(e){}
   try{const _pk='mtgb_games_v1';localStorage.setItem(_pk,String((+localStorage.getItem(_pk)||0)+1))}catch(e){}
   await ensureBasics();
   await ensureDeckBasics(myDeck);await ensureDeckBasics(oppDeck);
@@ -8298,6 +8299,8 @@ function cmdNormDeck(x,i){
     basicArt:(x.basicArt&&typeof x.basicArt==='object')?x.basicArt:{},
     basicPrints:(x.basicPrints&&typeof x.basicPrints==='object')?x.basicPrints:{},
     basicArtLang:String(x.basicArtLang||''),
+    lang:String(x.lang||(x.basicArtLang||'')),
+    vSource:String(x.vSource||(($('#vSource')&&$('#vSource').value)||'')),
     theme:String(x.theme||''),themeId:String(x.themeId||''),color:String(x.color||''),
     source:String(x.source||''),setCode:String(x.setCode||''),seq:+x.seq||0,
     sets:String(x.sets||'').toUpperCase(),srcQ:String(x.srcQ||'')
@@ -8310,6 +8313,7 @@ function cmdSerDeck(p){
   return {id:p.id,name:p.name,cards:p.cards,commander:p.commander,bracket:p.bracket,
     format:fmt,template:cmdNormTpl(p.template,fmt),
     identity:p.identity||[],prints:p.prints||{},basicArt:p.basicArt||{},basicPrints:p.basicPrints||{},basicArtLang:p.basicArtLang||'',
+    lang:p.lang||p.basicArtLang||'',vSource:p.vSource||'',
     theme:p.theme||'',themeId:p.themeId||'',
     color:p.color||'',source:p.source||'',setCode:p.setCode||'',seq:p.seq||0,
     sets:String(p.sets||'').toUpperCase(),srcQ:String(p.srcQ||'')};
@@ -8660,6 +8664,8 @@ $('#packGrid').addEventListener('click',async e=>{
   }else if(b.dataset.act==='edit'){
     const fmt=cmdNormFormat(p.format);
     state.cur={id:p.id,name:packName(p),cards:p.cards.slice(),commander:p.commander||'',bracket:cmdClampBr(p.bracket),format:fmt,template:cmdNormTpl(p.template,fmt),identity:cmdIdentityOf(p),seq:p.seq,sets:p.sets||cmdDeckSets(p)};
+    if(p.vSource){const _vs=$('#vSource');if(_vs)_vs.value=p.vSource;}
+    if(p.lang||p.basicArtLang){const _lg=p.lang||p.basicArtLang;if(typeof setCardLang==='function')setCardLang(_lg);}
     $('#edName').value=packName(p);$('#edCmd').value=p.commander||'';
     renderEditor();setTab('editor');window.scrollTo({top:0,behavior:'smooth'});
   }else if(b.dataset.act==='ana'){
@@ -9888,7 +9894,7 @@ function cmdFormat(){
   try{v=store.get(CMD_FMT_KEY,'edh')}catch(e){}
   return v==='duel'?'duel':'edh';
 }
-function cmdStartLife(){return cmdFormat()==='duel'?20:30}
+function cmdStartLife(){return cmdFormat()==='duel'?20:25}
 /* ---------- barajado justo, biblioteca completa e independiente ---------- */
 /* entero uniforme en [0,n): crypto.getRandomValues con rechazo de sesgo */
 function cmdRandInt(n){
@@ -10957,7 +10963,7 @@ paintAudit();
     });
 
   /* Explain the distinct Duel Commander legality categories right beside format controls. */
-  const note='<div class="cmd-french-note">Brawl multijugador: 30 vidas, 60 cartas singleton (1 comandante + 59) y comandante que puede ser criatura legendaria o planiswalker. Se respeta la identidad de color del comandante; esta app no aplica la lista de baneadas de Brawl.</div>';
+  const note='<div class="cmd-french-note">Brawl multijugador: 25 vidas, 60 cartas singleton (1 comandante + 59) y comandante que puede ser criatura legendaria o planiswalker. Se respeta la identidad de color del comandante; esta app no aplica la lista de baneadas de Brawl.</div>';
   ['#oFormat','#fFormat','#kFormat','#edFormat'].forEach(sel=>{
     const el=$(sel);if(!el||el.parentElement.querySelector('.cmd-french-note'))return;
     const box=document.createElement('div');box.innerHTML=note;
@@ -14041,7 +14047,7 @@ setTimeout(()=>{if(typeof cmdBackfillBasicArt==='function')cmdBackfillBasicArt()
   window.__deckGen = { genOf: genOf, inferOf: inferOf, filter: () => GEN_FILTER, decorate: decorate };
 })();
 </script>
-<style id="captain-board-css">@import url("css/captain_board.css");</style>
+<style id="captain-board-css">@import url("css/captain_board.css?v=20261130a");</style>
 <style id="saga-pw-css">@import url("css/saga_pw.css");</style>
 <script id="saga-pw" src="js/saga_pw.js"></script>
 <style id="zoom-any-css">@import url("css/zoom_any.css");</style>
@@ -15052,6 +15058,6 @@ body.playing #soloBar{display:flex}
 </script>
 
 <style id="rules-core-css">@import url("css/rules_core.css?v=20261130h");</style>
-<script id="rules-core" src="js/rules_core.js?v=20261130n"></script>
+<script id="rules-core" src="js/rules_core.js?v=20261201a"></script>
 </body>
 </html>

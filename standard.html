@@ -6791,6 +6791,7 @@ async function playerMulligan(){
 }
 async function startGame(myDeck,oppDeck){
   /* una partida jugada = un sobre para la Forja (sección Sobres y álbum) */
+  try{if(myDeck&&myDeck.basicArtLang){CLANG=myDeck.basicArtLang;try{localStorage.setItem('cj2_cardlang',CLANG)}catch(e){}const _cs=document.getElementById('cardLang');if(_cs)_cs.value=CLANG}}catch(e){}
   try{const _pk='mtgb_games_v1';localStorage.setItem(_pk,String((+localStorage.getItem(_pk)||0)+1))}catch(e){}
   await ensureBasics();
   await ensureDeckBasics(myDeck);await ensureDeckBasics(oppDeck);
@@ -8320,6 +8321,8 @@ function cmdNormDeck(x,i){
     basicArt:(x.basicArt&&typeof x.basicArt==='object')?x.basicArt:{},
     basicPrints:(x.basicPrints&&typeof x.basicPrints==='object')?x.basicPrints:{},
     basicArtLang:String(x.basicArtLang||''),
+    lang:String(x.lang||(x.basicArtLang||'')),
+    vSource:String(x.vSource||(($('#vSource')&&$('#vSource').value)||'')),
     theme:String(x.theme||''),themeId:String(x.themeId||''),color:String(x.color||''),
     source:String(x.source||''),setCode:String(x.setCode||''),seq:+x.seq||0,
     sets:String(x.sets||'').toUpperCase(),srcQ:String(x.srcQ||'')
@@ -8332,6 +8335,7 @@ function cmdSerDeck(p){
   return {id:p.id,name:p.name,cards:p.cards,commander:p.commander,bracket:p.bracket,
     format:fmt,template:cmdNormTpl(p.template,fmt),
     identity:p.identity||[],prints:p.prints||{},basicArt:p.basicArt||{},basicPrints:p.basicPrints||{},basicArtLang:p.basicArtLang||'',
+    lang:p.lang||p.basicArtLang||'',vSource:p.vSource||'',
     theme:p.theme||'',themeId:p.themeId||'',
     color:p.color||'',source:p.source||'',setCode:p.setCode||'',seq:p.seq||0,
     sets:String(p.sets||'').toUpperCase(),srcQ:String(p.srcQ||'')};
@@ -8687,6 +8691,8 @@ $('#packGrid').addEventListener('click',async e=>{
   }else if(b.dataset.act==='edit'){
     const fmt=cmdNormFormat(p.format);
     state.cur={id:p.id,name:packName(p),cards:p.cards.slice(),commander:p.commander||'',bracket:cmdClampBr(p.bracket),format:fmt,template:cmdNormTpl(p.template,fmt),identity:cmdIdentityOf(p),seq:p.seq,sets:p.sets||cmdDeckSets(p)};
+    if(p.vSource){const _vs=$('#vSource');if(_vs)_vs.value=p.vSource;}
+    if(p.lang||p.basicArtLang){const _lg=p.lang||p.basicArtLang;if(typeof setCardLang==='function')setCardLang(_lg);}
     $('#edName').value=packName(p);$('#edCmd').value=p.commander||'';
     renderEditor();setTab('editor');window.scrollTo({top:0,behavior:'smooth'});
   }else if(b.dataset.act==='ana'){
@@ -14107,7 +14113,7 @@ setTimeout(()=>{if(typeof cmdBackfillBasicArt==='function')cmdBackfillBasicArt()
   window.__deckGen = { genOf: genOf, inferOf: inferOf, filter: () => GEN_FILTER, decorate: decorate };
 })();
 </script>
-<style id="captain-board-css">@import url("css/captain_board.css?v=20261129b");</style>
+<style id="captain-board-css">@import url("css/captain_board.css?v=20261130a");</style>
 <style id="saga-pw-css">@import url("css/saga_pw.css");</style>
 <script id="saga-pw" src="js/saga_pw.js"></script>
 <style id="zoom-any-css">@import url("css/zoom_any.css");</style>
@@ -15118,6 +15124,6 @@ body.playing #soloBar{display:flex}
 </script>
 
 <style id="rules-core-css">@import url("css/rules_core.css?v=20261130h");</style>
-<script id="rules-core" src="js/rules_core.js?v=20261130n"></script>
+<script id="rules-core" src="js/rules_core.js?v=20261201a"></script>
 </body>
 </html>

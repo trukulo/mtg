@@ -1,11 +1,12 @@
-/* Sobres y álbum de la Forja (deckbuilder.html).
+/* Sobres y álbum (sobres.html).
    ------------------------------------------------------------------
-   Un sobre por partida jugada: los cuatro tableros incrementan
-   `mtgb_games_v1` al empezar una partida, y aquí se cambia por sobres.
-   Cada sobre se abre de una de las cinco colecciones que se ofrecen y
-   sus cartas caen en el álbum de esa colección (`mtgb_albums_v1`) y en
-   la colección de la app (`mtgb_coll_v1`), así que también sirven para
-   montar mazos en «Mi colección».
+   Minijuego aparte de la Forja: la página `sobres.html` pone el marco
+   y este archivo pone el juego. Un sobre por partida jugada: los cuatro
+   tableros incrementan `mtgb_games_v1` al empezar una partida, y aquí se
+   cambia por sobres. Cada sobre se abre de una de las cinco colecciones
+   que se ofrecen y sus cartas caen en el álbum de esa colección
+   (`mtgb_albums_v1`) y en la colección de la app (`mtgb_coll_v1`), así
+   que también sirven para montar mazos en «Mi colección» de la Forja.
 
    Fuente de cartas: `data/cartas_reglas.json` (la base local, 3.323
    cartas con rareza). Nada de red: los sobres son instantáneos.
