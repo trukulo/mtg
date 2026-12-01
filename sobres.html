@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#080c10">
+<title>Sobres y álbum · Magic TruTools</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,850&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" onload="this.rel='stylesheet'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,850&family=Hanken+Grotesk:wght@400;500;600;700&display=swap"></noscript>
+<style>
+:root{
+  --bg:#070a0e;--panel:#0e161d;--panel2:#121d26;--line:#ffffff1a;--line2:#ffffff10;
+  --txt:#e9e3d4;--muted:#93a1ae;--gold:#e8c574;--gold2:#a9843c;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;min-height:100vh;color:var(--txt);
+  font:400 15px/1.55 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:radial-gradient(ellipse 120% 70% at 50% -10%,#162431 0%,#0a1117 45%,#04070a 100%) fixed;
+}
+a{color:inherit}
+button{font:inherit;color:inherit}
+.xs{font-size:12px}
+.muted{color:var(--muted)}
+.hint{font-size:12px;color:var(--muted);margin:8px 0 0}
+
+/* ---------- barra superior ---------- */
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;
+  max-width:1180px;margin:0 auto;padding:18px 22px 0}
+.topbar-left{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
+.back{font:700 12px/1 "Hanken Grotesk",sans-serif;letter-spacing:.14em;text-transform:uppercase;
+  color:#b9c5d0;text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:9px 14px;background:#ffffff08}
+.back:hover{color:#fff;border-color:#e8c57488}
+.webnav{display:flex;align-items:center;gap:1px;flex-wrap:wrap}
+.webnav a{font:600 10.5px/1 "Hanken Grotesk",sans-serif;color:#9fadb9;text-decoration:none;
+  border:1px solid transparent;border-radius:999px;padding:7px 8px;letter-spacing:.03em}
+.webnav a:hover{color:#fff;border-color:#e8c57455;background:#ffffff08}
+.webnav .sep{color:#4d5a66;font-size:10px;padding:0 1px}
+
+/* ---------- cabecera ---------- */
+.wrap{max-width:1180px;margin:0 auto;padding:0 22px 40px}
+.hero{padding:26px 2px 4px}
+.eyebrow{font:600 11px/1 "Hanken Grotesk",sans-serif;letter-spacing:.32em;text-transform:uppercase;color:var(--gold2);margin:0 0 8px}
+h1{margin:0;font:850 clamp(30px,3.4vw,46px)/1.04 "Fraunces",Georgia,serif;letter-spacing:-.01em}
+h1 em{font-style:normal;color:var(--gold)}
+.lede{margin:10px 0 0;max-width:78ch;color:var(--muted);font-size:14.5px}
+.lede b{color:#dbe4ec;font-weight:600}
+
+.panel{border:1px solid var(--line);border-radius:14px;background:linear-gradient(170deg,var(--panel2),#080d12 80%);
+  box-shadow:0 14px 34px #0008,inset 0 1px 0 #ffffff0b;padding:18px 20px;margin-top:16px}
+.panel h2{margin:0;font:600 20px "Fraunces",Georgia,serif;color:#f7f2e3}
+
+/* ---------- pastillas de progreso ---------- */
+.pkpills{display:flex;gap:6px;flex-wrap:wrap}
+.pkpill{font:700 11px/1 "Hanken Grotesk",sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:6px 9px;
+  border-radius:999px;border:1px solid #ffffff1a;color:#93a1ae;background:#ffffff08}
+.pkpill.on{border-color:#e8c57466;color:#f1e2b6;background:#e8c57414}
+
+/* ---------- colecciones ---------- */
+.pksets{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:4px}
+@media(max-width:980px){.pksets{grid-template-columns:repeat(2,1fr)}}
+.pkset{display:flex;flex-direction:column;gap:5px;text-align:left;cursor:pointer;border:1px solid #ffffff14;
+  background:#ffffff06;border-radius:10px;padding:9px 10px;color:#cfd9e4;font:inherit}
+.pkset:hover{border-color:#ffffff2a}
+.pkset.on{border-color:#e8c574aa;background:#e8c57412}
+.pkset b{font-size:12.5px;color:#eef4f9}
+.pkcode,.pkpct{font-size:10.5px;color:#93a1ae;letter-spacing:.04em}
+.pkbar{display:block;height:5px;border-radius:99px;background:#ffffff14;overflow:hidden}
+.pkbar i{display:block;height:100%;background:linear-gradient(90deg,#e8c574,#9fe0b0)}
+.pkbar.big{flex:1;min-width:120px}
+
+/* ---------- carga y abrir ---------- */
+.pkload{display:flex;align-items:center;gap:10px;margin-top:10px}
+.pkload[hidden]{display:none}
+.pkloadtxt{font-size:11px;color:#93a1ae;letter-spacing:.03em;white-space:nowrap}
+.pkload .pkbar{flex:1;height:6px}
+.pkopenrow{margin-top:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.btn{cursor:pointer;border:0;border-radius:10px;padding:11px 16px;font:700 13.5px/1 "Hanken Grotesk",sans-serif;
+  color:#1a1206;background:linear-gradient(180deg,#f6e7bb,#d8b45f);box-shadow:0 2px 0 #8a6d33;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:hover{filter:brightness(1.05)}
+.btn:active{transform:translateY(1px);box-shadow:0 1px 0 #8a6d33}
+.btn:disabled{opacity:.5;cursor:default;box-shadow:none}
+#pkOpen{min-width:260px;padding:13px 20px}
+
+/* ---------- sobre recién abierto ---------- */
+.pkstage{margin-top:16px;border:1px solid #ffffff12;border-radius:12px;padding:12px;background:#ffffff05}
+.pkstagehead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.pkstagehead b{font:600 15px "Fraunces",Georgia,serif;color:#f7f2e3}
+.pkrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:6px}
+.pkcard{position:relative;border:1px solid #ffffff14;border-radius:8px;padding:0;overflow:hidden;
+  background:#0e141b;animation:pkin .3s ease both;transition:transform .16s ease,box-shadow .16s ease}
+.pkcard img{display:block;width:100%;aspect-ratio:5/7;object-fit:cover;background:#0b1117}
+.pkcard:hover{border-color:#e8c57488;transform:translateY(-3px) scale(1.07);z-index:6;box-shadow:0 16px 34px #000c}
+.pkcard .pkname{position:absolute;left:0;right:0;bottom:0;padding:12px 5px 3px;font:600 9.5px/1.15 "Hanken Grotesk",sans-serif;
+  color:#e8f0f8;background:linear-gradient(180deg,transparent,#000000e0 45%);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pkcard b{font-size:10.5px;line-height:1.2;color:#e6eef7}
+.pktype{font-size:9px;color:#8d9aa6;line-height:1.2}
+.pkmana{position:absolute;top:4px;right:5px;font-size:9px;color:#cfd9e4;opacity:.85;
+  display:flex;align-items:center;gap:1px}
+.pkmana .mpip{width:12px;height:12px;font-size:7px;box-shadow:inset 0 0 0 1px #00000055}
+.pknew{position:absolute;left:5px;top:4px;font:700 8px/1 "Hanken Grotesk",sans-serif;letter-spacing:.08em;
+  text-transform:uppercase;color:#1a1206;background:#e8c574;border-radius:3px;padding:2px 3px}
+.pkcount{font-size:9px;color:#f1e2b6}
+.pkcard.r-mythic{border-color:#f0a08f88}
+.pkcard.r-rare{border-color:#e8c57466}
+.pkcard.r-uncommon{border-color:#bfd8ea55}
+@keyframes pkin{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+.pkcard:nth-child(2){animation-delay:.03s}.pkcard:nth-child(3){animation-delay:.06s}
+.pkcard:nth-child(4){animation-delay:.09s}.pkcard:nth-child(5){animation-delay:.12s}
+.pkcard:nth-child(6){animation-delay:.15s}.pkcard:nth-child(7){animation-delay:.18s}
+.pkcard:nth-child(8){animation-delay:.21s}.pkcard:nth-child(9){animation-delay:.24s}
+.pkcard:nth-child(10){animation-delay:.27s}.pkcard:nth-child(11){animation-delay:.3s}
+.pkcard:nth-child(12){animation-delay:.33s}.pkcard:nth-child(13){animation-delay:.36s}
+.pkcard:nth-child(14){animation-delay:.39s}.pkcard:nth-child(15){animation-delay:.42s}
+@media (prefers-reduced-motion:reduce){.pkcard{animation:none}}
+
+/* ---------- álbum ---------- */
+.pkalbum{margin-top:20px}
+.pkalbhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.pkalbhead b{font:600 15px "Fraunces",Georgia,serif;color:#f7f2e3}
+.pkgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:5px}
+.pkslot{position:relative;border:1px solid #ffffff10;border-radius:7px;overflow:hidden;background:#0b1117}
+.pkslot img{display:block;width:100%;aspect-ratio:5/7;object-fit:cover;background:#0b1117;
+  filter:grayscale(.9) brightness(.45) blur(1.5px)}
+.pkslot.have{border-color:#ffffff22;background:#101922}
+.pkslot.have img{filter:none}
+.pkno{position:absolute;inset:0;display:grid;place-items:center;font:700 20px/1 "Fraunces",Georgia,serif;
+  color:#ffffff30;text-shadow:0 2px 6px #000}
+.pkslotq{position:absolute;right:4px;bottom:3px;font:700 10px/1 "Hanken Grotesk",sans-serif;color:#f1e2b6;
+  background:#000000b0;border-radius:4px;padding:2px 4px}
+.pkslot.r-mythic.have{border-color:#f0a08f77}
+.pkslot.r-rare.have{border-color:#e8c57466}
+
+/* ---------- aviso ---------- */
+.toastbox{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;display:flex;
+  flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:max-content;max-width:92vw}
+.toast{font:600 13px/1.35 "Hanken Grotesk",sans-serif;color:#0c1116;background:linear-gradient(180deg,#f6e7bb,#dcbb6b);
+  border-radius:999px;padding:10px 18px;box-shadow:0 12px 30px #000a;animation:toastin .18s ease both}
+@keyframes toastin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* pie */
+.foot{max-width:1180px;margin:0 auto;padding:0 22px 34px;color:#7c8a96;font-size:12px;display:flex;gap:12px;flex-wrap:wrap}
+.foot a{color:#b9c5d0;text-decoration:none;border-bottom:1px solid #ffffff22}
+.foot a:hover{color:#fff}
+</style>
+<link rel="stylesheet" id="mana-icons-css" href="css/mana_icons.css?v=20261130g">
+<link rel="stylesheet" id="pack-opening-css" href="css/pack_opening.css?v=20261201h">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <a class="back" href="index.html">← Portada</a>
+    <nav class="webnav" aria-label="Webs jugables">
+      <a href="game.html?format=commander">Commander</a><span class="sep">·</span>
+      <a href="game.html?format=brawl">Brawl</a><span class="sep">·</span>
+      <a href="game.html?format=captain">Captain</a><span class="sep">·</span>
+      <a href="game.html?format=standard">Standard</a><span class="sep">·</span>
+      <a href="cubedraft.html">Cube Draft</a><span class="sep">·</span>
+      <a href="deckbuilder.html">Forja</a>
+    </nav>
+  </div>
+  <div class="pkpills" aria-label="Progreso">
+    <span class="pkpill" id="pkGames">0 partidas</span>
+    <span class="pkpill" id="pkOpened">0 sobres abiertos</span>
+    <span class="pkpill on" id="pkPending">0 por abrir</span>
+  </div>
+</div>
+
+<main class="wrap">
+  <header class="hero">
+    <p class="eyebrow">Magic TruTools · minijuego</p>
+    <h1>Sobres y <em>álbum</em></h1>
+    <p class="lede">Cada partida que juegas en cualquiera de los cinco formatos te da un sobre: elige una de las
+      cinco colecciones, ábrelo y mira cómo avanza el álbum. Son las <b>cartas reales</b> de cada colección
+      (Scryfall), con su imagen oficial: 10 comunes, 3 infrecuentes, 1 rara o mítica y 1 tierra básica.
+      Es un juego aparte: lo que sale se queda en tu álbum y no toca el resto de la app.</p>
+  </header>
+
+  <section class="panel" id="panelPacks">
+    <div class="pkload" id="pkLoad" hidden>
+      <span class="pkloadtxt" id="pkLoadTxt">Cargando la base de cartas…</span>
+      <span class="pkbar"><i id="pkLoadBar" style="width:0%"></i></span>
+    </div>
+    <div class="pksets" id="pkSets"></div>
+    <div class="pkopenrow">
+      <button class="btn" id="pkOpen">Abrir sobre</button>
+      <span class="xs muted">Un sobre por partida jugada. Se abre al instante.</span>
+    </div>
+    <div class="pkstage" id="pkStage"></div>
+    <div class="pkalbum" id="pkAlbum"></div>
+  </section>
+</main>
+
+<div class="foot">
+  <span>Se guarda en este navegador: partidas (<code>mtgb_games_v1</code>) y álbum (<code>mtgb_albums_v1</code>).</span>
+</div>
+
+<div class="toastbox" id="toastBox" aria-live="polite"></div>
+
+<script id="mana-icons" src="js/mana_icons.js?v=20261130g"></script>
+<script id="packs-host">
+/* Lo único que `js/packs_album.js` espera del anfitrión: un aviso.
+   La apertura de sobres es independiente: no escribe en la colección
+   (`mtgb_coll_v1`) ni en nada de la Forja. */
+(function () {
+  'use strict';
+  function toast(msg) {
+    var box = document.getElementById('toastBox');
+    if (!box) return;
+    var el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    box.appendChild(el);
+    setTimeout(function () { el.remove(); }, 2600);
+  }
+  window.toast = toast;
+
+})();
+</script>
+<script id="pack-opening" src="js/pack_opening.js?v=20261201g"></script>
+<script id="packs-album" src="js/packs_album.js?v=20261201g"></script>
+</body>
+</html>

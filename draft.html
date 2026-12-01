@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Magic TruTools · Booster Draft</title>
+<style>
+:root{--bg:#04070a;--panel:#0b1016;--ink:#e9e3d4;--muted:#98a4b0;--gold:#e8c574;--accent:#6b8cff;--green:#5fd38a;--red:#ff6b6b}
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;color:var(--ink);font:400 15px/1.5 system-ui,sans-serif;background:var(--bg);overflow-x:hidden}
+a{color:var(--gold);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1200px;margin:0 auto;padding:24px 20px}
+h1{font:850 32px/1.1 Georgia,serif;color:#f7f2e3;margin-bottom:8px}
+h2{font:700 22px/1.2 Georgia,serif;color:#f7f2e3;margin:16px 0 8px}
+h3{font:700 16px/1.2 system-ui,sans-serif;color:var(--gold);margin:12px 0 6px;text-transform:uppercase;letter-spacing:.08em}
+p{color:var(--muted);margin-bottom:12px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border-radius:999px;border:1px solid #c99a3b55;background:#c99a3b14;color:var(--gold);font:700 13px/1 system-ui,sans-serif;cursor:pointer;transition:.15s}
+.btn:hover{background:#c99a3b2a;border-color:#c99a3b88}
+.btn.primary{background:linear-gradient(180deg,#f6e7bb,#d8b45f);color:#1a1408;border-color:#d8b45f}
+.btn.primary:hover{filter:brightness(1.05)}
+.btn.ghost{background:transparent;border-color:#3a4a5a;color:var(--muted)}
+.btn.ghost:hover{color:var(--ink);border-color:#6a7a8a}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin:16px 0}
+.set-card{background:var(--panel);border:1px solid #1e2a36;border-radius:12px;padding:16px;cursor:pointer;transition:.15s;text-align:center}
+.set-card:hover{border-color:var(--gold)}
+.set-card.selected{border-color:var(--gold);background:#1a2230;box-shadow:0 0 0 2px #e8c57444}
+.set-card .name{font:700 15px/1.2 system-ui,sans-serif;color:var(--ink);margin-bottom:4px}
+.set-card .code{font:600 11px/1 system-ui,sans-serif;color:var(--gold);letter-spacing:.1em}
+.set-card .count{font:400 12px/1 system-ui,sans-serif;color:var(--muted);margin-top:4px}
+.controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:16px 0}
+.controls label{font:600 12px/1 system-ui,sans-serif;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.controls select,.controls input{background:var(--panel);border:1px solid #1e2a36;color:var(--ink);padding:8px 12px;border-radius:8px;font:400 14px/1 system-ui,sans-serif}
+.pack-area{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0;justify-content:center}
+.card-pick{width:120px;cursor:pointer;border-radius:8px;overflow:hidden;border:2px solid transparent;transition:.15s;position:relative}
+.card-pick:hover{border-color:var(--accent);transform:translateY(-4px)}
+.card-pick.picked{border-color:var(--green);opacity:.5;pointer-events:none}
+.card-pick img{width:100%;display:block;border-radius:6px}
+.card-pick .info{padding:4px 6px;font:600 10px/1.2 system-ui,sans-serif;background:#0b1016;color:var(--ink)}
+.card-pick .rarity{position:absolute;top:4px;right:4px;padding:2px 6px;border-radius:4px;font:700 9px/1 system-ui,sans-serif}
+.rarity.common{background:#444;color:#ddd}
+.rarity.uncommon{background:#2a6a4a;color:#fff}
+.rarity.rare{background:#8a6a2a;color:#fff}
+.rarity.mythic{background:#8a2a2a;color:#fff}
+.draft-status{background:var(--panel);border:1px solid #1e2a36;border-radius:12px;padding:16px;margin:16px 0}
+.draft-status .row{display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid #1e2a36}
+.draft-status .row:last-child{border:none}
+.draft-status .label{color:var(--muted);font:600 12px/1 system-ui,sans-serif;text-transform:uppercase}
+.draft-status .value{color:var(--ink);font:700 14px/1 system-ui,sans-serif}
+.players-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}
+.player-card{background:var(--panel);border:1px solid #1e2a36;border-radius:8px;padding:10px;text-align:center}
+.player-card.you{border-color:var(--gold)}
+.player-card .pname{font:700 13px/1 system-ui,sans-serif;color:var(--ink)}
+.player-card .ppool{font:400 11px/1 system-ui,sans-serif;color:var(--muted)}
+.player-card.eliminated{opacity:.4}
+.standings{width:100%;border-collapse:collapse;margin:16px 0}
+.standings th,.standings td{padding:8px 12px;text-align:left;border-bottom:1px solid #1e2a36;font:400 13px/1 system-ui,sans-serif}
+.standings th{color:var(--gold);font:700 11px/1 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em}
+.standings .you-row{background:#1a2230}
+.standings .wins{color:var(--green);font-weight:700}
+.deck-view{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:6px;margin:16px 0}
+.deck-card{border-radius:6px;overflow:hidden;border:1px solid #1e2a36}
+.deck-card img{width:100%;display:block}
+.deck-card .name{padding:2px 4px;font:600 9px/1.1 system-ui,sans-serif;background:#0b1016;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.phase{display:none}
+.phase.active{display:block}
+.log{background:var(--panel);border:1px solid #1e2a36;border-radius:8px;padding:12px;margin:16px 0;max-height:200px;overflow-y:auto;font:400 12px/1.5 monospace;color:var(--muted)}
+.log .entry{padding:2px 0}
+.log .entry.pick{color:var(--green)}
+.log .entry.pass{color:var(--muted)}
+.log .entry.match{color:var(--gold)}
+.progress-bar{height:6px;background:#1e2a36;border-radius:3px;margin:8px 0;overflow:hidden}
+.progress-bar .fill{height:100%;background:var(--gold);border-radius:3px;transition:.3s}
+.cube-box{margin:18px 0;padding:14px 16px;border:1px solid #1e2a36;border-radius:10px;background:var(--panel)}
+.cube-box h3{margin:0 0 4px}
+.cube-box p.hint{margin:6px 0 0;font:400 12.5px/1.55 system-ui,sans-serif;color:var(--muted)}
+.cube-box p.hint code{background:#0b1016;border:1px solid #1e2a36;border-radius:4px;padding:0 3px}
+.cube-box textarea{width:100%;box-sizing:border-box;min-height:104px;margin-top:10px;padding:10px;border-radius:8px;border:1px solid #1e2a36;background:#0b1016;color:var(--ink);font:400 12px/1.45 ui-monospace,Consolas,monospace;resize:vertical}
+.cube-box input{flex:1 1 220px;min-width:180px;padding:9px 11px;border-radius:8px;border:1px solid #1e2a36;background:#0b1016;color:var(--ink);font:400 13px system-ui,sans-serif}
+.cube-box .controls{margin-top:10px;flex-wrap:wrap}
+.cube-box.loaded{border-color:#c99a3b66;box-shadow:inset 0 0 0 1px #c99a3b22}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a href="index.html" style="display:inline-flex;align-items:center;gap:6px;margin-bottom:16px;font:600 11.5px system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#e6c46f;text-decoration:none;border:1px solid #c99a3b55;border-radius:999px;padding:8px 13px;background:#c99a3b14">← Volver al índice</a>
+
+  <div id="phaseSelect" class="phase active">
+    <h1 id="draftTitle">Booster Draft</h1>
+    <p id="draftSub">Elige los sets para el draft. Cada jugador abrirá 3 sobres del set elegido.</p>
+    <h3>Sets disponibles</h3>
+    <div class="card-grid" id="setGrid"></div>
+    <div class="cube-box" id="cubeBox">
+      <h3>Cubo · Cube Draft</h3>
+      <p class="hint">Pega la lista de tu cubo —el <em>Export → Text</em> de CubeCobra sirve tal cual—, una carta por línea.
+        Se ignoran las cantidades del principio (<code>1</code>, <code>2x</code>), los códigos del final
+        (<code>(BLB) 123</code>, <code>[BLB]</code>) y las cabeceras de categoría. Con un cubo cargado el draft
+        usa el cubo y no los sets.</p>
+      <textarea id="cubeText" spellcheck="false" placeholder="1 Lightning Bolt&#10;1 Ragavan, Nimble Pilferer&#10;1 Solitude&#10;1 Orcish Bowmasters&#10;..."></textarea>
+      <div class="controls">
+        <input id="cubeName" placeholder="Nombre del cubo (p. ej. CubeCobra · mi cubo)">
+        <button class="btn" id="btnLoadCube">Importar cubo</button>
+        <button class="btn ghost" id="btnClearCube">Quitar cubo</button>
+      </div>
+      <p class="hint" id="cubeInfo">Sin cubo importado: el draft usará los sets que marques.</p>
+      <p class="hint" id="cubeErr" style="color:#e07a5f"></p>
+    </div>
+    <div class="controls">
+      <label>Jugadores</label>
+      <select id="numPlayers"><option value="8" selected>8 (estándar)</option><option value="4">4</option><option value="6">6</option></select>
+      <label>Sobres por jugador</label>
+      <select id="numPacks"><option value="3" selected>3</option><option value="2">2</option><option value="4">4</option></select>
+    </div>
+    <button class="btn primary" id="btnStartDraft" disabled>Empezar draft →</button>
+    <p id="selectHint" style="margin-top:8px;font-size:13px">Selecciona al menos un set.</p>
+  </div>
+
+  <div id="phaseDraft" class="phase">
+    <h1>Draft en curso</h1>
+    <div class="draft-status">
+      <div class="row"><span class="label">Ronda de draft</span><span class="value" id="draftRound">1/3</span></div>
+      <div class="row"><span class="label">Pick</span><span class="value" id="draftPick">1/14</span></div>
+      <div class="row"><span class="label">Dirección</span><span class="value" id="draftDir">→ Izquierda</span></div>
+      <div class="row"><span class="label">Tu pool</span><span class="value" id="draftPool">0 cartas</span></div>
+    </div>
+    <div class="progress-bar"><div class="fill" id="draftProgress" style="width:0%"></div></div>
+    <div id="packArea" class="pack-area"></div>
+    <div class="log" id="draftLog"></div>
+  </div>
+
+  <div id="phaseBuild" class="phase">
+    <h1>Construye tu mazo</h1>
+    <p>Tienes <span id="poolCount">0</span> cartas en tu pool. Elige al menos 23 no-tierra; se añaden tierras básicas automáticamente hasta 40.</p>
+    <div class="controls">
+      <button class="btn primary" id="btnAutoBuild">Auto-construir mazo (40 cartas)</button>
+      <button class="btn" id="btnConfirmDeck">Confirmar mazo →</button>
+    </div>
+    <h3>Tu pool</h3>
+    <div class="deck-view" id="poolView"></div>
+    <h3>Tu mazo (<span id="deckCount">0</span>/40)</h3>
+    <div class="deck-view" id="deckView"></div>
+  </div>
+
+  <div id="phaseMatch" class="phase">
+    <h1>Partidas</h1>
+    <div class="draft-status">
+      <div class="row"><span class="label">Ronda</span><span class="value" id="matchRound">1/7</span></div>
+      <div class="row"><span class="label">Oponente</span><span class="value" id="matchOpp">—</span></div>
+      <div class="row"><span class="label">Tu récord</span><span class="value" id="matchRecord">0-0</span></div>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="btnSimMatch">Simular partida</button>
+      <button class="btn ghost" id="btnSimAll">Simular todas las restantes</button>
+    </div>
+    <div class="log" id="matchLog"></div>
+  </div>
+
+  <div id="phaseStandings" class="phase">
+    <h1>Clasificación final</h1>
+    <table class="standings">
+      <thead><tr><th>#</th><th>Jugador</th><th>V</th><th>D</th><th>Pts</th></tr></thead>
+      <tbody id="standingsBody"></tbody>
+    </table>
+    <div class="controls">
+      <button class="btn primary" id="btnNewDraft">Nuevo draft →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SETS = [
+  { code: 'blb', name: 'Bloomburrow', count: 397 },
+  { code: 'spm', name: "Marvel's Spider-Man", count: 286 },
+  { code: 'msh', name: 'Marvel Super Heroes', count: 453 },
+];
+let selectedSets = new Set();
+let numPlayers = 8, numPacks = 3;
+let PACK_SIZE = 14;          // 15 en cube draft
+let CUBE = null;             // {name, names:[...]} importado del portapapeles
+const CUBE_KEY = 'mtgb_cube_v1';
+let players = [];
+let draftState = null;
+let matchRound = 0, matchOpponents = [];
+let deckSelection = new Set();
+
+function renderSets() {
+  document.getElementById('setGrid').innerHTML = SETS.map(s =>
+    `<div class="set-card" data-code="${s.code}" onclick="toggleSet('${s.code}')">
+      <div class="name">${s.name}</div><div class="code">${s.code.toUpperCase()}</div><div class="count">${s.count} cartas</div>
+    </div>`).join('');
+}
+function toggleSet(code) {
+  if (selectedSets.has(code)) selectedSets.delete(code); else selectedSets.add(code);
+  document.querySelectorAll('.set-card').forEach(el => el.classList.toggle('selected', selectedSets.has(el.dataset.code)));
+  refreshStart();
+}
+renderSets();
+document.getElementById('numPlayers').onchange = e => numPlayers = +e.target.value;
+document.getElementById('numPacks').onchange = e => numPacks = +e.target.value;
+
+async function fetchRandomCards(setCode, n) {
+  const cards = [], seen = new Set();
+  try {
+    const r = await fetch(`https://api.scryfall.com/cards/search?q=set:${setCode}+game:paper&order=random&unique=cards`);
+    if (!r.ok) return cards;
+    const data = await r.json();
+    for (const c of (data.data || [])) {
+      if (cards.length >= n) break;
+      if (seen.has(c.id)) continue;
+      if (c.layout === 'token' || (c.type_line||'').includes('Token')) continue;
+      seen.add(c.id);
+      cards.push(normalizeCard(c));
+    }
+  } catch(e) { console.error('fetchRandomCards error:', e); }
+  return cards;
+}
+function normalizeCard(c) {
+  return { id:c.id, name:c.name, type:c.type_line||'', rarity:c.rarity||'common',
+    image:c.image_uris?.normal||c.image_uris?.small||c.card_faces?.[0]?.image_uris?.normal||'',
+    colors:c.colors||[], cmc:c.cmc||0, set:c.set||'', text:c.oracle_text||'',
+    isLand:(c.type_line||'').includes('Land'), isCreature:(c.type_line||'').includes('Creature'),
+    power:c.power||'', toughness:c.toughness||'' };
+}
+
+function showPhase(id) { document.querySelectorAll('.phase').forEach(el=>el.classList.remove('active')); document.getElementById(id).classList.add('active'); window.scrollTo(0,0); }
+function log(msg,cls,elId) {
+  const el=document.getElementById(elId||'draftLog'); if(!el) return;
+  const d=document.createElement('div'); d.className='entry '+(cls||''); d.textContent=msg;
+  el.appendChild(d); el.scrollTop=el.scrollHeight;
+}
+
+document.getElementById('btnStartDraft').onclick = async () => {
+  if (CUBE) return startCubeDraft();
+  PACK_SIZE = 14;
+  showPhase('phaseDraft');
+  players=[];
+  const setCodes=[...selectedSets];
+  players.push({name:'Tú',isHuman:true,pool:[],deck:[],wins:0,losses:0});
+  for(let i=1;i<numPlayers;i++) players.push({name:`Jugador ${i}`,isHuman:false,pool:[],deck:[],wins:0,losses:0});
+
+  const packs=[];
+  log('Generando sobres...','pass');
+  // Fetch card pools per set
+  const pools={};
+  for(const sc of setCodes){
+    pools[sc]=[];
+    let page=1, hasMore=true;
+    while(hasMore && pools[sc].length < 400){
+      try{
+        const r=await fetch(`https://api.scryfall.com/cards/search?q=set:${sc}+game:paper&order=random&unique=cards&page=${page}`);
+        if(!r.ok) break;
+        const data=await r.json();
+        for(const c of (data.data||[])){
+          if(c.layout==='token'||(c.type_line||'').includes('Token')) continue;
+          pools[sc].push(normalizeCard(c));
+        }
+        hasMore=data.has_more||false;
+        page++;
+      }catch(e){break;}
+    }
+    // Shuffle
+    for(let i=pools[sc].length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pools[sc][i],pools[sc][j]]=[pools[sc][j],pools[sc][i]];}
+  }
+  // Create packs from pools
+  let poolIdx={};
+  setCodes.forEach(sc=>poolIdx[sc]=0);
+  for(let round=0;round<numPacks;round++){
+    packs[round]=[];
+    for(let p=0;p<numPlayers;p++){
+      const sc=setCodes[Math.floor(Math.random()*setCodes.length)];
+      const pool=pools[sc];
+      const start=poolIdx[sc];
+      const packCards=pool.slice(start,start+PACK_SIZE);
+      poolIdx[sc]=start+PACK_SIZE;
+      packs[round][p]=packCards.length?packCards:pool.slice(0,PACK_SIZE);
+    }
+  }
+  log('Sobres listos. Empezando draft.','pick');
+
+  draftState={round:0,pick:0,seatPacks:[],dir:1};
+  for(let r=0;r<numPacks;r++){draftState.seatPacks[r]=[];for(let s=0;s<numPlayers;s++)draftState.seatPacks[r][s]=[...packs[r][s]];}
+  runDraftUI();
+};
+
+function getHumanPack() {
+  const r=draftState.round, pick=draftState.pick, dir=draftState.dir, n=numPlayers;
+  const origSeat=((0-dir*pick)%n+n)%n;
+  return draftState.seatPacks[r][origSeat];
+}
+function renderPack(cards) {
+  document.getElementById('packArea').innerHTML=cards.map((c,i)=>
+    `<div class="card-pick" data-idx="${i}" onclick="humanPick(${i})">
+      <span class="rarity ${c.rarity}">${c.rarity}</span>
+      ${c.image?`<img src="${c.image}" alt="${c.name}" loading="lazy">`:'<div style="height:168px;background:#1a2230;display:flex;align-items:center;justify-content:center;color:#666;font-size:12px">Sin imagen</div>'}
+      <div class="info">${c.name}</div>
+    </div>`).join('');
+}
+function humanPick(idx) {
+  if(!draftState||draftState.round>=numPacks) return;
+  const r=draftState.round, pick=draftState.pick, dir=draftState.dir, n=numPlayers;
+  const origSeat=((0-dir*pick)%n+n)%n;
+  const pack=draftState.seatPacks[r]?.[origSeat];
+  if(!pack||!pack.length) return;
+  const card=pack.splice(idx,1)[0];
+  players[0].pool.push(card);
+  log(`Tú eliges: ${card.name} (${card.rarity})`,'pick');
+
+  for(let ai=1;ai<n;ai++){
+    const aiOrig=((ai-dir*pick)%n+n)%n;
+    const aiPack=draftState.seatPacks[r][aiOrig];
+    if(!aiPack.length) continue;
+    const bi=aiChoose(aiPack,players[ai]);
+    const ac=aiPack.splice(bi,1)[0];
+    players[ai].pool.push(ac);
+    log(`${players[ai].name}: ${ac.name}`,'pass');
+  }
+
+  const remaining=draftState.seatPacks[r].map(p=>[...p]);
+  for(let s=0;s<n;s++) draftState.seatPacks[r][s]=[];
+  for(let s=0;s<n;s++){const t=(s+dir+n)%n; draftState.seatPacks[r][t]=remaining[s];}
+
+
+  draftState.pick++;
+  if(draftState.pick>=PACK_SIZE){draftState.pick=0;draftState.round++;draftState.dir=(draftState.round%2===0)?1:-1;}
+  if(draftState.round>=numPacks){finishDraft();return;}
+  setTimeout(runDraftUI,400);
+}
+function aiChoose(pack,player){
+  let bi=0,bs=-1;
+  pack.forEach((c,i)=>{
+    let s=0;
+    if(c.rarity==='mythic')s+=10;else if(c.rarity==='rare')s+=7;else if(c.rarity==='uncommon')s+=3;else s+=1;
+    if(c.isCreature)s+=2;
+    const pc=new Set(player.pool.flatMap(x=>x.colors));
+    if(c.colors.some(col=>!pc.has(col)))s+=1;
+    s+=Math.random()*0.5;
+    if(s>bs){bs=s;bi=i;}
+  });
+  return bi;
+}
+function runDraftUI(){
+  const r=draftState.round,pick=draftState.pick,dir=draftState.dir;
+  document.getElementById('draftRound').textContent=`${r+1}/${numPacks}`;
+  document.getElementById('draftPick').textContent=`${pick+1}/${PACK_SIZE}`;
+  document.getElementById('draftDir').textContent=dir===1?'→ Izquierda':'← Derecha';
+  document.getElementById('draftPool').textContent=`${players[0].pool.length} cartas`;
+  document.getElementById('draftProgress').style.width=((r*PACK_SIZE+pick)/(numPacks*PACK_SIZE)*100)+'%';
+  renderPack(getHumanPack());
+}
+function finishDraft(){
+  showPhase('phaseBuild');
+  log('Draft completado. Construye tu mazo.','pick');
+  renderPool();
+}
+
+function renderPool(){
+  document.getElementById('poolView').innerHTML=players[0].pool.map((c,i)=>
+    `<div class="deck-card" data-idx="${i}" onclick="toggleDeck(${i})" style="outline:${deckSelection.has(i)?'2px solid var(--green)':'none'}">
+      ${c.image?`<img src="${c.image}" alt="${c.name}" loading="lazy">`:'<div style="height:140px;background:#1a2230"></div>'}
+      <div class="name">${c.name}</div></div>`).join('');
+  document.getElementById('poolCount').textContent=players[0].pool.length;
+  document.getElementById('deckCount').textContent = deckSelection.size + ' (mín. 23 no-tierra)';
+}
+function toggleDeck(i){
+  if(deckSelection.has(i))deckSelection.delete(i);else deckSelection.add(i);
+  renderPool();
+}
+document.getElementById('btnAutoBuild').onclick=()=>{
+  deckSelection.clear();
+  const pool=players[0].pool;
+  const cr=pool.filter(c=>c.isCreature).sort((a,b)=>b.rarity.localeCompare(a.rarity));
+  const sp=pool.filter(c=>!c.isCreature&&!c.isLand).sort((a,b)=>b.rarity.localeCompare(a.rarity));
+  const ln=pool.filter(c=>c.isLand);
+  const picked=[];
+  for(const c of[...cr,...sp]){if(picked.length>=23)break;picked.push(c);}
+  for(const c of ln){if(picked.length>=40)break;picked.push(c);}
+  while(picked.length<40)picked.push({name:'Forest',type:'Basic Land',rarity:'common',image:'',colors:['G'],cmc:0,isLand:true,isCreature:false,id:'bf-'+picked.length});
+  picked.forEach(c=>{const idx=pool.findIndex(p=>p.id===c.id);if(idx>=0)deckSelection.add(idx);});
+  if(deckSelection.size<23)pool.forEach((_,i)=>{if(deckSelection.size<40)deckSelection.add(i);});
+  renderPool();
+};
+document.getElementById('btnConfirmDeck').onclick=()=>{
+  const sel=[...deckSelection].map(i=>players[0].pool[i]);
+  if(sel.length<23){alert('Elige al menos 23 cartas no-tierra.');return;}
+  const need=40-sel.length;
+  for(let i=0;i<need;i++)sel.push({name:'Forest',type:'Basic Land — Forest',rarity:'common',image:'',colors:['G'],cmc:0,isLand:true,isCreature:false,id:'bf-'+i});
+  players[0].deck=sel;
+  for(let ai=1;ai<numPlayers;ai++)buildAIDeck(players[ai]);
+  showPhase('phaseMatch');initMatches();
+};
+function buildAIDeck(player){
+  const pool=player.pool;
+  const cr=pool.filter(c=>c.isCreature).sort((a,b)=>b.rarity.localeCompare(a.rarity));
+  const sp=pool.filter(c=>!c.isCreature&&!c.isLand).sort((a,b)=>b.rarity.localeCompare(a.rarity));
+  const ln=pool.filter(c=>c.isLand);
+  const deck=[];
+  for(const c of[...cr,...sp]){if(deck.length>=23)break;deck.push(c);}
+  for(const c of ln){if(deck.length>=40)break;deck.push(c);}
+  while(deck.length<40)deck.push({name:'Forest',type:'Basic Land — Forest',rarity:'common',image:'',colors:['G'],cmc:0,isLand:true,isCreature:false,id:'bf-'+deck.length});
+  player.deck=deck;
+}
+
+function initMatches(){
+  matchRound=0;matchOpponents=[];
+  for(let i=1;i<numPlayers;i++)matchOpponents.push(i);
+  for(let i=matchOpponents.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[matchOpponents[i],matchOpponents[j]]=[matchOpponents[j],matchOpponents[i]];}
+  updateMatchUI();
+}
+function updateMatchUI(){
+  if(matchRound>=matchOpponents.length){showStandings();return;}
+  const opp=players[matchOpponents[matchRound]];
+  document.getElementById('matchRound').textContent=`${matchRound+1}/${matchOpponents.length}`;
+  document.getElementById('matchOpp').textContent=opp.name;
+  document.getElementById('matchRecord').textContent=`${players[0].wins}-${players[0].losses}`;
+}
+function simulateMatch(pi){
+  const opp=players[pi];
+  const ps=deckQuality(players[0].deck)+Math.random()*20;
+  const os=deckQuality(opp.deck)+Math.random()*20;
+  if(ps>os){players[0].wins++;opp.losses++;log(`Tú ganas contra ${opp.name}!`,'match','matchLog');}
+  else{players[0].losses++;opp.wins++;log(`${opp.name} te gana.`,'match','matchLog');}
+  const played=new Set([0,pi]);
+  for(let i=1;i<numPlayers;i++){
+    if(played.has(i))continue;
+    for(let j=i+1;j<numPlayers;j++){
+      if(played.has(j))continue;
+      const a=players[i],b=players[j];
+      const sa=deckQuality(a.deck)+Math.random()*20,sb=deckQuality(b.deck)+Math.random()*20;
+      if(sa>sb){a.wins++;b.losses++;}else{b.wins++;a.losses++;}
+      played.add(i);played.add(j);break;
+    }
+  }
+  matchRound++;updateMatchUI();
+}
+function deckQuality(deck){
+  let s=0;
+  for(const c of deck){
+    if(c.rarity==='mythic')s+=5;else if(c.rarity==='rare')s+=3;else if(c.rarity==='uncommon')s+=1;
+    if(c.isCreature)s+=1;
+  }
+  const l=deck.filter(c=>c.isLand).length;
+  if(l>=15&&l<=18)s+=5;
+  return s;
+}
+document.getElementById('btnSimMatch').onclick=()=>{if(matchRound<matchOpponents.length)simulateMatch(matchOpponents[matchRound]);};
+document.getElementById('btnSimAll').onclick=()=>{while(matchRound<matchOpponents.length)simulateMatch(matchOpponents[matchRound]);};
+
+function showStandings(){
+  showPhase('phaseStandings');
+  const sorted=[...players].sort((a,b)=>b.wins-a.wins||a.losses-b.losses);
+  document.getElementById('standingsBody').innerHTML=sorted.map((p,i)=>
+    `<tr class="${p.isHuman?'you-row':''}"><td>${i+1}</td><td>${p.name}${p.isHuman?' (tú)':''}</td><td class="wins">${p.wins}</td><td>${p.losses}</td><td>${p.wins*3}</td></tr>`).join('');
+}
+document.getElementById('btnNewDraft').onclick=()=>{
+  selectedSets.clear();document.querySelectorAll('.set-card').forEach(e=>e.classList.remove('selected'));
+  PACK_SIZE = 14;
+  refreshStart();
+  document.getElementById('draftLog').innerHTML='';document.getElementById('matchLog').innerHTML='';
+  showPhase('phaseSelect');
+};
+
+/* ===================== Cube Draft ===================== */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const nameKey = n => String(n || '').toLowerCase().replace(/\s+/g, ' ').trim();
+
+function refreshStart() {
+  const btn = document.getElementById('btnStartDraft');
+  btn.disabled = !(CUBE || selectedSets.size > 0);
+  document.getElementById('selectHint').textContent = CUBE
+    ? `Cubo cargado: ${CUBE.names.length} cartas.`
+    : (selectedSets.size === 0 ? 'Selecciona al menos un set.' : `${selectedSets.size} set(s) seleccionado(s).`);
+}
+
+/* Acepta el export de texto de CubeCobra y casi cualquier lista "una carta por línea". */
+function parseCubeList(text) {
+  const out = [];
+  String(text || '').split(/\r?\n/).forEach(raw => {
+    let s = raw.replace(/\t/g, ' ').trim();
+    if (!s) return;
+    if (/^(#|\/\/|\[)/.test(s)) return;                       // # comentario, [White], [Mainboard]
+    if (/^(sideboard|mainboard|maybeboard|basics?)\b\s*:?$/i.test(s)) return;
+    if (/^[A-Za-z0-9 '&/,.\-]{1,40}:$/.test(s)) return;        // "Creatures:" / "Lands:"
+    s = s.replace(/^\d+\s*x?\s+/i, '');                        // 1 / 2x
+    s = s.replace(/\s*\([A-Za-z0-9]{2,8}\)\s*\d*\s*$/, '');    // (BLB) 123
+    s = s.replace(/\s*\[[A-Za-z0-9]{2,8}\]\s*$/, '');          // [BLB]
+    s = s.replace(/\s*\*[A-Z]\*\s*$/i, '').trim();             // *F* foil
+    s = s.replace(/^"+|"+$/g, '').trim();
+    if (s.length >= 2 && /[A-Za-z]/.test(s)) out.push(s);
+  });
+  return out;
+}
+
+function loadCube() {
+  try {
+    const raw = localStorage.getItem(CUBE_KEY);
+    if (!raw) return null;
+    const c = JSON.parse(raw);
+    if (c && Array.isArray(c.names) && c.names.length >= 15) return c;
+  } catch (e) {}
+  return null;
+}
+function saveCube(c) {
+  try { localStorage.setItem(CUBE_KEY, JSON.stringify(c)); } catch (e) {}
+}
+
+function paintCubeCopy() {
+  document.getElementById('draftTitle').textContent = CUBE ? 'Cube Draft' : 'Booster Draft';
+  document.getElementById('draftSub').textContent = CUBE
+    ? `Draft de tu cubo: ${numPlayers} jugadores, ${numPacks} sobres de 15 cartas sacados del cubo (nada de sets).`
+    : 'Elige los sets para el draft. Cada jugador abrirá 3 sobres del set elegido.';
+}
+
+function paintCube() {
+  const box = document.getElementById('cubeBox');
+  const info = document.getElementById('cubeInfo');
+  box.classList.toggle('loaded', !!CUBE);
+  document.getElementById('cubeName').value = CUBE ? CUBE.name : '';
+  info.textContent = CUBE
+    ? `Cubo cargado: «${CUBE.name}» · ${CUBE.names.length} cartas. El draft usará el cubo; los sets quedan ignorados.`
+    : 'Sin cubo importado: el draft usará los sets que marques.';
+  paintCubeCopy();
+  refreshStart();
+}
+
+document.getElementById('btnLoadCube').onclick = () => {
+  const err = document.getElementById('cubeErr');
+  err.textContent = '';
+  const names = parseCubeList(document.getElementById('cubeText').value);
+  if (names.length < 15) {
+    err.textContent = names.length
+      ? `Solo reconozco ${names.length} carta(s); un cubo necesita al menos 15 (y 23 por jugador para armar mazo).`
+      : 'No reconozco ninguna carta en el texto pegado.';
+    return;
+  }
+  const need = numPlayers * numPacks * PACK_SIZE;
+  CUBE = { name: (document.getElementById('cubeName').value || 'Mi cubo').trim(), names };
+  saveCube(CUBE);
+  paintCube();
+  document.getElementById('cubeText').value = '';
+  const warn = names.length < need
+    ? ` Con ${numPlayers} jugadores y ${numPacks} sobres hacen falta ${need} cartas: se repetirán algunas.`
+    : '';
+  document.getElementById('cubeInfo').textContent =
+    `Cubo cargado: «${CUBE.name}» · ${names.length} cartas. El draft usará el cubo; los sets quedan ignorados.${warn}`;
+};
+
+document.getElementById('btnClearCube').onclick = () => {
+  CUBE = null;
+  try { localStorage.removeItem(CUBE_KEY); } catch (e) {}
+  document.getElementById('cubeText').value = '';
+  document.getElementById('cubeErr').textContent = '';
+  paintCube();
+};
+
+/* Scryfall: primero la colección por lotes de 75 (POST), y si el navegador no deja,
+   búsquedas GET de 15 en 15 con coincidencia exacta. */
+async function resolveCube(names) {
+  const map = {};
+  const wanted = [...new Set(names.map(nameKey))];
+  for (let i = 0; i < wanted.length; i += 75) {
+    try {
+      const r = await fetch('https://api.scryfall.com/cards/collection', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifiers: wanted.slice(i, i + 75).map(n => ({ name: n })) })
+      });
+      if (r.ok) {
+        const d = await r.json();
+        (d.data || []).forEach(c => { map[nameKey(c.name)] = normalizeCard(c); });
+      }
+    } catch (e) { break; }
+    await sleep(90);
+  }
+  const missing = wanted.filter(n => !map[n]);
+  if (missing.length) log(`Resolviendo ${missing.length} cartas por búsqueda…`, 'pass');
+  for (let i = 0; i < missing.length; i += 15) {
+    const q = missing.slice(i, i + 15).map(n => `!"${n.replace(/"/g, '')}"`).join(' or ');
+    try {
+      const r = await fetch('https://api.scryfall.com/cards/search?unique=cards&q=' + encodeURIComponent(q));
+      if (r.ok) {
+        const d = await r.json();
+        (d.data || []).forEach(c => { map[nameKey(c.name)] = normalizeCard(c); });
+      }
+    } catch (e) { break; }
+    await sleep(90);
+  }
+  return names.map(n => map[nameKey(n)] || {
+    id: 'x' + nameKey(n), name: n, type: '', rarity: 'common', image: '', colors: [],
+    cmc: 0, set: '', text: '', isLand: false, isCreature: false, power: '', toughness: ''
+  });
+}
+
+function shuffleInPlace(a) {
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+async function startCubeDraft() {
+  PACK_SIZE = 15;
+  showPhase('phaseDraft');
+  players = [];
+  players.push({ name: 'Tú', isHuman: true, pool: [], deck: [], wins: 0, losses: 0 });
+  for (let i = 1; i < numPlayers; i++) players.push({ name: `Jugador ${i}`, isHuman: false, pool: [], deck: [], wins: 0, losses: 0 });
+  document.getElementById('draftLog').innerHTML = '';
+
+  const need = numPlayers * numPacks * PACK_SIZE;
+  log(`Cubo «${CUBE.name}»: ${CUBE.names.length} cartas · ${numPlayers} jugadores · ${numPacks} sobres de ${PACK_SIZE}.`, 'pass');
+  log('Buscando los datos de las cartas en Scryfall…', 'pass');
+  const cards = await resolveCube(CUBE.names);
+  const resolved = cards.filter(c => c.type).length;
+  log(`Cartas encontradas: ${resolved}/${cards.length}.`, resolved === cards.length ? 'pick' : 'pass');
+
+  let pool = shuffleInPlace(cards.slice());
+  if (pool.length < need) {
+    log(`El cubo no llega a ${need} cartas: se baraja de nuevo y se repiten algunas.`, 'pass');
+    while (pool.length < need) pool = pool.concat(shuffleInPlace(cards.slice()));
+  }
+  const packs = [];
+  let k = 0;
+  for (let round = 0; round < numPacks; round++) {
+    packs[round] = [];
+    for (let p = 0; p < numPlayers; p++) { packs[round][p] = pool.slice(k, k + PACK_SIZE); k += PACK_SIZE; }
+  }
+  log('Sobres del cubo listos. Empezando el draft.', 'pick');
+
+  draftState = { round: 0, pick: 0, seatPacks: [], dir: 1 };
+  for (let r = 0; r < numPacks; r++) { draftState.seatPacks[r] = []; for (let s = 0; s < numPlayers; s++) draftState.seatPacks[r][s] = [...packs[r][s]]; }
+  runDraftUI();
+}
+
+/* arranque de la página */
+(function initCubeUI() {
+  CUBE = loadCube();
+  paintCube();
+  ['numPlayers', 'numPacks'].forEach(id => {
+    document.getElementById(id).addEventListener('change', paintCubeCopy);
+  });
+})();
+
+</script>
+</body>
+</html>
