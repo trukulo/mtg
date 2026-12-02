@@ -454,10 +454,11 @@ html.fmt-nocmd #jAiCmd,html.fmt-nocmd #jCmdDmg,html.fmt-nocmd .cmczdmg{display:n
     <div class="rule"><b data-i18n="fmt.r4t">25 vidas</b><span data-i18n="fmt.r4p">Se empieza a 25. No hay daño de comandante: se pierde al llegar a 0 o al intentar robar con la biblioteca vacía.</span></div>
     <div class="rule"><b data-i18n="fmt.r5t">Impuesto de mando</b><span data-i18n="fmt.r5p">Cada vez que lanzas el comandante desde la zona de mando cuesta {2} más que la anterior. Si muere o es exiliado, vuelve a la zona.</span></div>
     <div class="rule"><b data-i18n="fmt.r6t">Mulligan</b><span data-i18n="fmt.r6p">Mulligan de Londres: barajas de nuevo 7, robas 7 y devuelves una carta al fondo de la biblioteca por cada mulligan.</span></div>
-    <div class="rule captain-only"><b data-i18n="fmt.legalT">Pool legal del generador</b><span data-i18n="fmt.legalP">Solo comunes, monocolor (sin incoloras ni multicolor), sin sagas ni planeswalkers. Cada sobre sale de un único set y se filtra por identidad de color.</span></div>
-    <div class="rule captain-only"><b data-i18n="fmt.limT">Limitaciones</b><span data-i18n="fmt.limP">Depende de Scryfall: si un color tiene pocas comunes en el set elegido, el sobre se completa con básicas. No hay raras ni míticas, y el capitán es siempre una criatura (nunca un planeswalker).</span></div>
+    <div class="rule captain-only"><b data-i18n="fmt.legalT">Pool legal del generador</b><span data-i18n="fmt.legalP">Solo comunes, monocolor (sin incoloras ni multicolor), sin sagas ni cartas de dos caras. Cada sobre sale de un único set y se filtra por identidad de color.</span> <a href="https://scryfall.com/search?q=game%3Apaper+r%3Ac+date%3E%3D2015-01-01+-t%3Aland+-t%3Asaga+-is%3Adigital+-is%3Auniversesbeyond&order=name" target="_blank" rel="noopener" data-i18n="fmt.legalLink">Ver todas las cartas en Scryfall</a></div>
+    <div class="rule captain-only"><b data-i18n="fmt.limT">Limitaciones</b><span data-i18n="fmt.limP">Depende de Scryfall: si un color tiene pocas comunes en el set elegido, el sobre se completa con básicas. No hay raras ni míticas.</span></div>
     <div class="rule captain-only"><b data-i18n="fmt.bo3t">Mejor de tres</b><span data-i18n="fmt.bo3p">Las dos primeras partidas usan combinaciones sorteadas y no puedes repetir pareja de colores. Si hace falta una tercera, eliges tus colores en secreto y los reveláis a la vez.</span></div>
-    <div class="rule captain-only"><b data-i18n="fmt.mpT">Multijugador (3-4)</b><span data-i18n="fmt.mpP">Cada jugador empieza con 25 vidas. Todos eligen y anuncian su capitán a la vez, se puede atacar a cualquier rival y todos roban en su primer turno (incluido el primero). Gana el último en pie; no hay mejor de tres.</span></div>
+    <div class="rule captain-only"><b data-i18n="fmt.mpT">Multijugador (3-4)</b><span data-i18n="fmt.mpP">Cada jugador empieza con 20 vidas. Todos eligen y anuncian su capitán a la vez, se puede atacar a cualquier rival y todos roban en su primer turno (incluido el primero). Gana el último en pie; no hay mejor de tres.</span></div>
+    <div class="rule captain-only"><b data-i18n="fmt.proT">Torneos PRO</b><span data-i18n="fmt.proP">En cada partida un jugador puede banear un color. Se juegan 3 partidas y se eligen libremente; no se pueden repetir combinaciones de colores entre partidas.</span></div>
   </div>
   <div class="grid g2" style="margin-top:8px">
     <div class="panel">
@@ -873,14 +874,15 @@ const I18N={
     'fmt.r4t':'Impuesto de mando','fmt.r4p':'Lanzar al capitán desde la zona de mando cuesta {2} más por cada vez que ya lo hayas lanzado antes en la partida.',
     'fmt.r5t':'20 vidas','fmt.r5p':'Se empieza a 20. Pierde quien llegue a 0 o intente robar con la biblioteca vacía.',
     'fmt.r6t':'Mulligan de Londres','fmt.r6p':'Cada cambio de mano devuelve una carta al fondo de la biblioteca.',
-    'fmt.legalT':'Pool legal del generador','fmt.legalP':'Solo comunes, monocolor (sin incoloras ni multicolor), sin sagas ni planeswalkers. Cada sobre sale de un único set y se filtra por identidad de color.',
-    'fmt.limT':'Limitaciones','fmt.limP':'Depende de Scryfall: si un color tiene pocas comunes en el set elegido, el sobre se completa con básicas. No hay raras ni míticas, y el capitán es siempre una criatura (nunca un planeswalker).',
-    'fmt.bo3t':'Mejor de tres','fmt.bo3p':'Las dos primeras partidas usan combinaciones sorteadas y no puedes repetir pareja de colores. Si hace falta una tercera, eliges tus colores en secreto y los reveláis a la vez.',
-    'fmt.mpT':'Multijugador (3-4)','fmt.mpP':'Cada jugador empieza con 25 vidas. Todos eligen y anuncian su capitán a la vez, se puede atacar a cualquier rival y todos roban en su primer turno (incluido el primero). Gana el último en pie; no hay mejor de tres.',
+         'fmt.legalT':'Pool legal del generador','fmt.legalP':'Solo comunes, monocolor (sin incoloras ni multicolor), sin sagas ni cartas de dos caras. Cada sobre sale de un único set y se filtra por identidad de color.','fmt.legalLink':'Ver todas las cartas en Scryfall',
+     'fmt.limT':'Limitaciones','fmt.limP':'Depende de Scryfall: si un color tiene pocas comunes en el set elegido, el sobre se completa con básicas. No hay raras ni míticas.',
+     'fmt.bo3t':'Mejor de tres','fmt.bo3p':'Las dos primeras partidas usan combinaciones sorteadas y no puedes repetir pareja de colores. Si hace falta una tercera, eliges tus colores en secreto y los reveláis a la vez.',
+     'fmt.mpT':'Multijugador (3-4)','fmt.mpP':'Cada jugador empieza con 20 vidas. Todos eligen y anuncian su capitán a la vez, se puede atacar a cualquier rival y todos roban en su primer turno (incluido el primero). Gana el último en pie; no hay mejor de tres.',
+     'fmt.proT':'Torneos PRO','fmt.proP':'En cada partida un jugador puede banear un color. Se juegan 3 partidas y se eligen libremente; no se pueden repetir combinaciones de colores entre partidas.',
     'fmt.zoneT':'La zona de mando',
     'fmt.zoneP':'Tu capitán no está en la biblioteca: empieza aparte, visible para todos, y se lanza como cualquier hechizo pagando su coste. Cuando muere o es exiliado, vuelve a la zona de mando y el siguiente lanzamiento cuesta {2} más. Si tu capitán es tu única criatura, piénsalo dos veces antes de atacar.',
     'fmt.zoneW':'El capitán no hace daño de comandante: en este formato es un líder, no una condición de victoria alterna.',
-    'fmt.goodT':'Qué hace bueno a un capitán','fmt.goodP':'No tiene que ser legendario, pero sí barato de repetir y útil cuando ya tienes el tablero montado. Una criatura de 2-3 maná con una habilidad relevante suele rendir más que un dragón de 7 que solo entra una vez.',
+    'fmt.goodT':'Qué hace bueno a un capitán','fmt.goodP':'Debe ser barato de repetir y útil cuando ya tienes el tablero montado. Una criatura de 2-3 maná con una habilidad relevante suele rendir más que un dragón de 7 que solo entra una vez.',
     'fmt.g1t':'Barato','fmt.g1p':'2-3 maná','fmt.g2t':'Relevante','fmt.g2p':'Robar, crecer, remover','fmt.g3t':'Resistente','fmt.g3p':'Más de 3 de resistencia','fmt.g4t':'Coherente','fmt.g4p':'Con el plan del mazo',
     'fmt.faqT':'Dudas razonables','fmt.q1':'¿Y si mi capitán muere?','fmt.a1':'Vuelve a la zona de mando. Puedes volver a lanzarlo pagando su coste más {2} por cada lanzamiento anterior.',
     'fmt.q2':'¿Puedo cambiar de capitán entre partidas?','fmt.a2':'Sí. El capitán se elige al construir el mazo, no durante la partida. La app te deja cambiarlo y recalcula el análisis.',
@@ -982,13 +984,14 @@ const I18N={
     'fmt.r4t':'Command tax','fmt.r4p':'Casting the captain from the command zone costs {2} more for each time you have already cast it this game.',
     'fmt.r5t':'20 life','fmt.r5p':'Start at 20. You lose at 0 or when you try to draw from an empty library.',
     'fmt.r6t':'London mulligan','fmt.r6p':'Every new hand puts one card on the bottom of the library, starting with the first.',
-    'fmt.legalT':'Legal pool for the generator','fmt.legalP':'Commons only, monocolor (no colorless, no multicolor), no sagas, no planeswalkers. Each pack comes from a single set and is filtered by colour identity.',
-    'fmt.limT':'Limitations','fmt.limP':'Depends on Scryfall: if a colour has few commons in the chosen set, the pack is padded with basics. No rares or mythics, and the captain is always a creature (never a planeswalker).',
-    'fmt.bo3t':'Best of three','fmt.bo3p':'The first two games use random combinations and you cannot repeat a colour pair. If a third is needed, you pick your colours in secret and reveal them at the same time.',
-    'fmt.mpT':'Multiplayer (3-4)','fmt.mpP':'Each player starts at 25 life. Everyone chooses and announces their captain at the same time, you may attack any rival and everyone draws on their first turn (including the first player). Last player standing wins; no best of three.',
+         'fmt.legalT':'Legal pool for the generator','fmt.legalP':'Commons only, monocolor (no colorless, no multicolor), no sagas, no double-faced cards. Each pack comes from a single set and is filtered by colour identity.','fmt.legalLink':'View all cards on Scryfall',
+     'fmt.limT':'Limitations','fmt.limP':'Depends on Scryfall: if a colour has few commons in the chosen set, the pack is padded with basics. No rares or mythics.',
+     'fmt.bo3t':'Best of three','fmt.bo3p':'The first two games use random combinations and you cannot repeat a colour pair. If a third is needed, you pick your colours in secret and reveal them at the same time.',
+     'fmt.mpT':'Multiplayer (3-4)','fmt.mpP':'Each player starts at 20 life. Everyone chooses and announces their captain at the same time, you may attack any rival and everyone draws on their first turn (including the first player). Last player standing wins; no best of three.',
+     'fmt.proT':'PRO tournaments','fmt.proP':'In each game a player may ban a colour. Three games are played and chosen freely; colour combinations cannot be repeated between games.',
     'fmt.zoneT':'The command zone','fmt.zoneP':'Your captain is not in the library: it starts aside, visible to everyone, and is cast like any spell by paying its cost. When it dies or is exiled it returns to the command zone and the next cast costs {2} more. If your captain is your only creature, think twice before attacking.',
     'fmt.zoneW':'The captain does not deal commander damage: in this format it is a leader, not an alternate win condition.',
-    'fmt.goodT':'What makes a good captain','fmt.goodP':'It does not need to be legendary, but it should be cheap to recast and useful once your board is set. A 2-3 mana creature with a relevant ability usually beats a 7-mana dragon that only shows up once.',
+    'fmt.goodT':'What makes a good captain','fmt.goodP':'It should be cheap to recast and useful once your board is set. A 2-3 mana creature with a relevant ability usually beats a 7-mana dragon that only shows up once.',
     'fmt.g1t':'Cheap','fmt.g1p':'2-3 mana','fmt.g2t':'Relevant','fmt.g2p':'Draw, grow, remove','fmt.g3t':'Tough','fmt.g3p':'More than 3 toughness','fmt.g4t':'Coherent','fmt.g4p':'With the deck plan',
     'fmt.faqT':'Fair questions','fmt.q1':'What if my captain dies?','fmt.a1':'It returns to the command zone. You can cast it again for its cost plus {2} per previous cast.',
     'fmt.q2':'Can I change captain between games?','fmt.a2':'Yes. The captain is chosen when you build the deck, not during the game. The app lets you change it and recalculates the analysis.',
@@ -1090,13 +1093,14 @@ const I18N={
     'fmt.r4t':'Taxe de commandement','fmt.r4p':'Lancer le capitaine depuis la zone de commandement coûte {2} de plus pour chaque lancement précédent dans la partie.',
     'fmt.r5t':'20 points de vie','fmt.r5p':'On commence à 20. Vous perdez à 0 ou en piochant dans une bibliothèque vide.',
     'fmt.r6t':'Mulligan de Londres','fmt.r6p':'Chaque nouvelle main met une carte au fond de la bibliothèque.',
-    'fmt.legalT':'Pool légal du générateur','fmt.legalP':'Communs uniquement, monocouleur (pas d’incolore ni de multicolore), pas de sagas ni de planeswalkers. Chaque booster vient d’un seul set et est filtré par identité de couleur.',
-    'fmt.limT':'Limitations','fmt.limP':'Dépend de Scryfall : si une couleur a peu de communs dans le set choisi, le booster est complété par des terrains de base. Pas de rares ni de mythiques, et le capitaine est toujours une créature (jamais un planeswalker).',
+    'fmt.legalT':'Pool légal du générateur','fmt.legalP':'Communs uniquement, monocouleur (pas d’incolore ni de multicolore), pas de sagas ni de cartes recto-verso. Chaque booster vient d’un seul set et est filtré par identité de couleur.','fmt.legalLink':'Voir toutes les cartes sur Scryfall',
+    'fmt.limT':'Limitations','fmt.limP':'Dépend de Scryfall : si une couleur a peu de communs dans le set choisi, le booster est complété par des terrains de base. Pas de rares ni de mythiques.',
     'fmt.bo3t':'Au meilleur des trois','fmt.bo3p':'Les deux premières parties utilisent des combinaisons tirées au sort et vous ne pouvez pas répéter une paire de couleurs. S’il faut une troisième, vous choisissez vos couleurs en secret et les révélez en même temps.',
-    'fmt.mpT':'Multijoueur (3-4)','fmt.mpP':'Chaque joueur commence à 25 points de vie. Tout le monde choisit et annonce son capitaine en même temps, on peut attaquer n’importe quel rival et tous piochent lors de leur premier tour (y compris le premier joueur). Le dernier survivant gagne ; pas de meilleur des trois.',
+    'fmt.mpT':'Multijoueur (3-4)','fmt.mpP':'Chaque joueur commence à 20 points de vie. Tout le monde choisit et annonce son capitaine en même temps, on peut attaquer n’importe quel rival et tous piochent lors de leur premier tour (y compris le premier joueur). Le dernier survivant gagne ; pas de meilleur des trois.',
+    'fmt.proT':'Tournois PRO','fmt.proP':'À chaque partie un joueur peut bannir une couleur. Trois parties se jouent, choisies librement ; les combinaisons de couleurs ne peuvent pas se répéter entre les parties.',
     'fmt.zoneT':'La zone de commandement','fmt.zoneP':'Votre capitaine n’est pas dans la bibliothèque : il commence à part, visible de tous, et se lance comme n’importe quel sort en payant son coût. Quand il meurt ou est exilé, il retourne en zone de commandement et le prochain lancement coûte {2} de plus. Si votre capitaine est votre seule créature, réfléchissez avant d’attaquer.',
     'fmt.zoneW':'Le capitaine n’inflige pas de dégâts de commandant : dans ce format, c’est un chef, pas une condition de victoire alternative.',
-    'fmt.goodT':'Ce qui fait un bon capitaine','fmt.goodP':'Pas besoin qu’il soit légendaire, mais il doit être peu cher à relancer et utile une fois votre plateau en place. Une créature à 2-3 manas avec une capacité pertinente vaut souvent mieux qu’un dragon à 7 qui n’entre qu’une fois.',
+    'fmt.goodT':'Ce qui fait un bon capitaine','fmt.goodP':'Il doit être peu cher à relancer et utile une fois votre plateau en place. Une créature à 2-3 manas avec une capacité pertinente vaut souvent mieux qu’un dragon à 7 qui n’entre qu’une fois.',
     'fmt.g1t':'Peu cher','fmt.g1p':'2-3 manas','fmt.g2t':'Pertinent','fmt.g2p':'Pioche, croissance, retrait','fmt.g3t':'Résistant','fmt.g3p':'Plus de 3 d’endurance','fmt.g4t':'Cohérent','fmt.g4p':'Avec le plan du deck',
     'fmt.faqT':'Questions légitimes','fmt.q1':'Et si mon capitaine meurt ?','fmt.a1':'Il retourne en zone de commandement. Vous pouvez le relancer pour son coût plus {2} par lancement précédent.',
     'fmt.q2':'Puis-je changer de capitaine entre deux parties ?','fmt.a2':'Oui. Le capitaine se choisit à la construction, pas pendant la partie. L’appli permet de le changer et recalcule l’analyse.',
@@ -3696,7 +3700,7 @@ async function fetchTheme(color,theme,src){
   if(theme.t)qs.push('t:'+theme.t);
   for(const q of qs){
     try{
-      const list=await searchCards(`game:paper -t:land id<=${color} ${q}${src}`,1);
+      const list=await searchCards(`game:paper r:c date>=2015-01-01 -t:land -t:saga -is:digital -is:universesbeyond id<=${color} ${q}${src}`,1);
       if(list&&list.length)return list;
     }catch(e){}
   }
@@ -3788,7 +3792,7 @@ async function genVirtual(){
   const n=Math.max(1,Math.min(60,parseInt((sel&&sel.value)||'5',10)||5));
   btn.disabled=true;
   LOCPAUSE++;
-  const out=[],baseCache={};
+  const out=[];
   try{
     const colors='WUBRG'.split('');
     let used=new Set();
@@ -3796,29 +3800,8 @@ async function genVirtual(){
       const color=colors[i%colors.length];
       const theme=pickTheme(color);
       st.innerHTML=`<span class="spin"></span> ${t('v.searching',{c:CNL(color),t:themeLabel(theme)})} · ${i+1}/${n}`;
-      const src=sourceFilter();
-      const ck=color+src;
-      if(!baseCache[ck]){
-        const base=await searchCards(`game:paper -t:land id<=${color} -is:digital${src}`,2);
-        if(!base.length)throw new Error(t('v.needCards',{c:CNL(color)}));
-        baseCache[ck]=base;
-      }
-      const themed=await fetchTheme(color,theme,src);
-      /* se generan varios candidatos por color y se descartan los que se salen de la media */
-      const seqBase=state.nextSeq||1;
-      const cands=[];
-      for(let k=0;k<5;k++){
-        const pool=shuffle(baseCache[ck]),th=shuffle(themed);
-        let p=buildMonoPack(color,pool,th,theme,out.length+k,new Set(used));
-        if(p.cards.length<20)p=buildMonoPack(color,pool,th,theme,out.length+k,new Set());
-        if(p.cards.length>=20)cands.push(p);
-      }
-      const pack=balancedPack(cands);
+      const pack=await genCaptainPack(color,used,theme);
       if(!pack)throw new Error(t('v.needCards',{c:CNL(color)}));
-      pack.setCode=(baseCache[ck][0]&&baseCache[ck][0].set)||'';
-      /* la numeración no gasta números en los candidatos descartados */
-      state.nextSeq=seqBase+1;store.set('cj2_seq',state.nextSeq);
-      pack.seq=seqBase;pack.name=CNL(color)+' · '+themeLabel(theme)+' · #'+seqBase;
       pack.cards.forEach(nm=>{if(!isBasicName(nm))used.add(nm)});
       out.push(pack);
     }
@@ -3832,7 +3815,31 @@ async function genVirtual(){
     console.error(e);st.textContent='';toast(t('v.error',{e:e.message||e}));
   }finally{LOCPAUSE--;btn.disabled=false}
 }
-$('#vGo').onclick=genVirtual;
+
+/* ---------- generador de un solo sobre Captain ---------- */
+async function genCaptainPack(color, usedSet, theme){
+  const src = sourceFilter();
+  if(!theme) theme = pickTheme(color);
+  const base = await searchCards(`game:paper r:c date>=2015-01-01 -t:land -t:saga -is:digital -is:universesbeyond id<=${color}${src}`,2);
+  if(!base.length) throw new Error(t('v.needCards',{c:CNL(color)}));
+  const themed = await fetchTheme(color, theme, src);
+  const seqBase = state.nextSeq || 1;
+  const cands = [];
+  for(let k=0;k<5;k++){
+    const pool = shuffle(base), th = shuffle(themed);
+    let p = buildMonoPack(color, pool, th, theme, 0, new Set(usedSet||[]));
+    if(p.cards.length < 20) p = buildMonoPack(color, pool, th, theme, 0, new Set());
+    if(p.cards.length >= 20) cands.push(p);
+  }
+  const pack = balancedPack(cands);
+  if(!pack) throw new Error(t('v.needCards',{c:CNL(color)}));
+  state.nextSeq = seqBase + 1; store.set('cj2_seq', state.nextSeq);
+  pack.seq = seqBase; pack.name = CNL(color) + ' · ' + themeLabel(theme) + ' · #' + seqBase;
+  pack.setCode = (base[0] && base[0].set) || '';
+  pack.color = color; pack.source = 'virtual';
+  pack.prints = pack.prints || {};
+  return pack;
+}
 
 
 /* ---------- generador físico ---------- */
@@ -9591,12 +9598,24 @@ async function cmdGenKit(){
   if(btn){btn.disabled=true;btn.textContent='…'}
   try{
     let made=0;
+    if(FORMAT==='captain' && typeof genCaptainPack==='function'){
+      for(let i=0;i<n;i++){
+        if(st)st.innerHTML=`<span class="spin"></span> ${t('cm.build',{n:i+1,t:n})}`;
+        const col='WUBRG'[Math.floor(Math.random()*5)];
+        const pk=await genCaptainPack(col, new Set());
+        if(pk){
+          pk.source='kit';
+          state.packs.push(pk);savePacks();made++;
+        }
+      }
+    }else{
     for(let i=0;i<n;i++){
       if(st)st.innerHTML=`<span class="spin"></span> ${t('cm.build',{n:i+1,t:n})}`;
       const deck=await cmdBuildDeck({name:i===0?name:'',sets,bracket:br,format:fmt,template:tpl});
       deck.source='kit';
       state.packs.push(deck);savePacks();made++;
       if(name)break;
+    }
     }
     renderPacks();
     if(st)st.textContent=t('kit.ok',{n:made});
@@ -9827,7 +9846,7 @@ async function cmdRegen(p,btn){
     if(p.srcQ!=null)sourceFilter=()=>String(p.srcQ);
     try{
     /* Foundations se rehace con su ensamblador: si no, el mazo perderia FDN. */
-    if(!deck&&(p.source==='fdn'||/set:fdn/i.test(String(p.srcQ||'')))&&typeof window.fdnBuild==='function'){
+    if(!deck&&(FORMAT!=='captain')&&(p.source==='fdn'||/set:fdn/i.test(String(p.srcQ||'')))&&typeof window.fdnBuild==='function'){
       const d=await window.fdnBuild();
       if(d&&d.cards&&d.cards.length){
         deck=cmdNormDeck({id:p.id,name:packName(p),cards:d.cards,
@@ -9835,6 +9854,31 @@ async function cmdRegen(p,btn){
           format:fmt,template:tpl,source:'fdn',sets:'FDN',setCode:'FDN',
           color:(d.pair||[])[0]||'',srcQ:'set:fdn',seq:p.seq||0});
       }
+    }
+    /* Captain: regenera un sobre monocolor. FDN usa el ensamblador FDN;
+       el resto usa el generador virtual (comunes de Scryfall). */
+    if(!deck && FORMAT==='captain' && String(p.source||'')!=='physical'){
+      try{
+        const col = String(p.color||'W').toUpperCase().charAt(0) || 'W';
+        let pk=null;
+        if(String(p.source||'')==='fdn' && typeof window.fdnBuild==='function'){
+          const d = await window.fdnBuild(col, 20, (p.setCode||'fdn').toLowerCase());
+          if(d && d.cards && d.cards.length){
+            pk = {cards:d.cards, prints:{}, theme:'', color:col, seq:p.seq||0,
+              setCode:String(p.setCode||'FDN').toUpperCase(), source:'fdn'};
+          }
+        }else if(typeof genCaptainPack==='function'){
+          pk = await genCaptainPack(col, avoid);
+        }
+        if(pk && pk.cards && pk.cards.length){
+          deck = cmdNormDeck({id:p.id, name:p.name, cards:pk.cards,
+            commander:String(p.commander||''), format:'captain', template:tpl,
+            source:String(pk.source||p.source||'virtual'), sets:String(p.sets||''), setCode:pk.setCode,
+            color:pk.color||col, srcQ:String(p.srcQ||''), seq:p.seq||pk.seq,
+            theme:pk.theme, themeId:pk.themeId, prints:pk.prints||{}});
+          if(deck) deck.format='captain';
+        }
+      }catch(e){console.error(e)}
     }
     if(!deck){
       /* Regenerar no ata el mazo al comandante ni a la identidad anteriores:
@@ -13855,7 +13899,7 @@ setTimeout(()=>{if(typeof cmdBackfillBasicArt==='function')cmdBackfillBasicArt()
     setCode=String(setCode||'fdn').toLowerCase();
     if(_pools[setCode])return _pools[setCode];
     const list=await searchCards('game:paper set:'+setCode,2);
-    /* legalidad: solo comunes, monocolor (excluye incoloras y multicolor), sin sagas ni planeswalkers */
+    /* legalidad: solo comunes, monocolor (excluye incoloras y multicolor), sin sagas */
     const filtered=(list||[]).filter(c=>{
       if(!c)return false;
       if(String(c.rarity||'').toLowerCase()!=='common')return false;
@@ -13863,7 +13907,6 @@ setTimeout(()=>{if(typeof cmdBackfillBasicArt==='function')cmdBackfillBasicArt()
       if(ci.length!==1)return false;
       const ty=String(c.type||'');
       if(/\bsaga\b/i.test(ty))return false;
-      if(/planeswalker/i.test(ty))return false;
       return true;
     });
     if(!filtered.length)throw new Error('Scryfall no devolvió cartas válidas de '+setCode);
@@ -14011,6 +14054,7 @@ setTimeout(()=>{if(typeof cmdBackfillBasicArt==='function')cmdBackfillBasicArt()
     const vs=document.getElementById('vSet');
     const hasSet=(vs && vs.value && String(vs.value).indexOf('set:')===0) || (s && String(s.value||'').indexOf('set:')===0);
     if(hasSet)return genFDN();
+    if(FORMAT==='captain'&&typeof genVirtual==='function')return genVirtual.apply(this,arguments);
     return _cmdGenVirtual.apply(this,arguments);
   };
   const go=document.getElementById('vGo');
@@ -15880,7 +15924,7 @@ html.fmt-nocmd .row:has(#jCap),html.fmt-nocmd .panel:has(#homeBrackets){display:
       es: {
         'home.eyebrow': 'Formato de 40 cartas · dos sobres · un capitán',
         'home.h1a': 'Dos sobres.', 'home.h1b': 'Un capitán.',
-        'home.lede': 'Captain Jumpstart se juega con lo que sale de dos sobres de 20 cartas: se mezclan en un mazo singleton de 40, se elige una criatura legendaria como capitán y esta manda desde la zona de mando. 20 vidas, el capitán se puede relanzar pagando dos más cada vez y no hace daño de comandante.',
+        'home.lede': 'Captain Jumpstart se juega con lo que sale de dos sobres de 20 cartas: se mezclan en un mazo singleton de 40, se elige una criatura como capitán y esta manda desde la zona de mando. 20 vidas, el capitán se puede relanzar pagando dos más cada vez y no hace daño de comandante.',
         'home.play': 'Jugar una partida', 'home.create': 'Crear mis sobres', 'home.demo': 'Mazo de demostración',
         'home.status': 'Todo se guarda en tu navegador. Las cartas se cargan de Scryfall.', 'home.captain': 'Capitán',
         'home.f1t': 'Cuatro formas de crear', 'home.f1p': 'Editor manual, generador virtual, tu colección física y sobres oficiales importados.',
@@ -15899,7 +15943,7 @@ html.fmt-nocmd .row:has(#jCap),html.fmt-nocmd .panel:has(#homeBrackets){display:
         'fmt.eyebrow': 'Reglas del formato',
         'fmt.t1': 'Cuarenta cartas.',
         'fmt.t2': 'Ninguna repetida.',
-        'fmt.lede': 'Captain Jumpstart combina dos sobres de 20 cartas en un mazo singleton de 40 con un capitán legendario en la zona de mando. Legalidad: primera publicación oficial el 1 de enero de 2015 o después y al menos una impresión común; sin Universes Beyond, planeswalkers, sagas, cartas de dos caras, storm ni bucles infinitos. Estas son las reglas que aplica esta web.',
+        'fmt.lede': 'Captain Jumpstart combina dos sobres de 20 cartas en un mazo singleton de 40 con un capitán en la zona de mando. Legalidad: primera publicación oficial el 1 de enero de 2015 o después y al menos una impresión común; sin Universes Beyond, sagas, cartas de dos caras, storm ni bucles infinitos. Estas son las reglas que aplica esta web.',
         'fmt.r1t': 'Dos sobres · 40 cartas',
         'fmt.r1p': 'Cada sobre tiene 20 cartas (orientativamente 8 criaturas, 4 hechizos y 8 tierras básicas del color). Se mezclan en un único mazo de exactamente 40.',
         'fmt.r2t': 'Singleton',
@@ -15910,18 +15954,10 @@ html.fmt-nocmd .row:has(#jCap),html.fmt-nocmd .panel:has(#homeBrackets){display:
         'fmt.r4p': 'Solo cartas cuya primera publicación oficial sea el 1 de enero de 2015 o posterior (digital o física) y que tengan al menos una impresión común. Las reimpresiones no rejuvenecen cartas antiguas. Sin Universes Beyond.',
         'fmt.r5t': 'Tipos y mecánicas excluidos',
         'fmt.r5p': 'Sin planeswalkers, sagas, cartas de dos caras (incluidas las modales), storm ni bucles infinitos. Como máximo dos fichas por resolución; prohibidas las fichas de tesoro, comida y sangre. No se han aprobado otras exclusiones generales.',
-        'fmt.legalT': 'Pool legal del generador',
-        'fmt.legalP': 'Solo comunes, monocolor (sin incoloras ni multicolor), sin sagas ni planeswalkers. Cada sobre sale de un único set y se filtra por identidad de color.',
-        'fmt.limT': 'Limitaciones',
-        'fmt.limP': 'Depende de Scryfall: si un color tiene pocas comunes en el set elegido, el sobre se completa con básicas. No hay raras ni míticas, y el capitán es siempre una criatura (nunca un planeswalker).',
-        'fmt.bo3t': 'Mejor de tres',
-        'fmt.bo3p': 'Las dos primeras partidas usan combinaciones sorteadas y no puedes repetir pareja de colores. Si hace falta una tercera, eliges tus colores en secreto y los reveláis a la vez.',
-        'fmt.mpT': 'Multijugador (3-4)',
-        'fmt.mpP': 'Cada jugador empieza con 25 vidas. Todos eligen y anuncian su capitán a la vez, se puede atacar a cualquier rival y todos roban en su primer turno (incluido el primero). Gana el último en pie; no hay mejor de tres.',
         'fmt.r6t': '20 vidas · primer mulligan gratis',
         'fmt.r6p': 'Se empieza a 20. Pierde quien llegue a 0 o intente robar con la biblioteca vacía. La primera tirada de 7 no tiene penalización; a partir de la segunda, cada mulligan devuelve una carta al fondo.',
         'fmt.zoneT': 'La zona de mando',
-        'fmt.zoneP': 'Tu capitán legendario no está en la biblioteca: empieza aparte, visible para todos, y se lanza como cualquier hechizo pagando su coste. Cuando muere o es exiliado, vuelve a la zona de mando y el siguiente lanzamiento cuesta {2} más. El capitán no impone identidad de color al mazo y no hace daño de comandante.',
+        'fmt.zoneP': 'Tu capitán no está en la biblioteca: empieza aparte, visible para todos, y se lanza como cualquier hechizo pagando su coste. Cuando muere o es exiliado, vuelve a la zona de mando y el siguiente lanzamiento cuesta {2} más. El capitán no impone identidad de color al mazo y no hace daño de comandante.',
         'fmt.zoneW': 'El capitán no hace daño de comandante: en este formato es un líder, no una condición de victoria alterna.',
         'fmt.goodT': 'Qué hace bueno a un capitán',
         'fmt.goodP': 'Es una criatura legendaria del mazo: debe aportar valor por sí solo y ser barato de repetir, porque vuelve una y otra vez pagando {2} más.',
@@ -15937,20 +15973,20 @@ html.fmt-nocmd .row:has(#jCap),html.fmt-nocmd .panel:has(#homeBrackets){display:
         'fmt.q1': '¿Y si mi capitán muere?',
         'fmt.a1': 'Vuelve a la zona de mando. Puedes volver a lanzarlo pagando su coste más {2} por cada lanzamiento anterior.',
         'fmt.q2': '¿Puedo cambiar de capitán entre partidas?',
-        'fmt.a2': 'Sí. El capitán se elige al construir el mazo entre las criaturas legendarias de los dos sobres, no durante la partida. La app te deja cambiarlo y recalcula el análisis.',
+        'fmt.a2': 'Sí. El capitán se elige al construir el mazo entre las criaturas de los dos sobres, no durante la partida. La app te deja cambiarlo y recalcula el análisis.',
         'fmt.q3': '¿Las tierras básicas rompen el singleton?',
         'fmt.a3': 'No. Son la única excepción, como en cualquier formato singleton. Todo lo demás debe ser único.',
         'fmt.q4': '¿Hay lista de cartas prohibidas?',
         'fmt.a4': 'Todavía no se ha aprobado una lista nominal definitiva. Los nombres sugeridos durante el diseño son propuestas, no prohibiciones vigentes. Tampoco se han aprobado otras exclusiones generales.',
         'fmt.brT': 'Criatura legendaria',
-        'fmt.brP': 'El capitán debe ser una criatura legendaria del mazo. Los planeswalkers no son válidos en este formato.',
+        'fmt.brP': 'El capitán es una criatura del mazo.',
         'fmt.cta1': 'Empezar a crear',
         'fmt.cta2': 'Ver un mazo analizado',
       },
       en: {
         'home.eyebrow': '40-card format · two packs · one captain',
         'home.h1a': 'Two packs.', 'home.h1b': 'One captain.',
-        'home.lede': 'Captain Jumpstart is played with whatever comes out of two 20-card packs: they are shuffled into a 40-card singleton deck, one legendary creature is chosen as captain and leads from the command zone. 20 life, the captain can be recast for two more each time and it does not deal commander damage.',
+        'home.lede': 'Captain Jumpstart is played with whatever comes out of two 20-card packs: they are shuffled into a 40-card singleton deck, one creature is chosen as captain and leads from the command zone. 20 life, the captain can be recast for two more each time and it does not deal commander damage.',
         'home.play': 'Play a game', 'home.create': 'Build my packs', 'home.demo': 'Demo deck',
         'home.status': 'Everything is saved in your browser. Cards load from Scryfall.', 'home.captain': 'Captain',
         'home.f1t': 'Four ways to build', 'home.f1p': 'Manual editor, virtual generator, your physical collection and imported official packs.',
@@ -15969,7 +16005,7 @@ html.fmt-nocmd .row:has(#jCap),html.fmt-nocmd .panel:has(#homeBrackets){display:
         'fmt.eyebrow': 'Format rules',
         'fmt.t1': 'Forty cards.',
         'fmt.t2': 'No duplicates.',
-        'fmt.lede': 'Captain Jumpstart combines two 20-card packs into a 40-card singleton deck with a legendary captain in the command zone. Legality: first official publication on or after 1 January 2015 and at least one common printing; no Universes Beyond, planeswalkers, sagas, double-faced cards, storm or infinite loops. These are the rules this site applies.',
+        'fmt.lede': 'Captain Jumpstart combines two 20-card packs into a 40-card singleton deck with a captain in the command zone. Legality: first official publication on or after 1 January 2015 and at least one common printing; no Universes Beyond, sagas, double-faced cards, storm or infinite loops. These are the rules this site applies.',
         'fmt.r1t': 'Two packs · 40 cards',
         'fmt.r1p': 'Each pack has 20 cards (roughly 8 creatures, 4 spells and 8 basic lands of its colour). They are shuffled into a single deck of exactly 40.',
         'fmt.r2t': 'Singleton',
@@ -15979,22 +16015,14 @@ html.fmt-nocmd .row:has(#jCap),html.fmt-nocmd .panel:has(#homeBrackets){display:
         'fmt.r4t': 'Card legality',
         'fmt.r4p': 'Only cards first officially published on or after 1 January 2015 (digital or paper) and with at least one common printing. Reprints do not rejuvenate older cards. No Universes Beyond.',
         'fmt.r5t': 'Excluded types and mechanics',
-        'fmt.r5p': 'No planeswalkers, sagas, double-faced cards (including modal ones), storm or infinite loops. At most two tokens per resolution; treasure, food and blood tokens are banned. No other general exclusions have been approved.',
-        'fmt.legalT': 'Legal pool for the generator',
-        'fmt.legalP': 'Commons only, monocolor (no colorless, no multicolor), no sagas, no planeswalkers. Each pack comes from a single set and is filtered by colour identity.',
-        'fmt.limT': 'Limitations',
-        'fmt.limP': 'Depends on Scryfall: if a colour has few commons in the chosen set, the pack is padded with basics. No rares or mythics, and the captain is always a creature (never a planeswalker).',
-        'fmt.bo3t': 'Best of three',
-        'fmt.bo3p': 'The first two games use random combinations and you cannot repeat a colour pair. If a third is needed, you pick your colours in secret and reveal them at the same time.',
-        'fmt.mpT': 'Multiplayer (3-4)',
-        'fmt.mpP': 'Each player starts at 25 life. Everyone chooses and announces their captain at the same time, you may attack any rival and everyone draws on their first turn (including the first player). Last player standing wins; no best of three.',
+        'fmt.r5p': 'No sagas, double-faced cards (including modal ones), storm or infinite loops. At most two tokens per resolution; treasure, food and blood tokens are banned. No other general exclusions have been approved.',
         'fmt.r6t': '20 life · first mulligan free',
         'fmt.r6p': 'Start at 20. You lose at 0 or when you try to draw from an empty library. The first seven has no penalty; from the second on, each mulligan puts one card on the bottom.',
         'fmt.zoneT': 'The command zone',
-        'fmt.zoneP': 'Your legendary captain is not in the library: it starts aside, visible to everyone, and is cast like any spell by paying its cost. When it dies or is exiled it returns to the command zone and the next cast costs {2} more. The captain does not impose colour identity on the deck and does not deal commander damage.',
+        'fmt.zoneP': 'Your captain is not in the library: it starts aside, visible to everyone, and is cast like any spell by paying its cost. When it dies or is exiled it returns to the command zone and the next cast costs {2} more. The captain does not impose colour identity on the deck and does not deal commander damage.',
         'fmt.zoneW': 'The captain does not deal commander damage: in this format it is a leader, not an alternate win condition.',
         'fmt.goodT': 'What makes a good captain',
-        'fmt.goodP': 'It is a legendary creature in the deck: it must provide value on its own and be cheap to recast, because it comes back again and again for {2} more.',
+        'fmt.goodP': 'It must provide value on its own and be cheap to recast, because it comes back again and again for {2} more.',
         'fmt.g1t': 'Cheap',
         'fmt.g1p': '2-3 mana',
         'fmt.g2t': 'Relevant',
@@ -16007,20 +16035,20 @@ html.fmt-nocmd .row:has(#jCap),html.fmt-nocmd .panel:has(#homeBrackets){display:
         'fmt.q1': 'What if my captain dies?',
         'fmt.a1': 'It returns to the command zone. You can cast it again for its cost plus {2} per previous cast.',
         'fmt.q2': 'Can I change captain between games?',
-        'fmt.a2': 'Yes. The captain is chosen when you build the deck, among the legendary creatures of the two packs, not during the game. The app lets you change it and recalculates the analysis.',
+        'fmt.a2': 'Yes. The captain is chosen when you build the deck, among the creatures of the two packs, not during the game. The app lets you change it and recalculates the analysis.',
         'fmt.q3': 'Do basic lands break singleton?',
         'fmt.a3': 'No. They are the only exception, as in any singleton format. Everything else must be unique.',
         'fmt.q4': 'Is there a banned list?',
         'fmt.a4': 'No definitive banned list has been approved yet. The names suggested during design are proposals, not current bans. No other general exclusions have been approved either.',
-        'fmt.brT': 'Legendary creature',
-        'fmt.brP': 'The captain must be a legendary creature from the deck. Planeswalkers are not valid in this format.',
+        'fmt.brT': 'Creature',
+        'fmt.brP': 'The captain is a creature from the deck.',
         'fmt.cta1': 'Start building',
         'fmt.cta2': 'See an analysed deck',
       },
       fr: {
         'home.eyebrow': 'Format 40 cartes · deux boosters · un capitaine',
         'home.h1a': 'Deux boosters.', 'home.h1b': 'Un capitaine.',
-        'home.lede': 'Captain Jumpstart se joue avec ce qui sort de deux boosters de 20 cartes : on les mélange en un deck singleton de 40, on choisit une créature légendaire comme capitaine et elle mène depuis la zone de commandement. 20 points de vie, le capitaine peut être relancé pour deux de plus à chaque fois et il n’inflige pas de dégâts de commandant.',
+        'home.lede': 'Captain Jumpstart se joue avec ce qui sort de deux boosters de 20 cartes : on les mélange en un deck singleton de 40, on choisit une créature comme capitaine et elle mène depuis la zone de commandement. 20 points de vie, le capitaine peut être relancé pour deux de plus à chaque fois et il n’inflige pas de dégâts de commandant.',
         'home.play': 'Jouer une partie', 'home.create': 'Créer mes boosters', 'home.demo': 'Deck de démo',
         'home.status': 'Tout est enregistré dans votre navigateur. Les cartes viennent de Scryfall.', 'home.captain': 'Capitaine',
         'home.f1t': 'Quatre façons de créer', 'home.f1p': 'Éditeur manuel, générateur virtuel, votre collection physique et des boosters officiels importés.',
@@ -16039,7 +16067,7 @@ html.fmt-nocmd .row:has(#jCap),html.fmt-nocmd .panel:has(#homeBrackets){display:
         'fmt.eyebrow': 'Règles du format',
         'fmt.t1': 'Quarante cartes.',
         'fmt.t2': 'Aucun doublon.',
-        'fmt.lede': 'Captain Jumpstart mélange deux boosters de 20 cartes en un deck singleton de 40 avec un capitaine légendaire en zone de commandement. Légalité : première publication officielle le 1er janvier 2015 ou après et au moins une impression commune ; pas d’Universes Beyond, de planeswalkers, de sagas, de cartes recto-verso, de storm ni de boucles infinies. Voici les règles appliquées par ce site.',
+        'fmt.lede': 'Captain Jumpstart mélange deux boosters de 20 cartes en un deck singleton de 40 avec un capitaine en zone de commandement. Légalité : première publication officielle le 1er janvier 2015 ou après et au moins une impression commune ; pas d’Universes Beyond, de sagas, de cartes recto-verso, de storm ni de boucles infinies. Voici les règles appliquées par ce site.',
         'fmt.r1t': 'Deux boosters · 40 cartes',
         'fmt.r1p': 'Chaque booster contient 20 cartes (environ 8 créatures, 4 sorts et 8 terrains de base de sa couleur). Elles sont mélangées en un seul deck de exactement 40.',
         'fmt.r2t': 'Singleton',
@@ -16049,22 +16077,14 @@ html.fmt-nocmd .row:has(#jCap),html.fmt-nocmd .panel:has(#homeBrackets){display:
         'fmt.r4t': 'Légalité des cartes',
         'fmt.r4p': 'Seules les cartes dont la première publication officielle est le 1er janvier 2015 ou après (numérique ou papier) et qui ont au moins une impression commune. Les réimpressions ne rajeunissent pas les vieilles cartes. Pas d’Universes Beyond.',
         'fmt.r5t': 'Types et mécaniques exclus',
-        'fmt.r5p': 'Pas de planeswalkers, de sagas, de cartes recto-verso (y compris modales), de storm ni de boucles infinies. Deux jetons au plus par résolution ; les jetons de trésor, de nourriture et de sang sont interdits. Aucune autre exclusion générale n’a été approuvée.',
-        'fmt.legalT': 'Pool légal du générateur',
-        'fmt.legalP': 'Communs uniquement, monocouleur (pas d’incolore ni de multicolore), pas de sagas ni de planeswalkers. Chaque booster vient d’un seul set et est filtré par identité de couleur.',
-        'fmt.limT': 'Limitations',
-        'fmt.limP': 'Dépend de Scryfall : si une couleur a peu de communs dans le set choisi, le booster est complété par des terrains de base. Pas de rares ni de mythiques, et le capitaine est toujours une créature (jamais un planeswalker).',
-        'fmt.bo3t': 'Au meilleur des trois',
-        'fmt.bo3p': 'Les deux premières parties utilisent des combinaisons tirées au sort et vous ne pouvez pas répéter une paire de couleurs. S’il faut une troisième, vous choisissez vos couleurs en secret et les révélez en même temps.',
-        'fmt.mpT': 'Multijoueur (3-4)',
-        'fmt.mpP': 'Chaque joueur commence à 25 points de vie. Tout le monde choisit et annonce son capitaine en même temps, on peut attaquer n’importe quel rival et tous piochent lors de leur premier tour (y compris le premier joueur). Le dernier survivant gagne ; pas de meilleur des trois.',
+        'fmt.r5p': 'Pas de sagas, de cartes recto-verso (y compris modales), de storm ni de boucles infinies. Deux jetons au plus par résolution ; les jetons de trésor, de nourriture et de sang sont interdits. Aucune autre exclusion générale n’a été approuvée.',
         'fmt.r6t': '20 points de vie · premier mulligan gratuit',
         'fmt.r6p': 'On commence à 20. On perd à 0 ou en piochant dans une bibliothèque vide. La première main de 7 n’a aucune pénalité ; dès la seconde, chaque mulligan met une carte au fond.',
         'fmt.zoneT': 'La zone de commandement',
-        'fmt.zoneP': 'Votre capitaine légendaire n’est pas dans la bibliothèque : il commence à part, visible de tous, et se lance comme n’importe quel sort en payant son coût. Quand il meurt ou est exilé, il retourne en zone de commandement et le prochain lancement coûte {2} de plus. Le capitaine n’impose pas d’identité de couleur au deck et n’inflige pas de dégâts de commandant.',
+        'fmt.zoneP': 'Votre capitaine n’est pas dans la bibliothèque : il commence à part, visible de tous, et se lance comme n’importe quel sort en payant son coût. Quand il meurt ou est exilé, il retourne en zone de commandement et le prochain lancement coûte {2} de plus. Le capitaine n’impose pas d’identité de couleur au deck et n’inflige pas de dégâts de commandant.',
         'fmt.zoneW': 'Le capitaine n’inflige pas de dégâts de commandant : dans ce format, c’est un chef, pas une condition de victoire alternative.',
         'fmt.goodT': 'Ce qui fait un bon capitaine',
-        'fmt.goodP': 'C’est une créature légendaire du deck : elle doit apporter de la valeur seule et être peu chère à relancer, car elle revient sans cesse pour {2} de plus.',
+        'fmt.goodP': 'Elle doit apporter de la valeur seule et être peu chère à relancer, car elle revient sans cesse pour {2} de plus.',
         'fmt.g1t': 'Peu cher',
         'fmt.g1p': '2-3 manas',
         'fmt.g2t': 'Pertinent',
@@ -16077,13 +16097,13 @@ html.fmt-nocmd .row:has(#jCap),html.fmt-nocmd .panel:has(#homeBrackets){display:
         'fmt.q1': 'Et si mon capitaine meurt ?',
         'fmt.a1': 'Il retourne en zone de commandement. Vous pouvez le relancer pour son coût plus {2} par lancement précédent.',
         'fmt.q2': 'Puis-je changer de capitaine entre deux parties ?',
-        'fmt.a2': 'Oui. Le capitaine se choisit à la construction, parmi les créatures légendaires des deux boosters, pas pendant la partie. L’appli permet de le changer et recalcule l’analyse.',
+        'fmt.a2': 'Oui. Le capitaine se choisit à la construction, parmi les créatures des deux boosters, pas pendant la partie. L’appli permet de le changer et recalcule l’analyse.',
         'fmt.q3': 'Les terrains de base cassent-ils le singleton ?',
         'fmt.a3': 'Non. C’est la seule exception, comme dans tout format singleton. Tout le reste doit être unique.',
         'fmt.q4': 'Y a-t-il une liste de cartes interdites ?',
         'fmt.a4': 'Aucune liste nominative définitive n’a encore été approuvée. Les noms proposés pendant la conception sont des propositions, pas des interdictions en vigueur. Aucune autre exclusion générale n’a été approuvée non plus.',
-        'fmt.brT': 'Créature légendaire',
-        'fmt.brP': 'Le capitaine doit être une créature légendaire du deck. Les planeswalkers ne sont pas valides dans ce format.',
+        'fmt.brT': 'Créature',
+        'fmt.brP': 'Le capitaine est une créature du deck.',
         'fmt.cta1': 'Commencer à créer',
         'fmt.cta2': 'Voir un deck analysé',
       },
