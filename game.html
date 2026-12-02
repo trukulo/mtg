@@ -454,6 +454,8 @@ html.fmt-nocmd #jAiCmd,html.fmt-nocmd #jCmdDmg,html.fmt-nocmd .cmczdmg{display:n
     <div class="rule"><b data-i18n="fmt.r4t">25 vidas</b><span data-i18n="fmt.r4p">Se empieza a 25. No hay daño de comandante: se pierde al llegar a 0 o al intentar robar con la biblioteca vacía.</span></div>
     <div class="rule"><b data-i18n="fmt.r5t">Impuesto de mando</b><span data-i18n="fmt.r5p">Cada vez que lanzas el comandante desde la zona de mando cuesta {2} más que la anterior. Si muere o es exiliado, vuelve a la zona.</span></div>
     <div class="rule"><b data-i18n="fmt.r6t">Mulligan</b><span data-i18n="fmt.r6p">Mulligan de Londres: barajas de nuevo 7, robas 7 y devuelves una carta al fondo de la biblioteca por cada mulligan.</span></div>
+    <div class="rule captain-only"><b data-i18n="fmt.legalT">Pool legal del generador</b><span data-i18n="fmt.legalP">Solo comunes, monocolor (sin incoloras ni multicolor), sin sagas ni planeswalkers. Cada sobre sale de un único set y se filtra por identidad de color.</span></div>
+    <div class="rule captain-only"><b data-i18n="fmt.limT">Limitaciones</b><span data-i18n="fmt.limP">Depende de Scryfall: si un color tiene pocas comunes en el set elegido, el sobre se completa con básicas. No hay raras ni míticas, y el capitán es siempre una criatura (nunca un planeswalker).</span></div>
   </div>
   <div class="grid g2" style="margin-top:8px">
     <div class="panel">
@@ -524,6 +526,17 @@ html.fmt-nocmd #jAiCmd,html.fmt-nocmd #jCmdDmg,html.fmt-nocmd .cmczdmg{display:n
         <option value="bracket" data-i18n="pk.sortBracket">Bracket</option>
         <option value="colors" data-i18n="pk.sortColors">Colores</option>
       </select>
+      <select id="packColorFilter" aria-label="Color">
+        <option value="">Todos los colores</option>
+        <option value="W">W</option>
+        <option value="U">U</option>
+        <option value="B">B</option>
+        <option value="R">R</option>
+        <option value="G">G</option>
+      </select>
+      <select id="packThemeFilter" aria-label="Tema"><option value="">Todos los temas</option></select>
+      <label class="mu xs"><input type="checkbox" id="packSelAll"> Todos</label>
+      <button class="btn" id="packBulkDel">Eliminar seleccionados</button>
       <span class="mu xs" id="packShown"></span>
     </div>
     <div class="packgrid" id="packGrid"></div>
@@ -858,7 +871,10 @@ const I18N={
     'fmt.r4t':'Impuesto de mando','fmt.r4p':'Lanzar al capitán desde la zona de mando cuesta {2} más por cada vez que ya lo hayas lanzado antes en la partida.',
     'fmt.r5t':'20 vidas','fmt.r5p':'Se empieza a 20. Pierde quien llegue a 0 o intente robar con la biblioteca vacía.',
     'fmt.r6t':'Mulligan de Londres','fmt.r6p':'Cada cambio de mano devuelve una carta al fondo de la biblioteca.',
-    'fmt.zoneT':'La zona de mando','fmt.zoneP':'Tu capitán no está en la biblioteca: empieza aparte, visible para todos, y se lanza como cualquier hechizo pagando su coste. Cuando muere o es exiliado, vuelve a la zona de mando y el siguiente lanzamiento cuesta {2} más. Si tu capitán es tu única criatura, piénsalo dos veces antes de atacar.',
+    'fmt.legalT':'Pool legal del generador','fmt.legalP':'Solo comunes, monocolor (sin incoloras ni multicolor), sin sagas ni planeswalkers. Cada sobre sale de un único set y se filtra por identidad de color.',
+    'fmt.limT':'Limitaciones','fmt.limP':'Depende de Scryfall: si un color tiene pocas comunes en el set elegido, el sobre se completa con básicas. No hay raras ni míticas, y el capitán es siempre una criatura (nunca un planeswalker).',
+    'fmt.zoneT':'La zona de mando',
+    'fmt.zoneP':'Tu capitán no está en la biblioteca: empieza aparte, visible para todos, y se lanza como cualquier hechizo pagando su coste. Cuando muere o es exiliado, vuelve a la zona de mando y el siguiente lanzamiento cuesta {2} más. Si tu capitán es tu única criatura, piénsalo dos veces antes de atacar.',
     'fmt.zoneW':'El capitán no hace daño de comandante: en este formato es un líder, no una condición de victoria alterna.',
     'fmt.goodT':'Qué hace bueno a un capitán','fmt.goodP':'No tiene que ser legendario, pero sí barato de repetir y útil cuando ya tienes el tablero montado. Una criatura de 2-3 maná con una habilidad relevante suele rendir más que un dragón de 7 que solo entra una vez.',
     'fmt.g1t':'Barato','fmt.g1p':'2-3 maná','fmt.g2t':'Relevante','fmt.g2p':'Robar, crecer, remover','fmt.g3t':'Resistente','fmt.g3p':'Más de 3 de resistencia','fmt.g4t':'Coherente','fmt.g4p':'Con el plan del mazo',
@@ -962,6 +978,8 @@ const I18N={
     'fmt.r4t':'Command tax','fmt.r4p':'Casting the captain from the command zone costs {2} more for each time you have already cast it this game.',
     'fmt.r5t':'20 life','fmt.r5p':'Start at 20. You lose at 0 or when you try to draw from an empty library.',
     'fmt.r6t':'London mulligan','fmt.r6p':'Every new hand puts one card on the bottom of the library, starting with the first.',
+    'fmt.legalT':'Legal pool for the generator','fmt.legalP':'Commons only, monocolor (no colorless, no multicolor), no sagas, no planeswalkers. Each pack comes from a single set and is filtered by colour identity.',
+    'fmt.limT':'Limitations','fmt.limP':'Depends on Scryfall: if a colour has few commons in the chosen set, the pack is padded with basics. No rares or mythics, and the captain is always a creature (never a planeswalker).',
     'fmt.zoneT':'The command zone','fmt.zoneP':'Your captain is not in the library: it starts aside, visible to everyone, and is cast like any spell by paying its cost. When it dies or is exiled it returns to the command zone and the next cast costs {2} more. If your captain is your only creature, think twice before attacking.',
     'fmt.zoneW':'The captain does not deal commander damage: in this format it is a leader, not an alternate win condition.',
     'fmt.goodT':'What makes a good captain','fmt.goodP':'It does not need to be legendary, but it should be cheap to recast and useful once your board is set. A 2-3 mana creature with a relevant ability usually beats a 7-mana dragon that only shows up once.',
@@ -1066,6 +1084,8 @@ const I18N={
     'fmt.r4t':'Taxe de commandement','fmt.r4p':'Lancer le capitaine depuis la zone de commandement coûte {2} de plus pour chaque lancement précédent dans la partie.',
     'fmt.r5t':'20 points de vie','fmt.r5p':'On commence à 20. Vous perdez à 0 ou en piochant dans une bibliothèque vide.',
     'fmt.r6t':'Mulligan de Londres','fmt.r6p':'Chaque nouvelle main met une carte au fond de la bibliothèque.',
+    'fmt.legalT':'Pool légal du générateur','fmt.legalP':'Communs uniquement, monocouleur (pas d’incolore ni de multicolore), pas de sagas ni de planeswalkers. Chaque booster vient d’un seul set et est filtré par identité de couleur.',
+    'fmt.limT':'Limitations','fmt.limP':'Dépend de Scryfall : si une couleur a peu de communs dans le set choisi, le booster est complété par des terrains de base. Pas de rares ni de mythiques, et le capitaine est toujours une créature (jamais un planeswalker).',
     'fmt.zoneT':'La zone de commandement','fmt.zoneP':'Votre capitaine n’est pas dans la bibliothèque : il commence à part, visible de tous, et se lance comme n’importe quel sort en payant son coût. Quand il meurt ou est exilé, il retourne en zone de commandement et le prochain lancement coûte {2} de plus. Si votre capitaine est votre seule créature, réfléchissez avant d’attaquer.',
     'fmt.zoneW':'Le capitaine n’inflige pas de dégâts de commandant : dans ce format, c’est un chef, pas une condition de victoire alternative.',
     'fmt.goodT':'Ce qui fait un bon capitaine','fmt.goodP':'Pas besoin qu’il soit légendaire, mais il doit être peu cher à relancer et utile une fois votre plateau en place. Une créature à 2-3 manas avec une capacité pertinente vaut souvent mieux qu’un dragon à 7 qui n’entre qu’une fois.',
@@ -1642,6 +1662,7 @@ I18N.es['cl.fr']='Cartas: FR';I18N.en['cl.fr']='Cards: FR';I18N.fr['cl.fr']='Car
 I18N.es['v.src']='Cartas';I18N.en['v.src']='Cards';I18N.fr['v.src']='Cartes';
 I18N.es['v.srcFdn']='Solo Foundations (FDN)';I18N.en['v.srcFdn']='Foundations only (FDN)';I18N.fr['v.srcFdn']='Fondations uniquement (FDN)';
 I18N.es['fdn.ok']='{n} mazos de Foundations construidos ({c} cartas cada uno).';I18N.en['fdn.ok']='{n} Foundations decks built ({c} cards each).';I18N.fr['fdn.ok']='{n} decks Foundations construits ({c} cartes chacun).';
+I18N.es['fdn.okCaptain']='{n} colecciones Foundations: 5 paquetes de 20 cartas, uno por color (100 cartas).';I18N.en['fdn.okCaptain']='{n} Foundations collections: 5 packs of 20 cards, one per colour (100 cards).';I18N.fr['fdn.okCaptain']='{n} collections Foundations : 5 paquets de 20 cartes, un par couleur (100 cartes).';
 I18N.es['src.fdn']='Foundations (FDN)';I18N.en['src.fdn']='Foundations (FDN)';I18N.fr['src.fdn']='Foundations (FDN)';
 /* tipo de generación del mazo (capa deck-gen) */
 (function(){const K=['gen.all', 'gen.virtual', 'gen.fdn', 'gen.kit', 'gen.official', 'gen.imported', 'gen.manual', 'gen.collection', 'gen.hint'];
@@ -5779,6 +5800,7 @@ if($('#anaAll'))$('#anaAll').onclick=()=>anaAll();
 ============================================================ */
 /* ---------- formato unificado: se lee de ?format=commander|brawl|standard ---------- */
 const FORMAT=(new URLSearchParams(location.search).get('format')||'brawl').toLowerCase();
+if(FORMAT!=='captain') document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('.captain-only').forEach(e=>e.remove());});
 /* los números de cada formato vive en js/format_config.js (tabla única);
    aquí queda el mismo objeto como respaldo por si la capa no carga */
 const FORMAT_CONFIG=(window.MTG_FORMATS)||{
@@ -8676,11 +8698,13 @@ function cmdDeckIssues(p){
 }
 
 /* ---------- herramientas para construir mazos ---------- */
-const CMD_VIEW={q:'',sort:'recent'};
+const CMD_VIEW={q:'',sort:'recent',color:'',theme:'',selected:new Set()};
 function cmdSortedPacks(){
   const q=CMD_VIEW.q.trim().toLowerCase();
   let arr=state.packs.slice();
   if(q)arr=arr.filter(p=>(packName(p)+' '+(p.commander||'')+' '+(p.format||'')).toLowerCase().indexOf(q)>=0);
+  if(CMD_VIEW.color)arr=arr.filter(p=>(packColors(p)||[]).indexOf(CMD_VIEW.color)>=0);
+  if(CMD_VIEW.theme)arr=arr.filter(p=>String(p.themeId||p.theme||'')===String(CMD_VIEW.theme));
   const byName=(a,b)=>packName(a).localeCompare(packName(b),'es',{sensitivity:'base'});
   if(CMD_VIEW.sort==='name')arr.sort(byName);
   else if(CMD_VIEW.sort==='bracket')arr.sort((a,b)=>(+b.bracket||0)-(+a.bracket||0)||byName(a,b));
@@ -8801,6 +8825,12 @@ function packFallbackTile(p,err){
 }
 function renderPacks(){
   const grid=$('#packGrid');if(!grid)return;
+  const thSel=$('#packThemeFilter');
+  if(thSel){
+    const cur=thSel.value;
+    const themes=[...new Set((state.packs||[]).map(p=>String(p.themeId||p.theme||'')).filter(Boolean))];
+    thSel.innerHTML='<option value="">Todos los temas</option>'+themes.map(th=>'<option value="'+esc(th)+'"'+(th===cur?' selected':'')+'>'+esc(th)+'</option>').join('');
+  }
   const list=cmdSortedPacks(),n=state.packs.length;
   /* las tierras de sets crossover se repintan con su arte clásico */
   try{unUbSweep(state.packs.reduce((a,p)=>a.concat(p.cards||[]),[]))}catch(e){}
@@ -8816,7 +8846,8 @@ function renderPacks(){
     const cc=p.commander?cardOf(p.commander):null;
     /* solo el comandante: la tarjeta del mazo no muestra cartas del mazo */
     if(p.commander)queueLoc([p.commander]);
-    return `<article class="pack" data-pack="${p.id}">
+    return `<article class="pack" data-pack="${p.id}" style="position:relative">
+      <label class="pk-sel-wrap" style="position:absolute;top:6px;left:6px;z-index:2"><input type="checkbox" class="pk-sel" data-id="${p.id}" ${CMD_VIEW.selected.has(String(p.id))?'checked':''}></label>
       <div class="art"${p.commander?` data-nm="${esc(p.commander)}"`:''}>${art?`<span class="abg" style="background-image:url(${esc(art)})"></span><img src="${esc(art)}" alt="" loading="lazy">`:''}<span class="nm">${esc(nm)}</span></div>
       <div class="bd">
         <div class="cmdeckmeta">${cols.length?cols.map(k=>pip(k)).join(''):`<span class="mu">${t('pk.noColor')}</span>`}
@@ -8867,6 +8898,26 @@ if(cmdClearBtn)cmdClearBtn.onclick=()=>{
 const cmdPackSearch=$('#packSearch'),cmdPackSort=$('#packSort');
 if(cmdPackSearch)cmdPackSearch.addEventListener('input',()=>{CMD_VIEW.q=cmdPackSearch.value;renderPacks()});
 if(cmdPackSort)cmdPackSort.addEventListener('change',()=>{CMD_VIEW.sort=cmdPackSort.value;renderPacks()});
+const cmdColorFilter=$('#packColorFilter'),cmdThemeFilter=$('#packThemeFilter'),cmdBulkDel=$('#packBulkDel'),cmdSelAll=$('#packSelAll');
+if(cmdColorFilter)cmdColorFilter.addEventListener('change',()=>{CMD_VIEW.color=cmdColorFilter.value;renderPacks()});
+if(cmdThemeFilter)cmdThemeFilter.addEventListener('change',()=>{CMD_VIEW.theme=cmdThemeFilter.value;renderPacks()});
+if(cmdBulkDel)cmdBulkDel.onclick=()=>{
+  const sel=CMD_VIEW.selected;
+  if(!sel||!sel.size){toast(t('cm.none'));return}
+  if(!confirm(t('pk.clearAsk',{n:sel.size})))return;
+  state.packs=state.packs.filter(p=>!sel.has(String(p.id)));
+  savePacks();sel.clear();renderPacks();toast(t('pk.cleared'));
+};
+if($('#packGrid'))$('#packGrid').addEventListener('change',e=>{
+  const cb=e.target&&e.target.closest?e.target.closest('input.pk-sel'):null;
+  if(!cb)return;
+  const id=String(cb.dataset.id);
+  if(cb.checked)CMD_VIEW.selected.add(id);else CMD_VIEW.selected.delete(id);
+});
+if(cmdSelAll)cmdSelAll.addEventListener('change',e=>{
+  const cbs=document.querySelectorAll('#packGrid input.pk-sel');
+  cbs.forEach(cb=>{cb.checked=e.target.checked;const id=String(cb.dataset.id);if(e.target.checked)CMD_VIEW.selected.add(id);else CMD_VIEW.selected.delete(id);});
+});
 
 /* ---------- editor ---------- */
 function cmdBracketOptions(sel,value){
@@ -13791,12 +13842,30 @@ setTimeout(()=>{if(typeof cmdBackfillBasicArt==='function')cmdBackfillBasicArt()
   /* baraja una copia: el mazo mira el set entero, no solo el top de la lista */
   const fdnShuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b};
   let _pool=null;
-  async function fdnPool(){
-    if(_pool)return _pool;
-    const list=await searchCards('game:paper set:fdn',2);
-    if(!list||!list.length)throw new Error('Scryfall no devolvió cartas de Foundations');
-    _pool=list;
-    return _pool;
+  const _pools={};
+  async function fdnPool(setCode){
+    setCode=String(setCode||'fdn').toLowerCase();
+    if(_pools[setCode])return _pools[setCode];
+    const list=await searchCards('game:paper set:'+setCode,2);
+    /* legalidad: solo comunes, monocolor (excluye incoloras y multicolor), sin sagas ni planeswalkers */
+    const filtered=(list||[]).filter(c=>{
+      if(!c)return false;
+      if(String(c.rarity||'').toLowerCase()!=='common')return false;
+      const ci=c.ci||[];
+      if(ci.length!==1)return false;
+      const ty=String(c.type||'');
+      if(/\bsaga\b/i.test(ty))return false;
+      if(/planeswalker/i.test(ty))return false;
+      return true;
+    });
+    if(!filtered.length)throw new Error('Scryfall no devolvió cartas válidas de '+setCode);
+    _pools[setCode]=filtered;
+    return filtered;
+  }
+  function fdnSetName(code){
+    code=String(code||'fdn').toLowerCase();
+    const s=(typeof SETS!=='undefined'?SETS:[]).find(x=>String(x.code||'').toLowerCase()===code);
+    return s?(s.name||code.toUpperCase()):code.toUpperCase();
   }
   /* pareja de colores con más cartas del set (mira también las mono) */
   function fdnPair(pool,need){
@@ -13821,11 +13890,13 @@ setTimeout(()=>{if(typeof cmdBackfillBasicArt==='function')cmdBackfillBasicArt()
     const nonland=fdnShuffle(pool.filter(c=>!c.land&&inId(c)&&!used.has(c.name)));
     const creatures=fdnShuffle(nonland.filter(c=>c.creature));
     const others=fdnShuffle(nonland.filter(c=>!c.creature));
-    const spellsTarget=Math.max(10,libTarget-landsN);
+    const spellsTarget=Math.max(1,libTarget-landsN);
+    /* 20-card packs: 8 creatures + 4 spells; otherwise ~55% creatures */
+    const ct = landsN===8 ? 8 : Math.round(spellsTarget*0.55);
     const spells=[];
     const push=c=>{if(spells.length>=spellsTarget||used.has(c.name))return;used.add(c.name);spells.push(c.name)};
-    /* ~55% criaturas, luego el resto por orden de popularidad, y si falta relleno */
-    creatures.slice(0,Math.round(spellsTarget*0.55)).forEach(push);
+    /* primero las criaturas (ct), luego el resto hasta spellsTarget */
+    creatures.slice(0,ct).forEach(push);
     others.forEach(push);
     creatures.forEach(push);
     const lands=[];
@@ -13839,26 +13910,40 @@ setTimeout(()=>{if(typeof cmdBackfillBasicArt==='function')cmdBackfillBasicArt()
     while(lands.length<landsN){const col=order[i%order.length]||'G';lands.push(BASIC[col]||BASIC.G);i++}
     return lands.concat(spells.slice(0,spellsTarget));
   }
-  async function fdnBuild(){
-    const pool=await fdnPool();
-    const withCmd=FDN_CMD;
-    const landsN = FDN_TOTAL>=100?38 : (FDN_TOTAL>=60?24:17);
-    const need=Math.max(20,(withCmd?FDN_TOTAL-1:FDN_TOTAL)-landsN);
-    const pair=fdnPair(pool,need);
+  async function fdnBuild(forceColor,packSize,setCode){
+    setCode=String(setCode||'fdn').toLowerCase();
+    const total = (typeof packSize==='number') ? packSize : FDN_TOTAL;
+    const pool=await fdnPool(setCode);
+    const withCmd = FDN_CMD && total>=40 && !forceColor;
+    const landsN = total>=100?38 : (total>=60?24 : (total>=40?17:8));
+    const need=Math.max(20,(withCmd?total-1:total)-landsN);
+    let pair;
+    if(forceColor){ pair=[forceColor]; }
+    else { pair=fdnPair(pool,need); }
     const inId=c=>{const ci=c.ci||[];return ci.every(x=>pair.indexOf(x)>=0)};
     let cmdr='';
-    let libTarget=FDN_TOTAL;
+    let libTarget=total;
     if(withCmd){
       /* entre los 12 leyenda con más texto de la identidad, uno al azar: el mazo cambia */
-      const leg=pool.filter(c=>(c.creature||/Planeswalker/i.test(String(c.type||'')))&&c.legendary&&inId(c))
+      const leg=pool.filter(c=>c.creature&&c.legendary&&inId(c))
         .sort((a,b)=>((b.oracle||'').length-(a.oracle||'').length)).slice(0,12);
-      if(leg.length){cmdr=leg[Math.floor(Math.random()*leg.length)].name;libTarget=FDN_TOTAL-1}
+      if(leg.length){cmdr=leg[Math.floor(Math.random()*leg.length)].name;libTarget=total-1}
     }
     /* el comandante va APARTE de la biblioteca, como en el resto de mazos */
     const cards=fdnAssemble(pool,pair,libTarget,landsN);
     return {cmdr,cards,pair};
   }
-  async function genFDN(){
+  async function genFDN(setCode){
+    if(!setCode){
+      const vs=document.getElementById('vSet');
+      const s=document.getElementById('vSource');
+      if(vs && vs.value && String(vs.value).indexOf('set:')===0) setCode=String(vs.value).slice(4);
+      else if(s && String(s.value).indexOf('set:')===0) setCode=String(s.value).slice(4);
+      else setCode='fdn';
+    }
+    setCode=String(setCode).toLowerCase();
+    const setName=fdnSetName(setCode);
+    const setUpper=setCode.toUpperCase();
     const btn=document.getElementById('vGo'), st=document.getElementById('vStatus');
     const sel=document.getElementById('vCount');
     const n=Math.max(1,Math.min(10,parseInt((sel&&sel.value)||'1',10)||1));
@@ -13866,23 +13951,26 @@ setTimeout(()=>{if(typeof cmdBackfillBasicArt==='function')cmdBackfillBasicArt()
     try{
       const made=[];
       for(let i=0;i<n;i++){
-        if(st)st.innerHTML='<span class="spin"></span> '+FDN_NAME+' '+(i+1)+'/'+n+'…';
-        const d=await fdnBuild();
-        if(typeof cmdNormDeck==='function'){
+        if(st)st.innerHTML='<span class="spin"></span> '+setName+' '+(i+1)+'/'+n+'…';
+        const d=await fdnBuild(null,undefined,setCode);
+        const isCaptain = (typeof FORMAT!=='undefined' && FORMAT==='captain');
+        if(!isCaptain && typeof cmdNormDeck==='function'){
           const seq=nextSeq();
           const deck=cmdNormDeck({
-            id:Date.now()+''+i,name:FDN_NAME+' '+d.pair.join('')+' · #'+seq,
+            id:Date.now()+''+i,name:setName+' '+d.pair.join('')+' · #'+seq,
             cards:d.cards,commander:d.cmdr,
             format:(typeof cmdFormat==='function'?cmdFormat():'edh'),
-            source:'fdn',sets:'FDN',seq:seq,setCode:'FDN',color:d.pair[0]||''
+            source:'fdn',sets:setUpper,seq:seq,setCode:setUpper,color:d.pair[0]||''
           });
           state.packs.push(deck);made.push(deck);
         }else{
-          /* captain: su mazo son dos sobres de 20 */
-          for(let k=0;k<2;k++){
+          /* captain: cinco sobres de 20, uno por color */
+          const colors=['W','U','B','R','G'];
+          for(const col of colors){
+            const dd=await fdnBuild(col,20,setCode);
             const seq=nextSeq();
-            const pack={id:Date.now()+''+i+''+k,name:FDN_NAME+' '+d.pair.join('')+' · #'+seq,
-              cards:d.cards.slice(k*20,k*20+20),prints:{},theme:'',color:d.pair[0]||'',seq:seq,source:'fdn'};
+            const pack={id:Date.now()+''+i+col,name:setName+' '+col+' · #'+seq,
+              cards:dd.cards,prints:{},theme:'',color:col,seq:seq,source:'fdn',setCode:setUpper};
             state.packs.push(pack);made.push(pack);
           }
         }
@@ -13890,8 +13978,14 @@ setTimeout(()=>{if(typeof cmdBackfillBasicArt==='function')cmdBackfillBasicArt()
       }
       renderPacks();
       setTab('packs');
-      if(st)st.textContent=t('fdn.ok',{n:n,c:FDN_TOTAL});
-      toast(t('fdn.ok',{n:n,c:FDN_TOTAL}));
+      const isCaptainStatus = (typeof FORMAT!=='undefined' && FORMAT==='captain');
+      if(isCaptainStatus){
+        if(st)st.textContent=t('fdn.okCaptain',{n:n});
+        toast(t('fdn.okCaptain',{n:n}));
+      }else{
+        if(st)st.textContent=t('fdn.ok',{n:n,c:FDN_TOTAL});
+        toast(t('fdn.ok',{n:n,c:FDN_TOTAL}));
+      }
       return made;
     }catch(e){
       console.error(e);
@@ -13906,7 +14000,9 @@ setTimeout(()=>{if(typeof cmdBackfillBasicArt==='function')cmdBackfillBasicArt()
   const _cmdGenVirtual=cmdGenVirtual;
   cmdGenVirtual=async function(){
     const s=document.getElementById('vSource');
-    if(s&&s.value==='set:fdn')return genFDN();
+    const vs=document.getElementById('vSet');
+    const hasSet=(vs && vs.value && String(vs.value).indexOf('set:')===0) || (s && String(s.value||'').indexOf('set:')===0);
+    if(hasSet)return genFDN();
     return _cmdGenVirtual.apply(this,arguments);
   };
   const go=document.getElementById('vGo');
@@ -15514,25 +15610,113 @@ html.fmt-nocmd .row:has(#jCap),html.fmt-nocmd .panel:has(#homeBrackets){display:
     },
     brawl: {
       es: {
-        'home.eyebrow': 'Formato de 60 cartas · singleton',
+        'home.eyebrow': 'Formato Brawl · 60 cartas · singleton',
         'home.h1a': 'Sesenta cartas.', 'home.h1b': 'Un comandante.',
-        'home.lede': 'Brawl es el formato de 60 cartas de Magic: eliges una criatura legendaria o un planiswalker como comandante, lo llevas en la zona de mando y construyes a su alrededor un mazo singleton de 60 cartas que respeta su identidad de color. Aquí puedes generarlo, analizarlo, jugarlo contra la IA e imprimirlo.',
+        'home.lede': 'Brawl es el formato de 60 cartas de Magic: eliges una criatura legendaria o un planeswalker como comandante, lo llevas en la zona de mando y construyes a su alrededor un mazo singleton de 60 cartas que respeta su identidad de color. Aquí puedes generarlo, analizarlo, jugarlo contra la IA e imprimirlo.',
+        'home.play': 'Jugar una partida', 'home.create': 'Crear mi mazo', 'home.demo': 'Mazo de demostración',
+        'home.status': 'Todo se guarda en tu navegador. Las cartas se cargan de Scryfall.', 'home.captain': 'Comandante',
+        'home.rules': 'Reglas del formato',
+        'home.f1t': 'Cinco formas de crear', 'home.f1p': 'Generador por color, por comandante, editor manual, tu colección física e importación de listas.',
+        'home.f2t': 'Comandante de verdad', 'home.f2p': 'Criatura legendaria o planeswalker, empieza en la zona de mando. En Brawl, sin daño de comandante.',
+        'home.f3t': 'Análisis que explica', 'home.f3p': 'Curva, colores, roles y manos jugables, con consejos concretos.',
+        'home.f4t': 'Partida contra la IA', 'home.f4p': 'Campo de batalla, combate y registro de todo lo que ocurre.',
+        'home.stepsTitle': 'Cómo jugar Brawl',
+        'home.s1t': '1 · Elige comandante', 'home.s1p': 'Una criatura legendaria o un planeswalker. Su identidad de color manda en todo el mazo.',
+        'home.s2t': '2 · Construye 60', 'home.s2p': '59 cartas singleton más el comandante. Solo las tierras básicas se repiten.',
+        'home.s3t': '3 · Zona de mando', 'home.s3p': 'El comandante empieza aparte y se puede lanzar; cada regreso cuesta {2} más.',
+        'home.s4t': '4 · Analiza', 'home.s4p': 'Curva, tierras, interacción y probabilidad de mano jugable.',
+        'home.s5t': '5 · Juega e imprime', 'home.s5p': 'Duelo contra la IA y proxies a tamaño real.',
         'game.startLine': 'Comandante: {c}. 25 vidas. Mazo de 60 cartas.',
-        'print.footer': '60 cartas · singleton · 25 vidas. Generado con Brawl.'
+        'print.footer': '60 cartas · singleton · 25 vidas. Generado con Brawl.',
+        'fmt.eyebrow': 'Reglas del formato', 'fmt.t1': 'Sesenta cartas.', 'fmt.t2': 'Un comandante.',
+        'fmt.lede': 'Brawl es el formato de 60 cartas de Magic: eliges una criatura legendaria o un planeswalker como comandante y construyes a su alrededor un mazo singleton de 60 cartas que respeta su identidad de color. Estas son las reglas que aplica esta web.',
+        'fmt.r1t': '60 cartas exactas', 'fmt.r1p': '59 cartas en la biblioteca más el comandante, que empieza en la zona de mando y no cuenta como parte de la biblioteca.',
+        'fmt.r2t': 'Singleton', 'fmt.r2p': 'No se repite ninguna carta salvo las tierras básicas.',
+        'fmt.r3t': 'Un comandante', 'fmt.r3p': 'Criatura legendaria o planeswalker. Empieza en la zona de mando y no cuenta para la biblioteca.',
+        'fmt.r4t': 'Identidad de color', 'fmt.r4p': 'Todas las cartas del mazo deben caber en la identidad de color del comandante.',
+        'fmt.r5t': '25 vidas', 'fmt.r5p': 'Se empieza a 25. Pierde quien llegue a 0 o intente robar con la biblioteca vacía.',
+        'fmt.r6t': 'Mulligan de Londres', 'fmt.r6p': 'El primer mulligan es gratis; a partir del segundo se devuelve una carta al fondo de la biblioteca.',
+        'fmt.zoneT': 'Zona de mando', 'fmt.zoneP': 'El comandante empieza en la zona de mando y no cuenta para la biblioteca.', 'fmt.zoneW': 'En Brawl, sin daño de comandante.',
+        'fmt.brT': 'Bracket', 'fmt.brP': 'La app propone un bracket según las cartas del mazo (del 1 exhibición al 5 cEDH).',
+        'fmt.goodT': 'Qué hace un buen comandante', 'fmt.goodP': 'Criatura legendaria o planeswalker que aporte valor y sea barato de relanzar.',
+        'fmt.g1t': 'Barato', 'fmt.g1p': '2-3 maná', 'fmt.g2t': 'Relevante', 'fmt.g2p': 'Robo, crecimiento, remoción', 'fmt.g3t': 'Resistente', 'fmt.g3p': 'Más de 3 de resistencia', 'fmt.g4t': 'Coherente', 'fmt.g4p': 'Con el plan del mazo',
+        'fmt.faqT': 'Preguntas legítimas', 'fmt.q1': '¿Y si mi comandante muere?', 'fmt.a1': 'Vuelve a la zona de mando. Puedes relanzarlo pagando su coste más {2} por cada lanzamiento previo.',
+        'fmt.q2': '¿Puedo cambiar de comandante entre partidas?', 'fmt.a2': 'Sí, se elige al construir el mazo, entre las criaturas legendarias y planeswalkers de los dos boosters.',
+        'fmt.q3': '¿Las tierras básicas rompen el singleton?', 'fmt.a3': 'No, es la única excepción, como en todo formato singleton.',
+        'fmt.q4': '¿Hay lista de cartas prohibidas?', 'fmt.a4': 'No hay lista definitiva aprobada. Las propuestas de diseño no son prohibiciones en vigor.',
+        'fmt.cta1': 'Empezar a crear', 'fmt.cta2': 'Ver un mazo analizado'
       },
       en: {
-        'home.eyebrow': '60-card format · singleton',
-        'home.h1a': 'Sixty cards.', 'home.h1b': 'One commander.',
+        'home.eyebrow': 'Brawl format · 60 cards · singleton', 'home.h1a': 'Sixty cards.', 'home.h1b': 'One commander.',
         'home.lede': 'Brawl is Magic’s 60-card format: pick a legendary creature or planeswalker as your commander, keep it in the command zone and build a 60-card singleton deck around it that respects its colour identity. Here you can generate it, analyse it, play it against the AI and print it.',
+        'home.play': 'Play a game', 'home.create': 'Build my deck', 'home.demo': 'Demo deck',
+        'home.status': 'Everything is saved in your browser. Cards load from Scryfall.', 'home.captain': 'Commander',
+        'home.rules': 'Format rules',
+        'home.f1t': 'Five ways to build', 'home.f1p': 'Colour generator, commander generator, manual editor, your physical collection and decklist imports.',
+        'home.f2t': 'A real commander', 'home.f2p': 'Legendary creature or planeswalker, starts in the command zone. In Brawl, without commander damage.',
+        'home.f3t': 'Analysis that explains', 'home.f3p': 'Curve, colours, roles and keepable hands, with concrete advice.',
+        'home.f4t': 'Play against the AI', 'home.f4p': 'Battlefield, combat and a log of everything that happens.',
+        'home.stepsTitle': 'How to play Brawl',
+        'home.s1t': '1 · Pick a commander', 'home.s1p': 'A legendary creature or planeswalker. Its colour identity governs the whole deck.',
+        'home.s2t': '2 · Build 60', 'home.s2p': '59 singleton cards plus the commander. Only basic lands repeat.',
+        'home.s3t': '3 · Command zone', 'home.s3p': 'The commander starts apart and can be cast; each return costs {2} more.',
+        'home.s4t': '4 · Analyse', 'home.s4p': 'Curve, lands, interaction and keepable-hand odds.',
+        'home.s5t': '5 · Play and print', 'home.s5p': 'Duel the AI and print real-size proxies.',
         'game.startLine': 'Commander: {c}. 25 life. 60-card deck.',
-        'print.footer': '60 cards · singleton · 25 life. Generated with Brawl.'
+        'print.footer': '60 cards · singleton · 25 life. Generated with Brawl.',
+        'fmt.eyebrow': 'Format rules', 'fmt.t1': 'Sixty cards.', 'fmt.t2': 'One commander.',
+        'fmt.lede': 'Brawl is Magic’s 60-card format: pick a legendary creature or planeswalker as your commander and build a 60-card singleton deck around it that respects its colour identity. These are the rules this site applies.',
+        'fmt.r1t': 'Exactly 60 cards', 'fmt.r1p': '59 cards in the library plus the commander, which starts in the command zone and is not part of the library.',
+        'fmt.r2t': 'Singleton', 'fmt.r2p': 'No card repeats except basic lands.',
+        'fmt.r3t': 'One commander', 'fmt.r3p': 'Legendary creature or planeswalker. Starts in the command zone and is not part of the library.',
+        'fmt.r4t': 'Colour identity', 'fmt.r4p': 'Every card in the deck must fit the commander’s colour identity.',
+        'fmt.r5t': '25 life', 'fmt.r5p': 'You start at 25. Lose at 0 or by drawing from an empty library.',
+        'fmt.r6t': 'London mulligan', 'fmt.r6p': 'The first mulligan is free; from the second, one card goes to the bottom.',
+        'fmt.zoneT': 'Command zone', 'fmt.zoneP': 'The commander starts in the command zone and is not part of the library.', 'fmt.zoneW': 'In Brawl, without commander damage.',
+        'fmt.brT': 'Bracket', 'fmt.brP': 'The app suggests a bracket from the deck’s cards (1 exhibition to 5 cEDH).',
+        'fmt.goodT': 'What makes a good commander', 'fmt.goodP': 'A legendary creature or planeswalker that provides value and is cheap to recast.',
+        'fmt.g1t': 'Cheap', 'fmt.g1p': '2-3 mana', 'fmt.g2t': 'Relevant', 'fmt.g2p': 'Draw, growth, removal', 'fmt.g3t': 'Resilient', 'fmt.g3p': 'More than 3 toughness', 'fmt.g4t': 'Coherent', 'fmt.g4p': 'With the deck’s plan',
+        'fmt.faqT': 'Fair questions', 'fmt.q1': 'What if my commander dies?', 'fmt.a1': 'It returns to the command zone. You may recast it for its cost plus {2} per previous cast.',
+        'fmt.q2': 'Can I change commander between games?', 'fmt.a2': 'Yes, chosen at build time from the legendary creatures and planeswalkers in the boosters.',
+        'fmt.q3': 'Do basic lands break singleton?', 'fmt.a3': 'No, that is the only exception, as in any singleton format.',
+        'fmt.q4': 'Is there a banned list?', 'fmt.a4': 'No definitive banned list approved. Design proposals are not binding bans.',
+        'fmt.cta1': 'Start building', 'fmt.cta2': 'See an analysed deck'
       },
       fr: {
-        'home.eyebrow': 'Format 60 cartes · singleton',
-        'home.h1a': 'Soixante cartes.', 'home.h1b': 'Un commandant.',
+        'home.eyebrow': 'Format Brawl · 60 cartes · singleton', 'home.h1a': 'Soixante cartes.', 'home.h1b': 'Un commandant.',
         'home.lede': 'Brawl est le format 60 cartes de Magic : choisissez une créature légendaire ou un planeswalker comme commandant, gardez-le dans la zone de commandement et construisez autour de lui un deck singleton de 60 cartes qui respecte son identité de couleur. Ici, vous pouvez le générer, l’analyser, le jouer contre l’IA et l’imprimer.',
+        'home.play': 'Jouer une partie', 'home.create': 'Créer mon deck', 'home.demo': 'Deck de démo',
+        'home.status': 'Tout est enregistré dans votre navigateur. Les cartes viennent de Scryfall.', 'home.captain': 'Commandant',
+        'home.rules': 'Règles du format',
+        'home.f1t': 'Cinq façons de créer', 'home.f1p': 'Générateur par couleur, par commandant, éditeur manuel, votre collection physique et import de listes.',
+        'home.f2t': 'Un vrai commandant', 'home.f2p': 'Créature légendaire ou planeswalker, part en zone de commandement. En Brawl, sans dégâts de commandant.',
+        'home.f3t': 'Une analyse qui explique', 'home.f3p': 'Courbe, couleurs, rôles et mains gardables, avec des conseils concrets.',
+        'home.f4t': 'Jouer contre l’IA', 'home.f4p': 'Champ de bataille, combat et journal de tout ce qui se passe.',
+        'home.stepsTitle': 'Comment jouer en Brawl',
+        'home.s1t': '1 · Choisissez un commandant', 'home.s1p': 'Une créature légendaire ou un planeswalker. Son identité de couleur gouverne tout le deck.',
+        'home.s2t': '2 · Montez 60', 'home.s2p': '59 cartes singleton plus le commandant. Seuls les terrains de base se répètent.',
+        'home.s3t': '3 · Zone de commandement', 'home.s3p': 'Le commandant part à part et peut être lancé ; chaque retour coûte {2} de plus.',
+        'home.s4t': '4 · Analysez', 'home.s4p': 'Courbe, terrains, interaction et probabilité de main gardable.',
+        'home.s5t': '5 · Jouez et imprimez', 'home.s5p': 'Duel contre l’IA et proxies à taille réelle.',
         'game.startLine': 'Commandant : {c}. 25 points de vie. Deck de 60 cartes.',
-        'print.footer': '60 cartes · singleton · 25 points de vie. Généré avec Brawl.'
+        'print.footer': '60 cartes · singleton · 25 points de vie. Généré avec Brawl.',
+        'fmt.eyebrow': 'Règles du format', 'fmt.t1': 'Soixante cartes.', 'fmt.t2': 'Un commandant.',
+        'fmt.lede': 'Brawl est le format 60 cartes de Magic : choisissez une créature légendaire ou un planeswalker comme commandant et construisez autour de lui un deck singleton de 60 cartes qui respecte son identité de couleur. Voici les règles appliquées par ce site.',
+        'fmt.r1t': '60 cartes exactement', 'fmt.r1p': '59 cartes en bibliothèque plus le commandant, qui commence en zone de commandement et ne compte pas dans la bibliothèque.',
+        'fmt.r2t': 'Singleton', 'fmt.r2p': 'Aucune carte ne se répète, sauf les terrains de base.',
+        'fmt.r3t': 'Un commandant', 'fmt.r3p': 'Créature légendaire ou planeswalker. Commence en zone de commandement et ne compte pas dans la bibliothèque.',
+        'fmt.r4t': 'Identité de couleur', 'fmt.r4p': 'Toutes les cartes du deck doivent tenir dans l’identité de couleur du commandant.',
+        'fmt.r5t': '25 points de vie', 'fmt.r5p': 'On commence à 25. On perd à 0 ou en piochant dans une bibliothèque vide.',
+        'fmt.r6t': 'Mulligan de Londres', 'fmt.r6p': 'Le premier mulligan est gratuit ; à partir du second, une carte va au fond.',
+        'fmt.zoneT': 'Zone de commandement', 'fmt.zoneP': 'Le commandant commence en zone de commandement et ne compte pas dans la bibliothèque.', 'fmt.zoneW': 'En Brawl, sans dégâts de commandant.',
+        'fmt.brT': 'Bracket', 'fmt.brP': 'L’appli propose un bracket selon les cartes du deck (du 1 exhibition au 5 cEDH).',
+        'fmt.goodT': 'Ce qui fait un bon commandant', 'fmt.goodP': 'Une créature légendaire ou un planeswalker qui apporte de la valeur et se relance à bon marché.',
+        'fmt.g1t': 'Pas cher', 'fmt.g1p': '2-3 manas', 'fmt.g2t': 'Pertinent', 'fmt.g2p': 'Pioche, croissance, retrait', 'fmt.g3t': 'Résistant', 'fmt.g3p': 'Plus de 3 d’endurance', 'fmt.g4t': 'Cohérent', 'fmt.g4p': 'Avec le plan du deck',
+        'fmt.faqT': 'Questions légitimes', 'fmt.q1': 'Et si mon commandant meurt ?', 'fmt.a1': 'Il retourne en zone de commandement. Vous pouvez le relancer pour son coût plus {2} par lancement précédent.',
+        'fmt.q2': 'Puis-je changer de commandant entre deux parties ?', 'fmt.a2': 'Oui, choisi à la construction parmi les créatures légendaires et planeswalkers des boosters.',
+        'fmt.q3': 'Les terrains de base cassent-ils le singleton ?', 'fmt.a3': 'Non, c’est la seule exception, comme dans tout format singleton.',
+        'fmt.q4': 'Y a-t-il une liste de cartes interdites ?', 'fmt.a4': 'Aucune liste définitive approuvée. Les propositions de conception ne sont pas des interdictions en vigueur.',
+        'fmt.cta1': 'Commencer à créer', 'fmt.cta2': 'Voir un deck analysé'
       }
     },
     standard: {
@@ -15688,30 +15872,47 @@ html.fmt-nocmd .row:has(#jCap),html.fmt-nocmd .panel:has(#homeBrackets){display:
       es: {
         'home.eyebrow': 'Formato de 40 cartas · dos sobres · un capitán',
         'home.h1a': 'Dos sobres.', 'home.h1b': 'Un capitán.',
-        'home.lede': 'Captain Jumpstart se juega con lo que sale de dos sobres de 20 cartas: se mezclan en un mazo singleton de 40, se elige una criatura como capitán y esta manda desde la zona de mando. 20 vidas, el capitán se puede relanzar pagando dos más cada vez y no hace daño de comandante.',
+        'home.lede': 'Captain Jumpstart se juega con lo que sale de dos sobres de 20 cartas: se mezclan en un mazo singleton de 40, se elige una criatura legendaria como capitán y esta manda desde la zona de mando. 20 vidas, el capitán se puede relanzar pagando dos más cada vez y no hace daño de comandante.',
+        'home.play': 'Jugar una partida', 'home.create': 'Crear mis sobres', 'home.demo': 'Mazo de demostración',
+        'home.status': 'Todo se guarda en tu navegador. Las cartas se cargan de Scryfall.', 'home.captain': 'Capitán',
+        'home.f1t': 'Cuatro formas de crear', 'home.f1p': 'Editor manual, generador virtual, tu colección física y sobres oficiales importados.',
+        'home.f2t': 'Capitán de verdad', 'home.f2p': 'Elige tu criatura, empieza en la zona de mando y paga {2} más cada vez que vuelve.',
+        'home.f3t': 'Análisis que explica', 'home.f3p': 'Curva, colores, roles y manos jugables, con consejos concretos y cambios aplicables.',
+        'home.f4t': 'Partida contra la IA', 'home.f4p': 'Campo de batalla, combate, pilotos automáticos y registro de todo lo que ocurre.',
+        'home.rules': 'Reglas del formato',
+        'home.stepsTitle': 'La noche perfecta en cinco pasos',
+        'home.s1t': '1 · Genera dos sobres', 'home.s1p': 'Cada uno de 20 cartas, con su tema y sus colores. No hace falta colección: el generador virtual usa todo Scryfall.',
+        'home.s2t': '2 · Mézclalos', 'home.s2p': 'Cuarenta cartas, sin repetir ninguna que no sea tierra básica. Si dos sobres chocan, la app resuelve el duplicado y te lo cuenta.',
+        'home.s3t': '3 · Elige capitán', 'home.s3p': 'Una criatura del mazo. Manda desde la zona de mando y se puede lanzar más de una vez: cada regreso cuesta {2} adicionales.',
+        'home.s4t': '4 · Analiza', 'home.s4p': 'Curva, tierras, interacción y probabilidad real de mano jugable. Los consejos proponen cambios concretos.',
+        'home.s5t': '5 · Juega e imprime', 'home.s5p': 'Duelo contra la IA con piloto automático, lista para llevar y proxies a tamaño real.',
         'game.startLine': 'Capitán: {c}. 20 vidas. Mazo de 40 cartas: 39 en la biblioteca y el capitán en la zona de mando.',
         'print.footer': '40 cartas · singleton · 20 vidas · sin daño de comandante. Generado con Captain Jumpstart.',
         'fmt.eyebrow': 'Reglas del formato',
         'fmt.t1': 'Cuarenta cartas.',
         'fmt.t2': 'Ninguna repetida.',
-        'fmt.lede': 'Captain Jumpstart toma lo mejor de Jumpstart y de Commander: la sorpresa de abrir sobres y la presencia constante de un líder. Todas las reglas de Magic: The Gathering se aplican salvo las que se indican aquí.',
+        'fmt.lede': 'Captain Jumpstart combina dos sobres de 20 cartas en un mazo singleton de 40 con un capitán legendario en la zona de mando. Legalidad: primera publicación oficial el 1 de enero de 2015 o después y al menos una impresión común; sin Universes Beyond, planeswalkers, sagas, cartas de dos caras, storm ni bucles infinitos. Estas son las reglas que aplica esta web.',
         'fmt.r1t': 'Dos sobres · 40 cartas',
-        'fmt.r1p': 'Cada sobre tiene 20 cartas. Se mezclan en un único mazo de exactamente 40.',
+        'fmt.r1p': 'Cada sobre tiene 20 cartas (orientativamente 8 criaturas, 4 hechizos y 8 tierras básicas del color). Se mezclan en un único mazo de exactamente 40.',
         'fmt.r2t': 'Singleton',
         'fmt.r2p': 'No se repite ninguna carta, salvo las tierras básicas. Si dos sobres traen la misma, una de las dos se sustituye.',
-        'fmt.r3t': 'Un capitán',
-        'fmt.r3p': 'Eliges una criatura del mazo. Empieza en la zona de mando y no cuenta para la biblioteca: juegas con 39.',
-        'fmt.r4t': 'Impuesto de mando',
-        'fmt.r4p': 'Lanzar al capitán desde la zona de mando cuesta {2} más por cada vez que ya lo hayas lanzado antes en la partida.',
-        'fmt.r5t': '20 vidas',
-        'fmt.r5p': 'Se empieza a 20. Pierde quien llegue a 0 o intente robar con la biblioteca vacía.',
-        'fmt.r6t': 'Primer mulligan gratis',
-        'fmt.r6p': 'La primera tirada de 7 no tiene penalización. A partir de la segunda, cada mulligan devuelve una carta al fondo.',
+        'fmt.r3t': 'Un color por sobre',
+        'fmt.r3p': 'Cada sobre es monocolor: no se permiten cartas multicolores, híbridas ni incoloras, salvo las tierras básicas del color. Las únicas tierras permitidas son tierras básicas del color del paquete, sin habilidades ni funcionalidades adicionales. Los símbolos genéricos, X y los incoloros no cuentan como un segundo color.',
+        'fmt.r4t': 'Legalidad de cartas',
+        'fmt.r4p': 'Solo cartas cuya primera publicación oficial sea el 1 de enero de 2015 o posterior (digital o física) y que tengan al menos una impresión común. Las reimpresiones no rejuvenecen cartas antiguas. Sin Universes Beyond.',
+        'fmt.r5t': 'Tipos y mecánicas excluidos',
+        'fmt.r5p': 'Sin planeswalkers, sagas, cartas de dos caras (incluidas las modales), storm ni bucles infinitos. Como máximo dos fichas por resolución; prohibidas las fichas de tesoro, comida y sangre. No se han aprobado otras exclusiones generales.',
+        'fmt.legalT': 'Pool legal del generador',
+        'fmt.legalP': 'Solo comunes, monocolor (sin incoloras ni multicolor), sin sagas ni planeswalkers. Cada sobre sale de un único set y se filtra por identidad de color.',
+        'fmt.limT': 'Limitaciones',
+        'fmt.limP': 'Depende de Scryfall: si un color tiene pocas comunes en el set elegido, el sobre se completa con básicas. No hay raras ni míticas, y el capitán es siempre una criatura (nunca un planeswalker).',
+        'fmt.r6t': '20 vidas · primer mulligan gratis',
+        'fmt.r6p': 'Se empieza a 20. Pierde quien llegue a 0 o intente robar con la biblioteca vacía. La primera tirada de 7 no tiene penalización; a partir de la segunda, cada mulligan devuelve una carta al fondo.',
         'fmt.zoneT': 'La zona de mando',
-        'fmt.zoneP': 'Tu capitán no está en la biblioteca: empieza aparte, visible para todos, y se lanza como cualquier hechizo pagando su coste. Cuando muere o es exiliado, vuelve a la zona de mando y el siguiente lanzamiento cuesta {2} más. Si tu capitán es tu única criatura, piénsalo dos veces antes de atacar.',
+        'fmt.zoneP': 'Tu capitán legendario no está en la biblioteca: empieza aparte, visible para todos, y se lanza como cualquier hechizo pagando su coste. Cuando muere o es exiliado, vuelve a la zona de mando y el siguiente lanzamiento cuesta {2} más. El capitán no impone identidad de color al mazo y no hace daño de comandante.',
         'fmt.zoneW': 'El capitán no hace daño de comandante: en este formato es un líder, no una condición de victoria alterna.',
         'fmt.goodT': 'Qué hace bueno a un capitán',
-        'fmt.goodP': 'No tiene que ser legendario, pero sí barato de repetir y útil cuando ya tienes el tablero montado. Una criatura de 2-3 maná con una habilidad relevante suele rendir más que un dragón de 7 que solo entra una vez.',
+        'fmt.goodP': 'Es una criatura legendaria del mazo: debe aportar valor por sí solo y ser barato de repetir, porque vuelve una y otra vez pagando {2} más.',
         'fmt.g1t': 'Barato',
         'fmt.g1p': '2-3 maná',
         'fmt.g2t': 'Relevante',
@@ -15724,41 +15925,60 @@ html.fmt-nocmd .row:has(#jCap),html.fmt-nocmd .panel:has(#homeBrackets){display:
         'fmt.q1': '¿Y si mi capitán muere?',
         'fmt.a1': 'Vuelve a la zona de mando. Puedes volver a lanzarlo pagando su coste más {2} por cada lanzamiento anterior.',
         'fmt.q2': '¿Puedo cambiar de capitán entre partidas?',
-        'fmt.a2': 'Sí. El capitán se elige al construir el mazo, no durante la partida. La app te deja cambiarlo y recalcula el análisis.',
+        'fmt.a2': 'Sí. El capitán se elige al construir el mazo entre las criaturas legendarias de los dos sobres, no durante la partida. La app te deja cambiarlo y recalcula el análisis.',
         'fmt.q3': '¿Las tierras básicas rompen el singleton?',
         'fmt.a3': 'No. Son la única excepción, como en cualquier formato singleton. Todo lo demás debe ser único.',
-        'fmt.q4': '¿Cuántas tierras?',
-        'fmt.a4': 'Cada sobre trae 8, así que lo normal es empezar con 16. El análisis te avisa si tu curva pide 17 o si vas justo de color.',
+        'fmt.q4': '¿Hay lista de cartas prohibidas?',
+        'fmt.a4': 'Todavía no se ha aprobado una lista nominal definitiva. Los nombres sugeridos durante el diseño son propuestas, no prohibiciones vigentes. Tampoco se han aprobado otras exclusiones generales.',
+        'fmt.brT': 'Criatura legendaria',
+        'fmt.brP': 'El capitán debe ser una criatura legendaria del mazo. Los planeswalkers no son válidos en este formato.',
         'fmt.cta1': 'Empezar a crear',
         'fmt.cta2': 'Ver un mazo analizado',
       },
       en: {
         'home.eyebrow': '40-card format · two packs · one captain',
         'home.h1a': 'Two packs.', 'home.h1b': 'One captain.',
-        'home.lede': 'Captain Jumpstart is played with whatever comes out of two 20-card packs: they are shuffled into a 40-card singleton deck, one creature is chosen as captain and leads from the command zone. 20 life, the captain can be recast for two more each time and it does not deal commander damage.',
+        'home.lede': 'Captain Jumpstart is played with whatever comes out of two 20-card packs: they are shuffled into a 40-card singleton deck, one legendary creature is chosen as captain and leads from the command zone. 20 life, the captain can be recast for two more each time and it does not deal commander damage.',
+        'home.play': 'Play a game', 'home.create': 'Build my packs', 'home.demo': 'Demo deck',
+        'home.status': 'Everything is saved in your browser. Cards load from Scryfall.', 'home.captain': 'Captain',
+        'home.f1t': 'Four ways to build', 'home.f1p': 'Manual editor, virtual generator, your physical collection and imported official packs.',
+        'home.f2t': 'A real captain', 'home.f2p': 'Pick your creature, start it in the command zone and pay {2} more each time it returns.',
+        'home.f3t': 'Analysis that explains', 'home.f3p': 'Curve, colours, roles and keepable hands, with concrete advice and one-click swaps.',
+        'home.f4t': 'Play against the AI', 'home.f4p': 'Battlefield, combat, autopilots and a log of everything that happens.',
+        'home.rules': 'Format rules',
+        'home.stepsTitle': 'The perfect night in five steps',
+        'home.s1t': '1 · Generate two packs', 'home.s1p': 'Twenty cards each, with their own theme and colours. No collection needed: the virtual generator uses all of Scryfall.',
+        'home.s2t': '2 · Shuffle them together', 'home.s2p': 'Forty cards, no repeats except basic lands. If two packs clash, the app resolves the duplicate and tells you.',
+        'home.s3t': '3 · Pick a captain', 'home.s3p': 'A creature from the deck. It leads from the command zone and can be cast again: every return costs {2} more.',
+        'home.s4t': '4 · Analyse', 'home.s4p': 'Curve, lands, interaction and the real odds of a keepable hand. Advice suggests concrete swaps.',
+        'home.s5t': '5 · Play and print', 'home.s5p': 'Duel the AI with autopilot, a list to carry and real-size proxies.',
         'game.startLine': 'Captain: {c}. 20 life. 40-card deck: 39 in the library and the captain in the command zone.',
         'print.footer': '40 cards · singleton · 20 life · no commander damage. Generated with Captain Jumpstart.',
         'fmt.eyebrow': 'Format rules',
         'fmt.t1': 'Forty cards.',
         'fmt.t2': 'No duplicates.',
-        'fmt.lede': 'Captain Jumpstart takes the best of Jumpstart and Commander: the surprise of opening packs and a leader who is always there. All Magic: The Gathering rules apply except the ones listed here.',
+        'fmt.lede': 'Captain Jumpstart combines two 20-card packs into a 40-card singleton deck with a legendary captain in the command zone. Legality: first official publication on or after 1 January 2015 and at least one common printing; no Universes Beyond, planeswalkers, sagas, double-faced cards, storm or infinite loops. These are the rules this site applies.',
         'fmt.r1t': 'Two packs · 40 cards',
-        'fmt.r1p': 'Each pack has 20 cards. They are shuffled into a single deck of exactly 40.',
+        'fmt.r1p': 'Each pack has 20 cards (roughly 8 creatures, 4 spells and 8 basic lands of its colour). They are shuffled into a single deck of exactly 40.',
         'fmt.r2t': 'Singleton',
         'fmt.r2p': 'No card repeats except basic lands. If two packs bring the same card, one of them is replaced.',
-        'fmt.r3t': 'One captain',
-        'fmt.r3p': 'You pick a creature from the deck. It starts in the command zone and does not count towards the library: you play with 39.',
-        'fmt.r4t': 'Command tax',
-        'fmt.r4p': 'Casting the captain from the command zone costs {2} more for each time you have already cast it this game.',
-        'fmt.r5t': '20 life',
-        'fmt.r5p': 'Start at 20. You lose at 0 or when you try to draw from an empty library.',
-        'fmt.r6t': 'First mulligan free',
-        'fmt.r6p': 'The first seven has no penalty. From the second on, each mulligan puts one card on the bottom.',
+        'fmt.r3t': 'One colour per pack',
+        'fmt.r3p': 'Each pack is monocolor: no multicolour, hybrid or colourless cards are allowed, except the basic lands of its colour. The only lands allowed are basic lands of the pack’s colour, with no abilities or extra functionality. Generic, X and colourless symbols do not count as a second colour.',
+        'fmt.r4t': 'Card legality',
+        'fmt.r4p': 'Only cards first officially published on or after 1 January 2015 (digital or paper) and with at least one common printing. Reprints do not rejuvenate older cards. No Universes Beyond.',
+        'fmt.r5t': 'Excluded types and mechanics',
+        'fmt.r5p': 'No planeswalkers, sagas, double-faced cards (including modal ones), storm or infinite loops. At most two tokens per resolution; treasure, food and blood tokens are banned. No other general exclusions have been approved.',
+        'fmt.legalT': 'Legal pool for the generator',
+        'fmt.legalP': 'Commons only, monocolor (no colorless, no multicolor), no sagas, no planeswalkers. Each pack comes from a single set and is filtered by colour identity.',
+        'fmt.limT': 'Limitations',
+        'fmt.limP': 'Depends on Scryfall: if a colour has few commons in the chosen set, the pack is padded with basics. No rares or mythics, and the captain is always a creature (never a planeswalker).',
+        'fmt.r6t': '20 life · first mulligan free',
+        'fmt.r6p': 'Start at 20. You lose at 0 or when you try to draw from an empty library. The first seven has no penalty; from the second on, each mulligan puts one card on the bottom.',
         'fmt.zoneT': 'The command zone',
-        'fmt.zoneP': 'Your captain is not in the library: it starts aside, visible to everyone, and is cast like any spell by paying its cost. When it dies or is exiled it returns to the command zone and the next cast costs {2} more. If your captain is your only creature, think twice before attacking.',
+        'fmt.zoneP': 'Your legendary captain is not in the library: it starts aside, visible to everyone, and is cast like any spell by paying its cost. When it dies or is exiled it returns to the command zone and the next cast costs {2} more. The captain does not impose colour identity on the deck and does not deal commander damage.',
         'fmt.zoneW': 'The captain does not deal commander damage: in this format it is a leader, not an alternate win condition.',
         'fmt.goodT': 'What makes a good captain',
-        'fmt.goodP': 'It does not need to be legendary, but it should be cheap to recast and useful once your board is set. A 2-3 mana creature with a relevant ability usually beats a 7-mana dragon that only shows up once.',
+        'fmt.goodP': 'It is a legendary creature in the deck: it must provide value on its own and be cheap to recast, because it comes back again and again for {2} more.',
         'fmt.g1t': 'Cheap',
         'fmt.g1p': '2-3 mana',
         'fmt.g2t': 'Relevant',
@@ -15771,41 +15991,60 @@ html.fmt-nocmd .row:has(#jCap),html.fmt-nocmd .panel:has(#homeBrackets){display:
         'fmt.q1': 'What if my captain dies?',
         'fmt.a1': 'It returns to the command zone. You can cast it again for its cost plus {2} per previous cast.',
         'fmt.q2': 'Can I change captain between games?',
-        'fmt.a2': 'Yes. The captain is chosen when you build the deck, not during the game. The app lets you change it and recalculates the analysis.',
+        'fmt.a2': 'Yes. The captain is chosen when you build the deck, among the legendary creatures of the two packs, not during the game. The app lets you change it and recalculates the analysis.',
         'fmt.q3': 'Do basic lands break singleton?',
         'fmt.a3': 'No. They are the only exception, as in any singleton format. Everything else must be unique.',
-        'fmt.q4': 'How many lands?',
-        'fmt.a4': 'Each pack brings 8, so 16 is the normal start. The analysis warns you if your curve wants 17 or if a colour is thin.',
+        'fmt.q4': 'Is there a banned list?',
+        'fmt.a4': 'No definitive banned list has been approved yet. The names suggested during design are proposals, not current bans. No other general exclusions have been approved either.',
+        'fmt.brT': 'Legendary creature',
+        'fmt.brP': 'The captain must be a legendary creature from the deck. Planeswalkers are not valid in this format.',
         'fmt.cta1': 'Start building',
         'fmt.cta2': 'See an analysed deck',
       },
       fr: {
         'home.eyebrow': 'Format 40 cartes · deux boosters · un capitaine',
         'home.h1a': 'Deux boosters.', 'home.h1b': 'Un capitaine.',
-        'home.lede': 'Captain Jumpstart se joue avec ce qui sort de deux boosters de 20 cartes : on les mélange en un deck singleton de 40, on choisit une créature comme capitaine et elle mène depuis la zone de commandement. 20 points de vie, le capitaine peut être relancé pour deux de plus à chaque fois et il n’inflige pas de dégâts de commandant.',
+        'home.lede': 'Captain Jumpstart se joue avec ce qui sort de deux boosters de 20 cartes : on les mélange en un deck singleton de 40, on choisit une créature légendaire comme capitaine et elle mène depuis la zone de commandement. 20 points de vie, le capitaine peut être relancé pour deux de plus à chaque fois et il n’inflige pas de dégâts de commandant.',
+        'home.play': 'Jouer une partie', 'home.create': 'Créer mes boosters', 'home.demo': 'Deck de démo',
+        'home.status': 'Tout est enregistré dans votre navigateur. Les cartes viennent de Scryfall.', 'home.captain': 'Capitaine',
+        'home.f1t': 'Quatre façons de créer', 'home.f1p': 'Éditeur manuel, générateur virtuel, votre collection physique et des boosters officiels importés.',
+        'home.f2t': 'Un vrai capitaine', 'home.f2p': 'Choisissez votre créature, elle part en zone de commandement et coûte {2} de plus à chaque retour.',
+        'home.f3t': 'Une analyse qui explique', 'home.f3p': 'Courbe, couleurs, rôles et mains gardables, avec des conseils concrets et des échanges en un clic.',
+        'home.f4t': 'Jouer contre l’IA', 'home.f4p': 'Champ de bataille, combat, pilotes automatiques et journal de tout ce qui se passe.',
+        'home.rules': 'Règles du format',
+        'home.stepsTitle': 'La soirée parfaite en cinq étapes',
+        'home.s1t': '1 · Générez deux boosters', 'home.s1p': 'Vingt cartes chacun, avec son thème et ses couleurs. Aucune collection requise : le générateur virtuel utilise tout Scryfall.',
+        'home.s2t': '2 · Mélangez-les', 'home.s2p': 'Quarante cartes, sans doublon hors terrains de base. Si deux boosters se chevauchent, l’appli règle le doublon et vous le dit.',
+        'home.s3t': '3 · Choisissez un capitaine', 'home.s3p': 'Une créature du deck. Elle mène depuis la zone de commandement et peut être lancée plusieurs fois : chaque retour coûte {2} de plus.',
+        'home.s4t': '4 · Analysez', 'home.s4p': 'Courbe, terrains, interaction et probabilité réelle d’une main gardable. Les conseils proposent des échanges précis.',
+        'home.s5t': '5 · Jouez et imprimez', 'home.s5p': 'Duel contre l’IA avec pilote automatique, liste à emporter et proxies à taille réelle.',
         'game.startLine': 'Capitaine : {c}. 20 points de vie. Deck de 40 cartes : 39 dans la bibliothèque et le capitaine en zone de commandement.',
         'print.footer': '40 cartes · singleton · 20 points de vie · sans dégâts de commandant. Généré avec Captain Jumpstart.',
         'fmt.eyebrow': 'Règles du format',
         'fmt.t1': 'Quarante cartes.',
         'fmt.t2': 'Aucun doublon.',
-        'fmt.lede': 'Captain Jumpstart prend le meilleur de Jumpstart et de Commander : la surprise d’ouvrir des boosters et la présence constante d’un chef. Toutes les règles de Magic : The Gathering s’appliquent, sauf celles indiquées ici.',
+        'fmt.lede': 'Captain Jumpstart mélange deux boosters de 20 cartes en un deck singleton de 40 avec un capitaine légendaire en zone de commandement. Légalité : première publication officielle le 1er janvier 2015 ou après et au moins une impression commune ; pas d’Universes Beyond, de planeswalkers, de sagas, de cartes recto-verso, de storm ni de boucles infinies. Voici les règles appliquées par ce site.',
         'fmt.r1t': 'Deux boosters · 40 cartes',
-        'fmt.r1p': 'Chaque booster contient 20 cartes. Elles sont mélangées en un seul deck de exactement 40.',
+        'fmt.r1p': 'Chaque booster contient 20 cartes (environ 8 créatures, 4 sorts et 8 terrains de base de sa couleur). Elles sont mélangées en un seul deck de exactement 40.',
         'fmt.r2t': 'Singleton',
         'fmt.r2p': 'Aucune carte ne se répète, sauf les terrains de base. Si deux boosters amènent la même, l’une des deux est remplacée.',
-        'fmt.r3t': 'Un capitaine',
-        'fmt.r3p': 'Vous choisissez une créature du deck. Elle commence en zone de commandement et ne compte pas dans la bibliothèque : vous jouez avec 39.',
-        'fmt.r4t': 'Taxe de commandement',
-        'fmt.r4p': 'Lancer le capitaine depuis la zone de commandement coûte {2} de plus pour chaque lancement précédent dans la partie.',
-        'fmt.r5t': '20 points de vie',
-        'fmt.r5p': 'On commence à 20. Vous perdez à 0 ou en piochant dans une bibliothèque vide.',
-        'fmt.r6t': 'Premier mulligan gratuit',
-        'fmt.r6p': 'La première main de 7 n’a aucune pénalité. Dès la seconde, chaque mulligan met une carte au fond.',
+        'fmt.r3t': 'Une couleur par booster',
+        'fmt.r3p': 'Chaque booster est monocolore : pas de cartes multicolores, hybrides ou incolores, sauf les terrains de base de sa couleur. Les seuls terrains autorisés sont les terrains de base de la couleur du booster, sans capacité ni fonctionnalité supplémentaire. Les symboles génériques, X et incolores ne comptent pas comme une seconde couleur.',
+        'fmt.r4t': 'Légalité des cartes',
+        'fmt.r4p': 'Seules les cartes dont la première publication officielle est le 1er janvier 2015 ou après (numérique ou papier) et qui ont au moins une impression commune. Les réimpressions ne rajeunissent pas les vieilles cartes. Pas d’Universes Beyond.',
+        'fmt.r5t': 'Types et mécaniques exclus',
+        'fmt.r5p': 'Pas de planeswalkers, de sagas, de cartes recto-verso (y compris modales), de storm ni de boucles infinies. Deux jetons au plus par résolution ; les jetons de trésor, de nourriture et de sang sont interdits. Aucune autre exclusion générale n’a été approuvée.',
+        'fmt.legalT': 'Pool légal du générateur',
+        'fmt.legalP': 'Communs uniquement, monocouleur (pas d’incolore ni de multicolore), pas de sagas ni de planeswalkers. Chaque booster vient d’un seul set et est filtré par identité de couleur.',
+        'fmt.limT': 'Limitations',
+        'fmt.limP': 'Dépend de Scryfall : si une couleur a peu de communs dans le set choisi, le booster est complété par des terrains de base. Pas de rares ni de mythiques, et le capitaine est toujours une créature (jamais un planeswalker).',
+        'fmt.r6t': '20 points de vie · premier mulligan gratuit',
+        'fmt.r6p': 'On commence à 20. On perd à 0 ou en piochant dans une bibliothèque vide. La première main de 7 n’a aucune pénalité ; dès la seconde, chaque mulligan met une carte au fond.',
         'fmt.zoneT': 'La zone de commandement',
-        'fmt.zoneP': 'Votre capitaine n’est pas dans la bibliothèque : il commence à part, visible de tous, et se lance comme n’importe quel sort en payant son coût. Quand il meurt ou est exilé, il retourne en zone de commandement et le prochain lancement coûte {2} de plus. Si votre capitaine est votre seule créature, réfléchissez avant d’attaquer.',
+        'fmt.zoneP': 'Votre capitaine légendaire n’est pas dans la bibliothèque : il commence à part, visible de tous, et se lance comme n’importe quel sort en payant son coût. Quand il meurt ou est exilé, il retourne en zone de commandement et le prochain lancement coûte {2} de plus. Le capitaine n’impose pas d’identité de couleur au deck et n’inflige pas de dégâts de commandant.',
         'fmt.zoneW': 'Le capitaine n’inflige pas de dégâts de commandant : dans ce format, c’est un chef, pas une condition de victoire alternative.',
         'fmt.goodT': 'Ce qui fait un bon capitaine',
-        'fmt.goodP': 'Pas besoin qu’il soit légendaire, mais il doit être peu cher à relancer et utile une fois votre plateau en place. Une créature à 2-3 manas avec une capacité pertinente vaut souvent mieux qu’un dragon à 7 qui n’entre qu’une fois.',
+        'fmt.goodP': 'C’est une créature légendaire du deck : elle doit apporter de la valeur seule et être peu chère à relancer, car elle revient sans cesse pour {2} de plus.',
         'fmt.g1t': 'Peu cher',
         'fmt.g1p': '2-3 manas',
         'fmt.g2t': 'Pertinent',
@@ -15818,14 +16057,16 @@ html.fmt-nocmd .row:has(#jCap),html.fmt-nocmd .panel:has(#homeBrackets){display:
         'fmt.q1': 'Et si mon capitaine meurt ?',
         'fmt.a1': 'Il retourne en zone de commandement. Vous pouvez le relancer pour son coût plus {2} par lancement précédent.',
         'fmt.q2': 'Puis-je changer de capitaine entre deux parties ?',
-        'fmt.a2': 'Oui. Le capitaine se choisit à la construction, pas pendant la partie. L’appli permet de le changer et recalcule l’analyse.',
+        'fmt.a2': 'Oui. Le capitaine se choisit à la construction, parmi les créatures légendaires des deux boosters, pas pendant la partie. L’appli permet de le changer et recalcule l’analyse.',
         'fmt.q3': 'Les terrains de base cassent-ils le singleton ?',
         'fmt.a3': 'Non. C’est la seule exception, comme dans tout format singleton. Tout le reste doit être unique.',
-        'fmt.q4': 'Combien de terrains ?',
-        'fmt.a4': 'Chaque booster en apporte 8, donc 16 est le départ normal. L’analyse vous prévient si votre courbe en veut 17 ou si une couleur est juste.',
+        'fmt.q4': 'Y a-t-il une liste de cartes interdites ?',
+        'fmt.a4': 'Aucune liste nominative définitive n’a encore été approuvée. Les noms proposés pendant la conception sont des propositions, pas des interdictions en vigueur. Aucune autre exclusion générale n’a été approuvée non plus.',
+        'fmt.brT': 'Créature légendaire',
+        'fmt.brP': 'Le capitaine doit être une créature légendaire du deck. Les planeswalkers ne sont pas valides dans ce format.',
         'fmt.cta1': 'Commencer à créer',
         'fmt.cta2': 'Voir un deck analysé',
-      }
+      },
     },
     cube: {
       es: {
@@ -15834,6 +16075,7 @@ html.fmt-nocmd .row:has(#jCap),html.fmt-nocmd .panel:has(#homeBrackets){display:
         'home.lede': 'Cube Draft Brawl se draftea de un cubo cerrado de 270 cartas: primero 4 sobres de 6 comandantes legendarios de dos colores (te quedas con uno) y después 10 sobres de 6 cartas del cubo. En cada sobre coges 1, pasas el resto al lado que toca y las dos últimas cartas se descartan: al final tienes 40 cartas. Con ellas armas 41 —40 más el comandante— respetando su identidad de color y con básicas libres. 25 vidas a dos y 30 a tres o cuatro, con mulligan gratis y sin daño de comandante.',
         'fmt.t1': 'Cuarenta y una cartas.', 'fmt.t2': 'Un comandante.',
         'fmt.lede': 'Cube Draft Brawl juega con un cubo cerrado de 270 cartas y de 2 a 4 jugadores: se draftea con sobres de 6, se elige comandante y se arma un mazo de 41 cartas. Estas son las reglas que aplica esta web.',
+        'fmt.r4t': 'Légalité des cartes', 'fmt.r4p': 'Toutes les cartes légales en Commander.', 'fmt.r5t': '25 vidas (30 a 3-4)', 'fmt.r5p': '25 vidas a dos, 30 a tres o cuatro. Pierde quien llegue a 0.', 'fmt.zoneW': 'En Cube Draft Brawl el comandante no hace daño de comandante.',
         'fmt.r1t': '41 cartas exactas', 'fmt.r1p': '40 cartas en la biblioteca más el comandante, que empieza en la zona de mando y no cuenta como parte de la biblioteca.',
         'fmt.a2': 'Diecisiete en una biblioteca de 40, más las básicas que añadas al construir con el cubo.',
         'fmt.cta1': 'Empezar un draft', 'fmt.cta2': 'Ver un mazo analizado',
@@ -15851,6 +16093,7 @@ html.fmt-nocmd .row:has(#jCap),html.fmt-nocmd .panel:has(#homeBrackets){display:
         'home.lede': 'Cube Draft Brawl is drafted from a closed 270-card cube: first four packs of six two-colour legendary commanders (you keep one), then ten packs of six cube cards. In each pack you take one, pass the rest to the next player and the last two cards are discarded: forty cards in the end. From what you picked you build 41 —forty plus the commander— inside its colour identity, with free basic lands. 25 life for two players and 30 for three or four, with a free mulligan and no commander damage.',
         'fmt.t1': 'Forty-one cards.', 'fmt.t2': 'One commander.',
         'fmt.lede': 'Cube Draft Brawl plays from a closed 270-card cube with 2 to 4 players: you draft with six-card packs, pick a commander and build a 41-card deck. These are the rules this site applies.',
+        'fmt.r4t': 'Card legality', 'fmt.r4p': 'All Commander-legal cards.', 'fmt.r5t': '25 life (30 for 3-4)', 'fmt.r5p': '25 life for two players, 30 for three or four. Lose at 0.', 'fmt.zoneW': 'In Cube Draft Brawl the commander does not deal commander damage.',
         'fmt.r1t': 'Exactly 41 cards', 'fmt.r1p': '40 cards in the library plus the commander, which starts in the command zone and is not part of the library.',
         'fmt.a2': 'Seventeen in a 40-card library, plus the basics you add while building from the cube.',
         'fmt.cta1': 'Start a draft', 'fmt.cta2': 'See an analysed deck',
@@ -15868,6 +16111,7 @@ html.fmt-nocmd .row:has(#jCap),html.fmt-nocmd .panel:has(#homeBrackets){display:
         'home.lede': 'Cube Draft Brawl se drafte d’un cube fermé de 270 cartes : d’abord quatre boosters de six commandants légendaires bicolores (vous en gardez un), puis dix boosters de six cartes du cube. À chaque booster vous en prenez une, vous passez le reste et les deux dernières cartes sont défaussées : quarante cartes au final. Avec votre sélection vous montez 41 —quarante plus le commandant— dans son identité de couleur, avec les terrains de base libres. 25 points de vie à deux et 30 à trois ou quatre, avec un mulligan gratuit et sans dégâts de commandant.',
         'fmt.t1': 'Quarante et une cartes.', 'fmt.t2': 'Un commandant.',
         'fmt.lede': 'Cube Draft Brawl se joue avec un cube fermé de 270 cartes et de 2 à 4 joueurs : on drafte avec des boosters de 6, on choisit un commandant et on monte un deck de 41 cartes. Voici les règles appliquées par ce site.',
+        'fmt.r4t': 'Légalité des cartes', 'fmt.r4p': 'Toutes les cartes légales en Commander.', 'fmt.r5t': '25 points de vie (30 à 3-4)', 'fmt.r5p': '25 points de vie à deux, 30 à trois ou quatre. On perd à 0.', 'fmt.zoneW': 'En Cube Draft Brawl le commandant n’inflige pas de dégâts de commandant.',
         'fmt.r1t': '41 cartes exactement', 'fmt.r1p': '40 cartes en bibliothèque plus le commandant, qui commence en zone de commandement et ne compte pas dans la bibliothèque.',
         'fmt.a2': 'Dix-sept dans une bibliothèque de 40, plus les terrains de base ajoutés à la construction.',
         'fmt.cta1': 'Lancer un draft', 'fmt.cta2': 'Voir un deck analysé',
@@ -15887,6 +16131,7 @@ html.fmt-nocmd .row:has(#jCap),html.fmt-nocmd .panel:has(#homeBrackets){display:
         'home.lede': 'SuperBrawl se draftea con sobres de seis cartas: coges una, pasas el resto y las dos últimas de cada sobre se descartan. Después de diez sobres tienes cuarenta cartas; eliges comandante aparte y juegas con esas cuarenta en la biblioteca y él en la zona de mando. 25 vidas, sin daño de comandante y mulligan gratis.',
         'fmt.t1': 'Cuarenta y una cartas.', 'fmt.t2': 'Un comandante.',
         'fmt.lede': 'SuperBrawl se draftea con sobres de seis cartas: coges una, pasas el resto y las dos últimas de cada sobre se descartan. Diez sobres dejan cuarenta cartas, y el comandante se elige aparte. Estas son las reglas que aplica esta web.',
+        'fmt.r4t': 'Légalité des cartes', 'fmt.r4p': 'Toutes les cartes légales en Commander.', 'fmt.r5t': '25 vidas', 'fmt.r5p': 'Se empieza a 25. Pierde quien llegue a 0.', 'fmt.zoneW': 'En SuperBrawl el comandante no hace daño de comandante.',
         'fmt.r1t': '40 cartas + comandante', 'fmt.r1p': 'Cuarenta cartas drafteadas en la biblioteca más el comandante, que empieza en la zona de mando y no cuenta como parte de la biblioteca.',
         'fmt.a2': 'Diecisiete en un mazo de 40, contando las básicas que añadas al construir.',
         'fmt.cta1': 'Empezar un draft', 'fmt.cta2': 'Ver un mazo analizado',
@@ -15904,6 +16149,7 @@ html.fmt-nocmd .row:has(#jCap),html.fmt-nocmd .panel:has(#homeBrackets){display:
         'home.lede': 'SuperBrawl is drafted with six-card packs: pick one, pass the rest and the last two cards of every pack are discarded. After ten packs you have forty cards; the commander is picked separately and you play those forty in the library with the commander in the command zone. 25 life, no commander damage and a free mulligan.',
         'fmt.t1': 'Forty-one cards.', 'fmt.t2': 'One commander.',
         'fmt.lede': 'SuperBrawl is drafted with six-card packs: pick one, pass the rest and the last two cards of every pack are discarded. Ten packs leave forty cards, and the commander is picked separately. These are the rules this site applies.',
+        'fmt.r4t': 'Card legality', 'fmt.r4p': 'All Commander-legal cards.', 'fmt.r5t': '25 life', 'fmt.r5p': 'You start at 25. Lose at 0.', 'fmt.zoneW': 'In SuperBrawl the commander does not deal commander damage.',
         'fmt.r1t': '40 cards + commander', 'fmt.r1p': 'Forty drafted cards in the library plus the commander, which starts in the command zone and is not part of the library.',
         'fmt.a2': 'Seventeen in a 40-card deck, counting the basics you add while building.',
         'fmt.cta1': 'Start a draft', 'fmt.cta2': 'See an analysed deck',
@@ -15921,6 +16167,7 @@ html.fmt-nocmd .row:has(#jCap),html.fmt-nocmd .panel:has(#homeBrackets){display:
         'home.lede': 'SuperBrawl se drafte avec des boosters de six cartes : vous en prenez une, passez le reste et les deux dernières de chaque booster sont défaussées. Après dix boosters vous avez quarante cartes ; le commandant se choisit à part et vous jouez ces quarante en bibliothèque avec lui en zone de commandement. 25 points de vie, sans dégâts de commandant et mulligan gratuit.',
         'fmt.t1': 'Quarante et une cartes.', 'fmt.t2': 'Un commandant.',
         'fmt.lede': 'SuperBrawl se drafte avec des boosters de six cartes : vous en prenez une, passez le reste et les deux dernières de chaque booster sont défaussées. Dix boosters laissent quarante cartes, et le commandant se choisit à part. Voici les règles appliquées par ce site.',
+        'fmt.r4t': 'Légalité des cartes', 'fmt.r4p': 'Toutes les cartes légales en Commander.', 'fmt.r5t': '25 points de vie', 'fmt.r5p': 'On commence à 25. On perd à 0.', 'fmt.zoneW': 'En SuperBrawl le commandant n’inflige pas de dégâts de commandant.',
         'fmt.r1t': '40 cartes + commandant', 'fmt.r1p': 'Quarante cartes draftées en bibliothèque plus le commandant, qui commence en zone de commandement et ne compte pas dans la bibliothèque.',
         'fmt.a2': 'Dix-sept dans un deck de 40, en comptant les terrains de base ajoutés à la construction.',
         'fmt.cta1': 'Lancer un draft', 'fmt.cta2': 'Voir un deck analysé',
