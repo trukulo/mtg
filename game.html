@@ -456,6 +456,8 @@ html.fmt-nocmd #jAiCmd,html.fmt-nocmd #jCmdDmg,html.fmt-nocmd .cmczdmg{display:n
     <div class="rule"><b data-i18n="fmt.r6t">Mulligan</b><span data-i18n="fmt.r6p">Mulligan de Londres: barajas de nuevo 7, robas 7 y devuelves una carta al fondo de la biblioteca por cada mulligan.</span></div>
     <div class="rule captain-only"><b data-i18n="fmt.legalT">Pool legal del generador</b><span data-i18n="fmt.legalP">Solo comunes, monocolor (sin incoloras ni multicolor), sin sagas ni planeswalkers. Cada sobre sale de un único set y se filtra por identidad de color.</span></div>
     <div class="rule captain-only"><b data-i18n="fmt.limT">Limitaciones</b><span data-i18n="fmt.limP">Depende de Scryfall: si un color tiene pocas comunes en el set elegido, el sobre se completa con básicas. No hay raras ni míticas, y el capitán es siempre una criatura (nunca un planeswalker).</span></div>
+    <div class="rule captain-only"><b data-i18n="fmt.bo3t">Mejor de tres</b><span data-i18n="fmt.bo3p">Las dos primeras partidas usan combinaciones sorteadas y no puedes repetir pareja de colores. Si hace falta una tercera, eliges tus colores en secreto y los reveláis a la vez.</span></div>
+    <div class="rule captain-only"><b data-i18n="fmt.mpT">Multijugador (3-4)</b><span data-i18n="fmt.mpP">Cada jugador empieza con 25 vidas. Todos eligen y anuncian su capitán a la vez, se puede atacar a cualquier rival y todos roban en su primer turno (incluido el primero). Gana el último en pie; no hay mejor de tres.</span></div>
   </div>
   <div class="grid g2" style="margin-top:8px">
     <div class="panel">
@@ -873,6 +875,8 @@ const I18N={
     'fmt.r6t':'Mulligan de Londres','fmt.r6p':'Cada cambio de mano devuelve una carta al fondo de la biblioteca.',
     'fmt.legalT':'Pool legal del generador','fmt.legalP':'Solo comunes, monocolor (sin incoloras ni multicolor), sin sagas ni planeswalkers. Cada sobre sale de un único set y se filtra por identidad de color.',
     'fmt.limT':'Limitaciones','fmt.limP':'Depende de Scryfall: si un color tiene pocas comunes en el set elegido, el sobre se completa con básicas. No hay raras ni míticas, y el capitán es siempre una criatura (nunca un planeswalker).',
+    'fmt.bo3t':'Mejor de tres','fmt.bo3p':'Las dos primeras partidas usan combinaciones sorteadas y no puedes repetir pareja de colores. Si hace falta una tercera, eliges tus colores en secreto y los reveláis a la vez.',
+    'fmt.mpT':'Multijugador (3-4)','fmt.mpP':'Cada jugador empieza con 25 vidas. Todos eligen y anuncian su capitán a la vez, se puede atacar a cualquier rival y todos roban en su primer turno (incluido el primero). Gana el último en pie; no hay mejor de tres.',
     'fmt.zoneT':'La zona de mando',
     'fmt.zoneP':'Tu capitán no está en la biblioteca: empieza aparte, visible para todos, y se lanza como cualquier hechizo pagando su coste. Cuando muere o es exiliado, vuelve a la zona de mando y el siguiente lanzamiento cuesta {2} más. Si tu capitán es tu única criatura, piénsalo dos veces antes de atacar.',
     'fmt.zoneW':'El capitán no hace daño de comandante: en este formato es un líder, no una condición de victoria alterna.',
@@ -980,6 +984,8 @@ const I18N={
     'fmt.r6t':'London mulligan','fmt.r6p':'Every new hand puts one card on the bottom of the library, starting with the first.',
     'fmt.legalT':'Legal pool for the generator','fmt.legalP':'Commons only, monocolor (no colorless, no multicolor), no sagas, no planeswalkers. Each pack comes from a single set and is filtered by colour identity.',
     'fmt.limT':'Limitations','fmt.limP':'Depends on Scryfall: if a colour has few commons in the chosen set, the pack is padded with basics. No rares or mythics, and the captain is always a creature (never a planeswalker).',
+    'fmt.bo3t':'Best of three','fmt.bo3p':'The first two games use random combinations and you cannot repeat a colour pair. If a third is needed, you pick your colours in secret and reveal them at the same time.',
+    'fmt.mpT':'Multiplayer (3-4)','fmt.mpP':'Each player starts at 25 life. Everyone chooses and announces their captain at the same time, you may attack any rival and everyone draws on their first turn (including the first player). Last player standing wins; no best of three.',
     'fmt.zoneT':'The command zone','fmt.zoneP':'Your captain is not in the library: it starts aside, visible to everyone, and is cast like any spell by paying its cost. When it dies or is exiled it returns to the command zone and the next cast costs {2} more. If your captain is your only creature, think twice before attacking.',
     'fmt.zoneW':'The captain does not deal commander damage: in this format it is a leader, not an alternate win condition.',
     'fmt.goodT':'What makes a good captain','fmt.goodP':'It does not need to be legendary, but it should be cheap to recast and useful once your board is set. A 2-3 mana creature with a relevant ability usually beats a 7-mana dragon that only shows up once.',
@@ -1086,6 +1092,8 @@ const I18N={
     'fmt.r6t':'Mulligan de Londres','fmt.r6p':'Chaque nouvelle main met une carte au fond de la bibliothèque.',
     'fmt.legalT':'Pool légal du générateur','fmt.legalP':'Communs uniquement, monocouleur (pas d’incolore ni de multicolore), pas de sagas ni de planeswalkers. Chaque booster vient d’un seul set et est filtré par identité de couleur.',
     'fmt.limT':'Limitations','fmt.limP':'Dépend de Scryfall : si une couleur a peu de communs dans le set choisi, le booster est complété par des terrains de base. Pas de rares ni de mythiques, et le capitaine est toujours une créature (jamais un planeswalker).',
+    'fmt.bo3t':'Au meilleur des trois','fmt.bo3p':'Les deux premières parties utilisent des combinaisons tirées au sort et vous ne pouvez pas répéter une paire de couleurs. S’il faut une troisième, vous choisissez vos couleurs en secret et les révélez en même temps.',
+    'fmt.mpT':'Multijoueur (3-4)','fmt.mpP':'Chaque joueur commence à 25 points de vie. Tout le monde choisit et annonce son capitaine en même temps, on peut attaquer n’importe quel rival et tous piochent lors de leur premier tour (y compris le premier joueur). Le dernier survivant gagne ; pas de meilleur des trois.',
     'fmt.zoneT':'La zone de commandement','fmt.zoneP':'Votre capitaine n’est pas dans la bibliothèque : il commence à part, visible de tous, et se lance comme n’importe quel sort en payant son coût. Quand il meurt ou est exilé, il retourne en zone de commandement et le prochain lancement coûte {2} de plus. Si votre capitaine est votre seule créature, réfléchissez avant d’attaquer.',
     'fmt.zoneW':'Le capitaine n’inflige pas de dégâts de commandant : dans ce format, c’est un chef, pas une condition de victoire alternative.',
     'fmt.goodT':'Ce qui fait un bon capitaine','fmt.goodP':'Pas besoin qu’il soit légendaire, mais il doit être peu cher à relancer et utile une fois votre plateau en place. Une créature à 2-3 manas avec une capacité pertinente vaut souvent mieux qu’un dragon à 7 qui n’entre qu’une fois.',
@@ -15906,6 +15914,10 @@ html.fmt-nocmd .row:has(#jCap),html.fmt-nocmd .panel:has(#homeBrackets){display:
         'fmt.legalP': 'Solo comunes, monocolor (sin incoloras ni multicolor), sin sagas ni planeswalkers. Cada sobre sale de un único set y se filtra por identidad de color.',
         'fmt.limT': 'Limitaciones',
         'fmt.limP': 'Depende de Scryfall: si un color tiene pocas comunes en el set elegido, el sobre se completa con básicas. No hay raras ni míticas, y el capitán es siempre una criatura (nunca un planeswalker).',
+        'fmt.bo3t': 'Mejor de tres',
+        'fmt.bo3p': 'Las dos primeras partidas usan combinaciones sorteadas y no puedes repetir pareja de colores. Si hace falta una tercera, eliges tus colores en secreto y los reveláis a la vez.',
+        'fmt.mpT': 'Multijugador (3-4)',
+        'fmt.mpP': 'Cada jugador empieza con 25 vidas. Todos eligen y anuncian su capitán a la vez, se puede atacar a cualquier rival y todos roban en su primer turno (incluido el primero). Gana el último en pie; no hay mejor de tres.',
         'fmt.r6t': '20 vidas · primer mulligan gratis',
         'fmt.r6p': 'Se empieza a 20. Pierde quien llegue a 0 o intente robar con la biblioteca vacía. La primera tirada de 7 no tiene penalización; a partir de la segunda, cada mulligan devuelve una carta al fondo.',
         'fmt.zoneT': 'La zona de mando',
@@ -15972,6 +15984,10 @@ html.fmt-nocmd .row:has(#jCap),html.fmt-nocmd .panel:has(#homeBrackets){display:
         'fmt.legalP': 'Commons only, monocolor (no colorless, no multicolor), no sagas, no planeswalkers. Each pack comes from a single set and is filtered by colour identity.',
         'fmt.limT': 'Limitations',
         'fmt.limP': 'Depends on Scryfall: if a colour has few commons in the chosen set, the pack is padded with basics. No rares or mythics, and the captain is always a creature (never a planeswalker).',
+        'fmt.bo3t': 'Best of three',
+        'fmt.bo3p': 'The first two games use random combinations and you cannot repeat a colour pair. If a third is needed, you pick your colours in secret and reveal them at the same time.',
+        'fmt.mpT': 'Multiplayer (3-4)',
+        'fmt.mpP': 'Each player starts at 25 life. Everyone chooses and announces their captain at the same time, you may attack any rival and everyone draws on their first turn (including the first player). Last player standing wins; no best of three.',
         'fmt.r6t': '20 life · first mulligan free',
         'fmt.r6p': 'Start at 20. You lose at 0 or when you try to draw from an empty library. The first seven has no penalty; from the second on, each mulligan puts one card on the bottom.',
         'fmt.zoneT': 'The command zone',
@@ -16038,6 +16054,10 @@ html.fmt-nocmd .row:has(#jCap),html.fmt-nocmd .panel:has(#homeBrackets){display:
         'fmt.legalP': 'Communs uniquement, monocouleur (pas d’incolore ni de multicolore), pas de sagas ni de planeswalkers. Chaque booster vient d’un seul set et est filtré par identité de couleur.',
         'fmt.limT': 'Limitations',
         'fmt.limP': 'Dépend de Scryfall : si une couleur a peu de communs dans le set choisi, le booster est complété par des terrains de base. Pas de rares ni de mythiques, et le capitaine est toujours une créature (jamais un planeswalker).',
+        'fmt.bo3t': 'Au meilleur des trois',
+        'fmt.bo3p': 'Les deux premières parties utilisent des combinaisons tirées au sort et vous ne pouvez pas répéter une paire de couleurs. S’il faut une troisième, vous choisissez vos couleurs en secret et les révélez en même temps.',
+        'fmt.mpT': 'Multijoueur (3-4)',
+        'fmt.mpP': 'Chaque joueur commence à 25 points de vie. Tout le monde choisit et annonce son capitaine en même temps, on peut attaquer n’importe quel rival et tous piochent lors de leur premier tour (y compris le premier joueur). Le dernier survivant gagne ; pas de meilleur des trois.',
         'fmt.r6t': '20 points de vie · premier mulligan gratuit',
         'fmt.r6p': 'On commence à 20. On perd à 0 ou en piochant dans une bibliothèque vide. La première main de 7 n’a aucune pénalité ; dès la seconde, chaque mulligan met une carte au fond.',
         'fmt.zoneT': 'La zone de commandement',
