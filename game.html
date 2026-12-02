@@ -396,7 +396,7 @@ html.fmt-nocmd #jAiCmd,html.fmt-nocmd #jCmdDmg,html.fmt-nocmd .cmczdmg{display:n
     <button data-go="imprimir" data-i18n="nav.print">Imprimir</button>
   </nav>
   <div class="langsw" id="langSw" aria-label="Language">
-    <button data-lang="es">ES</button><button data-lang="en">EN</button><button data-lang="fr">FR</button>
+    <button data-lang="es" title="Español" aria-label="Español"><svg class="fl" viewBox="0 0 24 16" width="18" height="12" aria-hidden="true"><rect width="24" height="16" fill="#c60b1e"/><rect y="4" width="24" height="8" fill="#ffc400"/></svg></button><button data-lang="en" title="English" aria-label="English"><svg class="fl" viewBox="0 0 24 16" width="18" height="12" aria-hidden="true"><rect width="24" height="16" fill="#012169"/><path d="M0 0l24 16M24 0L0 16" stroke="#fff" stroke-width="3.4"/><path d="M0 0l24 16M24 0L0 16" stroke="#c8102e" stroke-width="1.6"/><path d="M12 0v16M0 8h24" stroke="#fff" stroke-width="5"/><path d="M12 0v16M0 8h24" stroke="#c8102e" stroke-width="3"/></svg></button><button data-lang="fr" title="Français" aria-label="Français"><svg class="fl" viewBox="0 0 24 16" width="18" height="12" aria-hidden="true"><rect width="8" height="16" fill="#0055a4"/><rect x="8" width="8" height="16" fill="#fff"/><rect x="16" width="8" height="16" fill="#ef4135"/></svg></button>
   </div>
   <div class="langsel" data-i18n-title="cl.title" title="Idioma de las cartas"><select id="cardLang" aria-label="Card language"><option value="auto" data-i18n="cl.auto">Cartas: auto</option><option value="es" data-i18n="cl.es">Cartas: ES</option><option value="en" data-i18n="cl.en">Cartas: EN</option><option value="fr" data-i18n="cl.fr">Cartas: FR</option></select></div>
 </header>
@@ -6851,20 +6851,32 @@ async function startGame(myDeck,oppDeck,mode){
   try{if(myDeck&&myDeck.basicArtLang){CLANG=myDeck.basicArtLang;try{localStorage.setItem('cj2_cardlang',CLANG)}catch(e){}const _cs=document.getElementById('cardLang');if(_cs)_cs.value=CLANG}}catch(e){}
   try{const _pk='mtgb_games_v1';localStorage.setItem(_pk,String((+localStorage.getItem(_pk)||0)+1))}catch(e){}
   await ensureBasics();
-  await ensureDeckBasics(myDeck);await ensureDeckBasics(oppDeck);
-  await ensureDeckLands(myDeck);await ensureDeckLands(oppDeck);
+  /* El draft de 3-4 jugadores deja sus mazos en window.__ffaDecks: cada asiento
+     juega el suyo en vez de repetir el de la IA 2. Sin mazos extra se mantiene la
+     mesa de 4 de siempre (el rival repetido). */
+  const ffaExtra=(window.__ffaDecks||[]).filter(Boolean);
+  /* Solo espera el arte de las básicas. `ensureDeckLands` hace una búsqueda de
+     Scryfall por tierra (6,3 s medidos con una sola) y retrasaba la mesa 10-20 s
+     después del draft; las tierras se piden en segundo plano y repintan al llegar. */
+  await Promise.all([myDeck,oppDeck].concat(ffaExtra).map(d=>ensureDeckBasics(d)));
+  Promise.all([myDeck,oppDeck].concat(ffaExtra).map(d=>ensureDeckLands(d)))
+    .then(()=>{try{if(G.you&&!G.over)renderBoard()}catch(e){}})
+    .catch(()=>{});
+  const seatName=(d,n)=>{let s='';try{const q=String((d&&d.name)||'').split(' · ');if(q.length>2)s=q[1]}catch(e){}return s||(t('gp.ai')+' '+n)};
   if(is4){
     G.mode='brawl4';
-    G.seats=[
-      mkPlayer(t('log.you'),myDeck,0),
-      mkPlayer(t('gp.ai')+' 2',oppDeck,1),
-      mkPlayer(t('gp.ai')+' 3',oppDeck,2),
-      mkPlayer(t('gp.ai')+' 4',oppDeck,3)
-    ];
+    const seats=[mkPlayer(t('log.you'),myDeck,0),mkPlayer(seatName(oppDeck,2),oppDeck,1)];
+    if(ffaExtra.length){
+      for(let fe=0;fe<ffaExtra.length;fe++)seats.push(mkPlayer(seatName(ffaExtra[fe],fe+3),ffaExtra[fe],2+fe));
+    }else{
+      seats.push(mkPlayer(t('gp.ai')+' 3',oppDeck,2),mkPlayer(t('gp.ai')+' 4',oppDeck,3));
+    }
+    G.seats=seats;
     G.you=G.seats[0];
     G.active=0;
     G.ai=G.seats[1];
-    G.alive=[true,true,true,true];
+    G.alive=seats.map(()=>true);
+    window.__forceFFA=false;   /* la vida ya está repartida */
   } else {
     G.mode='duel';
     G.seats=[mkPlayer(t('log.you'),myDeck,0),mkPlayer(t('gp.ai'),oppDeck,1)];
@@ -7560,7 +7572,39 @@ $('#jStart').onclick=()=>{
   const mine=comboDeck(cs[i]), opp=comboDeck(cs[j]||cs[0]);
   const cap=comboCaptain(cs[i],mine);
   if(cap&&mine.cards.includes(cap))mine.captain=cap;
-  startGame(mine,opp);
+  /* cubo a 3-4: cubedraft.html pasa ?players=N y ?p3=/?p4= con los otros mazos
+     drafteados; la mesa arranca como FFA con un asiento por mazo. */
+  const jq=new URLSearchParams(location.search);
+  const wantP=+jq.get('players')||0;
+  const extraDecks=[];
+  if(wantP>=3)['p3','p4'].forEach(k=>{
+    const id=jq.get(k);if(!id)return;
+    const ci=cs.findIndex(c=>String(c.a.id)===String(id));if(ci<0)return;
+    const d=comboDeck(cs[ci]), cc=comboCaptain(cs[ci],d);
+    if(cc&&d.cards.includes(cc))d.captain=cc;
+    extraDecks.push(d);
+  });
+  window.__ffaDecks=extraDecks;
+  /* la mesa de 3-4 juega a 30 vidas (lifeFFA) y el selector lo refleja */
+  window.__forceFFA=wantP>=3;
+  const jf=$('#jFormat');if(jf&&wantP>=3)jf.value='brawl4';
+  /* la mesa tarda (arte de Scryfall): aviso y botón deshabilitado para que no se
+     pueda arrancar dos partidas con dos clics seguidos. */
+  const st0=$('#jSetupStatus'),stTxt=st0?st0.textContent:'';
+  const sb=$('#jStart');if(sb)sb.disabled=true;
+  if(st0)st0.textContent=t('gp.preparing');
+  const pr=startGame(mine,opp,wantP>=3?'brawl4':undefined);
+  const startDone=()=>{if(sb)sb.disabled=false;if(st0)st0.textContent=stTxt};
+  /* el aviso se quita cuando la mesa ya está en pantalla (startGame espera al
+     mulligan, así que su promesa no sirve como señal de «listo»). */
+  let waited=0;
+  const startWatch=setInterval(()=>{
+    waited+=250;
+    let hidden=false;
+    try{hidden=getComputedStyle($('#jSetup')).display==='none'}catch(e){}
+    if(hidden||waited>=30000){clearInterval(startWatch);startDone()}
+  },250);
+  if(pr&&typeof pr.then==='function')pr.then(()=>{clearInterval(startWatch);startDone()},()=>{clearInterval(startWatch);startDone()});
   toast(t('game.started',{c:mine.captain?cardName(cardOf(mine.captain)):t('deck.none')}));
 };
 $('#jMullKeep').onclick=()=>{
@@ -7614,32 +7658,10 @@ function backUrl(u){
 }
 
 function printWindow(html,openedWindow){
-  /* La ventana debe abrirse directamente desde el clic del usuario, antes de cualquier await. */
-  const w=openedWindow||window.open('','_blank');
+  /* Abrir, escribir, esperar imágenes/fuentes e imprimir vive en js/print_sheet.js, que
+     comparten este tablero y cubedraft.html (los proxies del cubo). */
+  const w=window.openPrintSheet?window.openPrintSheet(html,openedWindow):null;
   if(!w){toast(t('print.popups'));return null}
-  w.document.open();w.document.write(html);w.document.close();
-  let done=false;
-  const fire=()=>{if(done)return;done=true;try{w.focus();w.print()}catch(e){}};
-  /* no se lanza el diálogo hasta que las 9 cartas de cada hoja tienen su imagen */
-  const whenReady=()=>{
-    let imgs=[];
-    try{imgs=[...w.document.images]}catch(e){}
-    const waits=imgs.map(im=>{
-      if(im.complete)return Promise.resolve();
-      return new Promise(r=>{
-        im.addEventListener('load',r,{once:true});
-        im.addEventListener('error',r,{once:true});
-      });
-    });
-    Promise.all(waits).then(()=>{
-      let fonts=Promise.resolve();
-      try{if(w.document.fonts&&w.document.fonts.ready)fonts=w.document.fonts.ready}catch(e){}
-      fonts.then(()=>setTimeout(fire,120),()=>setTimeout(fire,120));
-    },()=>setTimeout(fire,120));
-  };
-  if(w.document.readyState==='complete')whenReady();
-  else w.addEventListener('load',whenReady);
-  setTimeout(fire,12000);   /* tope: nunca dejar la ventana sin imprimir */
   return w;
 }
 
@@ -14225,7 +14247,7 @@ setTimeout(()=>{if(typeof cmdBackfillBasicArt==='function')cmdBackfillBasicArt()
 <script id="zoom-any" src="js/zoom_any.js"></script>
 <style id="lib-gy-css">@import url("css/lib_gy.css?v=20261127c");</style>
 <script id="lib-gy" src="js/lib_gy.js?v=20261127c"></script>
-<script id="forge-compat" src="js/forge_compat.js?v=20261130j"></script>
+<script id="forge-compat" src="js/forge_compat.js?v=20261201a"></script>
   <script id="net-cache" src="js/net_cache.js"></script>
 <script id="play-bridge" src="js/play_bridge.js"></script>
 <style id="block-arena-css">@import url("css/block_arena.css?v=20261127j");</style>
@@ -15042,7 +15064,8 @@ body.playing #soloBar{display:flex}
 </script>
 
 <style id="rules-core-css">@import url("css/rules_core.css?v=20261130h");</style>
-<script id="rules-core" src="js/rules_core.js?v=20261201h"></script>
+<script id="rules-core" src="js/rules_core.js?v=20261201i"></script>
+<script src="js/print_sheet.js?v=20261201a"></script>
 <script src="js/sfx.js?v=20261201c"></script>
 <script id="aura-rules">
 /* aura-rules · auras: anexar, efecto estático del huésped y muerte del aura
@@ -15346,21 +15369,147 @@ html.fmt-nocmd .row:has(#jCap),html.fmt-nocmd .panel:has(#homeBrackets){display:
         'home.h1a': 'Cien cartas.', 'home.h1b': 'Un comandante.',
         'home.lede': 'Commander es el formato construido más jugado de Magic: eliges una criatura legendaria como comandante, la llevas en la zona de mando y construyes a su alrededor un mazo singleton de 100 cartas que respeta su identidad de color. Aquí puedes generarlo, analizarlo, jugarlo contra la IA e imprimirlo.',
         'game.startLine': 'Comandante: {c}. 40 vidas. Mazo de 100 cartas.',
-        'print.footer': '100 cartas · singleton · 40 vidas. Generado con Commander.'
+        'print.footer': '100 cartas · singleton · 40 vidas. Generado con Commander.',
+        'fmt.eyebrow': 'Reglas del formato',
+        'fmt.t1': 'Cien cartas.',
+        'fmt.t2': 'Un comandante.',
+        'fmt.lede': 'Commander (EDH) es un formato oficial de Magic: The Gathering. Estas son las reglas que aplica esta web, tomadas de la lista oficial de reglas de Commander y de la guía de brackets de Wizards of the Coast.',
+        'fmt.r1t': '100 cartas exactas',
+        'fmt.r1p': '99 cartas en la biblioteca más el comandante, que empieza en la zona de mando y no cuenta como parte de la biblioteca.',
+        'fmt.r2t': 'Singleton',
+        'fmt.r2p': 'No se repite ninguna carta salvo las tierras básicas (y las cartas que digan expresamente lo contrario).',
+        'fmt.r3t': 'Identidad de color',
+        'fmt.r3p': 'Toda carta del mazo debe caber en la identidad de color del comandante: los símbolos de maná de su coste y de su texto.',
+        'fmt.r4t': '40 vidas y daño de comandante',
+        'fmt.r4p': 'Se empieza a 40. Un comandante que haga 21 puntos de daño de combate a un jugador lo elimina, aunque su vida sea alta.',
+        'fmt.r5t': 'Impuesto de mando',
+        'fmt.r5p': 'Cada vez que lanzas el comandante desde la zona de mando cuesta {2} más que la anterior. Si muere o es exiliado, vuelve a la zona.',
+        'fmt.r6t': 'Mulligan',
+        'fmt.r6p': 'Mulligan de Londres con la primera tirada gratis: barajas de nuevo 7, robas 7 y devuelves una carta al fondo por cada mulligan a partir del segundo.',
+        'fmt.zoneT': 'La zona de mando',
+        'fmt.zoneP': 'Tu comandante está siempre visible y disponible: puedes lanzarlo desde la zona de mando como si estuviera en tu mano. Cuando cambia de zona (muere, es exiliado, vuelve a la mano o a la biblioteca) regresa a la zona de mando. El impuesto de mando se acumula por cada lanzamiento anterior, no por cada muerte.',
+        'fmt.zoneW': 'En duelo 1v1 se aplica igual el daño de comandante a 21. En mesas de 3-4 jugadores el último en pie gana.',
+        'fmt.goodT': 'Qué hace bueno a un comandante',
+        'fmt.goodP': 'Que aporte valor por sí solo y que su identidad de color te deje construir un plan coherente. Un comandante barato vuelve una y otra vez; uno caro tiene que justificar cada lanzamiento.',
+        'fmt.g1t': 'Barato',
+        'fmt.g1p': '3-5 maná',
+        'fmt.g2t': 'Con motor',
+        'fmt.g2p': 'Robar, ramp o fichas',
+        'fmt.g3t': 'Resistente',
+        'fmt.g3p': 'Protegido o difícil de matar',
+        'fmt.g4t': 'Con plan',
+        'fmt.g4p': 'Que el mazo lo aproveche',
+        'fmt.faqT': 'Dudas razonables',
+        'fmt.q1': '¿Puedo repetir tierras básicas?',
+        'fmt.a1': 'Sí, y solo las básicas. Las tierras no básicas son singleton como cualquier otra carta.',
+        'fmt.q2': '¿Cuántas tierras lleva un mazo?',
+        'fmt.a2': 'Entre 36 y 38 en un mazo normal, y menos si la curva es muy baja y llevas mucha aceleración. El análisis te dice cuántas pide el tuyo.',
+        'fmt.q3': '¿Qué es un Game Changer?',
+        'fmt.a3': 'Una lista cerrada de cartas muy eficientes que Wizards usa para describir los brackets. Los brackets 1 y 2 no llevan ninguna, el 3 admite hasta tres, el 4 no tiene límite y el 5 es cEDH.',
+        'fmt.q4': '¿El bracket es una regla?',
+        'fmt.a4': 'Es una guía de mesa, no una regla de legalidad: sirve para que todos jueguen partidas parecidas. La app lo estima y te deja fijarlo al crear el mazo, pero nunca te impide jugar.',
+        'fmt.cta1': 'Construir mi primer mazo',
+        'fmt.cta2': 'Ver un mazo analizado',
+        'fmt.brT': 'Los cinco brackets',
+        'fmt.brP': 'Desde febrero de 2025 Commander se describe con cinco niveles. El bracket no cambia la legalidad: describe la intensidad esperada de la partida.',
       },
       en: {
         'home.eyebrow': 'Official format · 100 cards · singleton',
         'home.h1a': 'One hundred cards.', 'home.h1b': 'One commander.',
         'home.lede': 'Commander is Magic’s most played constructed format: pick a legendary creature as your commander, keep it in the command zone and build a 100-card singleton deck around it that respects its colour identity. Here you can generate it, analyse it, play it against the AI and print it.',
         'game.startLine': 'Commander: {c}. 40 life. 100-card deck.',
-        'print.footer': '100 cards · singleton · 40 life. Generated with Commander.'
+        'print.footer': '100 cards · singleton · 40 life. Generated with Commander.',
+        'fmt.eyebrow': 'Format rules',
+        'fmt.t1': 'One hundred cards.',
+        'fmt.t2': 'One commander.',
+        'fmt.lede': 'Commander (EDH) is an official Magic: The Gathering format. These are the rules this site applies, taken from the official Commander rules and Wizards of the Coast’s bracket guidance.',
+        'fmt.r1t': 'Exactly 100 cards',
+        'fmt.r1p': '99 cards in the library plus the commander, which starts in the command zone and is not part of the library.',
+        'fmt.r2t': 'Singleton',
+        'fmt.r2p': 'No card repeats except basic lands (and cards that explicitly say otherwise).',
+        'fmt.r3t': 'Colour identity',
+        'fmt.r3p': 'Every card must fit the commander’s colour identity: the mana symbols in its cost and its rules text.',
+        'fmt.r4t': '40 life and commander damage',
+        'fmt.r4p': 'You start at 40. A commander that deals 21 combat damage to a player eliminates them, however high their life total.',
+        'fmt.r5t': 'Command tax',
+        'fmt.r5p': 'Each time you cast your commander from the command zone it costs {2} more than the last time. If it dies or is exiled, it returns to the command zone.',
+        'fmt.r6t': 'Mulligan',
+        'fmt.r6p': 'London mulligan with the first one free: shuffle and draw 7, then put one card on the bottom for each mulligan from the second on.',
+        'fmt.zoneT': 'The command zone',
+        'fmt.zoneP': 'Your commander is always visible and available: you may cast it from the command zone as though it were in your hand. Whenever it changes zones (dies, is exiled, returns to hand or library) it goes back to the command zone. Command tax stacks per previous cast, not per death.',
+        'fmt.zoneW': 'In 1v1 the 21 commander damage rule applies the same way. At tables of 3-4 players, the last one standing wins.',
+        'fmt.goodT': 'What makes a good commander',
+        'fmt.goodP': 'It provides value on its own and its colour identity lets you build a coherent plan. A cheap commander keeps coming back; an expensive one has to justify every cast.',
+        'fmt.g1t': 'Cheap',
+        'fmt.g1p': '3-5 mana',
+        'fmt.g2t': 'An engine',
+        'fmt.g2p': 'Draw, ramp or tokens',
+        'fmt.g3t': 'Resilient',
+        'fmt.g3p': 'Protected or hard to kill',
+        'fmt.g4t': 'With a plan',
+        'fmt.g4p': 'The deck uses it',
+        'fmt.faqT': 'Reasonable questions',
+        'fmt.q1': 'Can I repeat basic lands?',
+        'fmt.a1': 'Yes, and only basics. Nonbasic lands are singleton like any other card.',
+        'fmt.q2': 'How many lands does a deck run?',
+        'fmt.a2': '36 to 38 in a normal deck, fewer with a very low curve and lots of acceleration. The analysis tells you what yours wants.',
+        'fmt.q3': 'What is a Game Changer?',
+        'fmt.a3': 'A closed list of very efficient cards Wizards uses to describe brackets. Brackets 1 and 2 run none, bracket 3 allows up to three, bracket 4 has no limit and bracket 5 is cEDH.',
+        'fmt.q4': 'Is the bracket a rule?',
+        'fmt.a4': 'It is table guidance, not a legality rule: it keeps everyone in a similar game. The app estimates it and lets you set it when you build the deck, but never stops you playing.',
+        'fmt.cta1': 'Build my first deck',
+        'fmt.cta2': 'See an analysed deck',
+        'fmt.brT': 'The five brackets',
+        'fmt.brP': 'Since February 2025 Commander is described with five levels. The bracket does not change legality: it describes the expected intensity of the game.',
       },
       fr: {
         'home.eyebrow': 'Format officiel · 100 cartes · singleton',
         'home.h1a': 'Cent cartes.', 'home.h1b': 'Un commandant.',
         'home.lede': 'Commander est le format construit le plus joué de Magic : choisissez une créature légendaire comme commandant, gardez-la dans la zone de commandement et construisez autour d’elle un deck singleton de 100 cartes qui respecte son identité de couleur. Ici, vous pouvez le générer, l’analyser, le jouer contre l’IA et l’imprimer.',
         'game.startLine': 'Commandant : {c}. 40 points de vie. Deck de 100 cartes.',
-        'print.footer': '100 cartes · singleton · 40 points de vie. Généré avec Commander.'
+        'print.footer': '100 cartes · singleton · 40 points de vie. Généré avec Commander.',
+        'fmt.eyebrow': 'Règles du format',
+        'fmt.t1': 'Cent cartes.',
+        'fmt.t2': 'Un commandant.',
+        'fmt.lede': 'Commander (EDH) est un format officiel de Magic: The Gathering. Voici les règles appliquées par ce site, tirées des règles officielles de Commander et du guide des brackets de Wizards of the Coast.',
+        'fmt.r1t': 'Exactement 100 cartes',
+        'fmt.r1p': '99 cartes dans la bibliothèque plus le commandant, qui part en zone de commandement et ne fait pas partie de la bibliothèque.',
+        'fmt.r2t': 'Singleton',
+        'fmt.r2p': 'Aucune carte ne se répète sauf les terrains de base (et les cartes qui le disent explicitement).',
+        'fmt.r3t': 'Identité de couleur',
+        'fmt.r3p': 'Chaque carte doit tenir dans l’identité de couleur du commandant : les symboles de mana de son coût et de son texte.',
+        'fmt.r4t': '40 points de vie et dégâts de commandant',
+        'fmt.r4p': 'On part à 40. Un commandant qui inflige 21 blessures de combat à un joueur l’élimine, même avec beaucoup de vie.',
+        'fmt.r5t': 'Taxe de commandement',
+        'fmt.r5p': 'Chaque lancement depuis la zone de commandement coûte {2} de plus que le précédent. S’il meurt ou est exilé, il revient en zone de commandement.',
+        'fmt.r6t': 'Mulligan',
+        'fmt.r6p': 'Mulligan de Londres avec le premier gratuit : mélangez et piochez 7, puis mettez une carte au fond par mulligan à partir du deuxième.',
+        'fmt.zoneT': 'La zone de commandement',
+        'fmt.zoneP': 'Votre commandant est toujours visible et disponible : vous pouvez le lancer depuis la zone de commandement comme s’il était en main. Quand il change de zone (mort, exil, retour en main ou en bibliothèque) il revient en zone de commandement. La taxe s’accumule par lancement, pas par mort.',
+        'fmt.zoneW': 'En duel 1v1 la règle des 21 dégâts de commandant s’applique de la même façon. À 3-4 joueurs, le dernier debout gagne.',
+        'fmt.goodT': 'Ce qui fait un bon commandant',
+        'fmt.goodP': 'Qu’il apporte de la valeur seul et que son identité de couleur permette un plan cohérent. Un commandant bon marché revient sans cesse ; un cher doit justifier chaque lancement.',
+        'fmt.g1t': 'Bon marché',
+        'fmt.g1p': '3-5 mana',
+        'fmt.g2t': 'Un moteur',
+        'fmt.g2p': 'Pioche, ramp ou jetons',
+        'fmt.g3t': 'Résistant',
+        'fmt.g3p': 'Protégé ou dur à tuer',
+        'fmt.g4t': 'Avec un plan',
+        'fmt.g4p': 'Le deck l’exploite',
+        'fmt.faqT': 'Questions raisonnables',
+        'fmt.q1': 'Puis-je répéter des terrains de base ?',
+        'fmt.a1': 'Oui, et seulement les bases. Les terrains non-base sont singleton comme toute autre carte.',
+        'fmt.q2': 'Combien de terrains dans un deck ?',
+        'fmt.a2': '36 à 38 dans un deck normal, moins avec une courbe très basse et beaucoup d’accélération. L’analyse dit ce que le vôtre demande.',
+        'fmt.q3': 'Qu’est-ce qu’un Game Changer ?',
+        'fmt.a3': 'Une liste fermée de cartes très efficaces que Wizards utilise pour décrire les brackets. Les brackets 1 et 2 n’en jouent aucun, le 3 en admet jusqu’à trois, le 4 n’a pas de limite et le 5 est cEDH.',
+        'fmt.q4': 'Le bracket est-il une règle ?',
+        'fmt.a4': 'C’est un repère de table, pas une règle de légalité : il garde tout le monde dans une partie comparable. L’app l’estime et vous laisse le fixer, mais ne vous empêche jamais de jouer.',
+        'fmt.cta1': 'Construire mon premier deck',
+        'fmt.cta2': 'Voir un deck analysé',
+        'fmt.brT': 'Les cinq brackets',
+        'fmt.brP': 'Depuis février 2025 Commander se décrit en cinq niveaux. Le bracket ne change pas la légalité : il décrit l’intensité attendue de la partie.',
       }
     },
     brawl: {
@@ -15392,21 +15541,147 @@ html.fmt-nocmd .row:has(#jCap),html.fmt-nocmd .panel:has(#homeBrackets){display:
         'home.h1a': 'Sesenta cartas.', 'home.h1b': 'Sin comandante.',
         'home.lede': 'Standard es el formato de 60 cartas y hasta cuatro copias de cada no básica, sin comandante ni zona de mando: 20 vidas y el mazo armado por colores. Genéralo, analízalo, juégalo contra la IA e imprímelo.',
         'game.startLine': '20 vidas. Mazo de 60 cartas, hasta cuatro copias de cada no básica.',
-        'print.footer': '60 cartas · hasta 4 copias · 20 vidas. Generado con Standard.'
+        'print.footer': '60 cartas · hasta 4 copias · 20 vidas. Generado con Standard.',
+        'fmt.eyebrow': 'Reglas del formato',
+        'fmt.t1': 'Sesenta cartas.',
+        'fmt.t2': 'Veinte vidas.',
+        'fmt.lede': 'Standard es el formato construido clásico de Magic: The Gathering. Estas son las reglas que aplica esta web.',
+        'fmt.r1t': '60 cartas como mínimo',
+        'fmt.r1p': 'La biblioteca lleva sesenta cartas o más; la app monta exactamente 60 para que el mazo sea legal y medible.',
+        'fmt.r2t': 'Cuatro copias',
+        'fmt.r2p': 'Hasta cuatro copias de cada carta no básica. De las tierras básicas puedes llevar las que quieras. La app arma el mazo con hasta cuatro copias de cada carta y completa con básicas.',
+        'fmt.r3t': 'Sin restricción de color',
+        'fmt.r3p': 'Puedes mezclar los colores que quieras siempre que puedas pagarlos. El análisis avisa si alguna fuente de color se queda corta.',
+        'fmt.r4t': '20 vidas',
+        'fmt.r4p': 'Se empieza a 20. Se pierde al llegar a 0 o al intentar robar con la biblioteca vacía.',
+        'fmt.r5t': 'Todas las cartas cuentan',
+        'fmt.r5p': 'Las sesenta de la biblioteca son todas las que juegas: no hay cartas aparte ni nada que vuelva a empezar fuera. Lo que muere va al cementerio como cualquier otra carta.',
+        'fmt.r6t': 'Mulligan de Londres',
+        'fmt.r6p': 'Mulligan de Londres: cada cambio de mano inicial devuelve una carta al fondo de la biblioteca, ya desde el primero.',
+        'fmt.zoneT': 'El mazo de 60',
+        'fmt.zoneP': 'Veintidós a veinticinco tierras, seis de ramp, seis de robo y cinco de interacción es un reparto que funciona casi siempre. El resto es el plan del mazo: criaturas, motores y remates.',
+        'fmt.zoneW': 'Las sesenta cartas de la biblioteca son todas las que juegas: no hay cartas aparte.',
+        'fmt.goodT': 'Qué hace bueno a un mazo',
+        'fmt.goodP': 'Que tenga un plan claro y maná para pagarlo. Un mazo coherente gana más partidas que uno lleno de cartas buenas que no se hablan entre ellas.',
+        'fmt.g1t': 'Barato',
+        'fmt.g1p': 'Curva baja',
+        'fmt.g2t': 'Con motor',
+        'fmt.g2p': 'Robar, ramp o fichas',
+        'fmt.g3t': 'Resistente',
+        'fmt.g3p': 'Aguanta el removal',
+        'fmt.g4t': 'Con plan',
+        'fmt.g4p': 'Que el mazo lo aproveche',
+        'fmt.faqT': 'Dudas razonables',
+        'fmt.q1': '¿Puedo repetir tierras básicas?',
+        'fmt.a1': 'Sí, y solo las básicas. Las tierras no básicas van a cuatro copias como cualquier otra carta.',
+        'fmt.q2': '¿Cuántas tierras lleva un mazo?',
+        'fmt.a2': 'Entre 36 y 38 en un mazo normal, y menos si la curva es muy baja y llevas mucha aceleración. El análisis te dice cuántas pide el tuyo.',
+        'fmt.q3': '¿Puedo llevar cuatro copias de todo?',
+        'fmt.a3': 'De cualquier carta no básica, hasta cuatro. Las tierras básicas no tienen límite.',
+        'fmt.q4': '¿Hay banquillo?',
+        'fmt.a4': 'La app no gestiona banquillo: la partida se juega con las 60 de la biblioteca.',
+        'fmt.cta1': 'Construir mi primer mazo',
+        'fmt.cta2': 'Ver un mazo analizado',
+        'fmt.brT': 'Tierras y curva',
+        'fmt.brP': 'Con veinte vidas la partida es más corta que en otros formatos: conviene que la curva no se dispare y que las primeras jugadas lleguen a tiempo.',
       },
       en: {
         'home.eyebrow': '60-card format · up to 4 copies',
         'home.h1a': 'Sixty cards.', 'home.h1b': 'No commander.',
         'home.lede': 'Standard is the 60-card format with up to four copies of any non-basic, no commander and no command zone: 20 life and a deck built by colour. Generate it, analyse it, play it against the AI and print it.',
         'game.startLine': '20 life. 60-card deck, up to four copies of any non-basic.',
-        'print.footer': '60 cards · up to 4 copies · 20 life. Generated with Standard.'
+        'print.footer': '60 cards · up to 4 copies · 20 life. Generated with Standard.',
+        'fmt.eyebrow': 'Format rules',
+        'fmt.t1': 'Sixty cards.',
+        'fmt.t2': 'Twenty life.',
+        'fmt.lede': 'Standard is Magic: The Gathering’s classic constructed format. These are the rules this site applies.',
+        'fmt.r1t': 'At least 60 cards',
+        'fmt.r1p': 'The library holds sixty cards or more; the app builds exactly 60 so the deck is legal and measurable.',
+        'fmt.r2t': 'Four copies',
+        'fmt.r2p': 'Up to four copies of any non-basic card. Basic lands are unlimited. The app builds with up to four copies of each card and fills the rest with basics.',
+        'fmt.r3t': 'No colour restriction',
+        'fmt.r3p': 'You may mix any colours as long as you can pay for them. The analysis warns when a colour source is thin.',
+        'fmt.r4t': '20 life',
+        'fmt.r4p': 'You start at 20. You lose at 0 or when you try to draw from an empty library.',
+        'fmt.r5t': 'Every card counts',
+        'fmt.r5p': 'The sixty in the library are all you play: nothing sits aside and nothing restarts outside the game. Whatever dies goes to the graveyard like any other card.',
+        'fmt.r6t': 'London mulligan',
+        'fmt.r6p': 'London mulligan: every new opening hand puts one card on the bottom of the library, starting with the first.',
+        'fmt.zoneT': 'The 60-card deck',
+        'fmt.zoneP': 'Twenty-two to twenty-five lands, six ramp, six draw and five answers is a split that almost always works. The rest is the deck’s plan: creatures, engines and finishers.',
+        'fmt.zoneW': 'All sixty library cards are the ones you play: there are no extra cards.',
+        'fmt.goodT': 'What makes a good deck',
+        'fmt.goodP': 'A clear plan and the mana to pay for it. A coherent deck wins more games than a pile of good cards that do not talk to each other.',
+        'fmt.g1t': 'Cheap',
+        'fmt.g1p': 'Low curve',
+        'fmt.g2t': 'An engine',
+        'fmt.g2p': 'Draw, ramp or tokens',
+        'fmt.g3t': 'Resilient',
+        'fmt.g3p': 'Survives removal',
+        'fmt.g4t': 'With a plan',
+        'fmt.g4p': 'The deck uses it',
+        'fmt.faqT': 'Reasonable questions',
+        'fmt.q1': 'Can I repeat basic lands?',
+        'fmt.a1': 'Yes, and only basics. Nonbasic lands go to four copies like any other card.',
+        'fmt.q2': 'How many lands does a deck run?',
+        'fmt.a2': '36 to 38 in a normal deck, fewer with a very low curve and lots of acceleration. The analysis tells you what yours wants.',
+        'fmt.q3': 'Can I run four copies of everything?',
+        'fmt.a3': 'Up to four of any non-basic card. Basic lands have no limit.',
+        'fmt.q4': 'Is there a sideboard?',
+        'fmt.a4': 'The app does not manage a sideboard: games are played with the 60-card library.',
+        'fmt.cta1': 'Build my first deck',
+        'fmt.cta2': 'See an analysed deck',
+        'fmt.brT': 'Lands and curve',
+        'fmt.brP': 'Twenty life makes games shorter than in other formats: keep the curve in check so your early plays arrive on time.',
       },
       fr: {
         'home.eyebrow': 'Format 60 cartes · jusqu’à 4 copies',
         'home.h1a': 'Soixante cartes.', 'home.h1b': 'Sans commandant.',
         'home.lede': 'Standard est le format 60 cartes avec jusqu’à quatre copies de chaque non-terrain de base, sans commandant ni zone de commandement : 20 points de vie et un deck monté par couleur. Générez-le, analysez-le, jouez-le contre l’IA et imprimez-le.',
         'game.startLine': '20 points de vie. Deck de 60 cartes, jusqu’à quatre copies de chaque non-terrain de base.',
-        'print.footer': '60 cartes · jusqu’à 4 copies · 20 points de vie. Généré avec Standard.'
+        'print.footer': '60 cartes · jusqu’à 4 copies · 20 points de vie. Généré avec Standard.',
+        'fmt.eyebrow': 'Règles du format',
+        'fmt.t1': 'Soixante cartes.',
+        'fmt.t2': 'Vingt points de vie.',
+        'fmt.lede': 'Standard est le format construit classique de Magic : The Gathering. Voici les règles appliquées par ce site.',
+        'fmt.r1t': '60 cartes minimum',
+        'fmt.r1p': 'La bibliothèque compte soixante cartes ou plus ; l’app en monte exactement 60 pour rester légale et mesurable.',
+        'fmt.r2t': 'Quatre exemplaires',
+        'fmt.r2p': 'Quatre exemplaires au plus de chaque carte non-base. Les terrains de base sont illimités. L’app part de quatre exemplaires au plus par carte et complète avec des bases.',
+        'fmt.r3t': 'Aucune restriction de couleur',
+        'fmt.r3p': 'Vous pouvez mélanger les couleurs tant que vous pouvez les payer. L’analyse prévient si une source de couleur est juste.',
+        'fmt.r4t': '20 points de vie',
+        'fmt.r4p': 'On part à 20. On perd à 0 ou en piochant dans une bibliothèque vide.',
+        'fmt.r5t': 'Toutes les cartes comptent',
+        'fmt.r5p': 'Les soixante de la bibliothèque sont tout ce que vous jouez : aucune carte à part, rien qui reparte hors de la partie. Ce qui meurt va au cimetière comme le reste.',
+        'fmt.r6t': 'Mulligan de Londres',
+        'fmt.r6p': 'Mulligan de Londres : chaque nouvelle main met une carte au fond de la bibliothèque, dès la première.',
+        'fmt.zoneT': 'Le deck de 60',
+        'fmt.zoneP': 'Vingt-deux à vingt-cinq terrains, six ramp, six pioche et cinq réponses : une répartition qui marche presque toujours. Le reste, c’est le plan du deck.',
+        'fmt.zoneW': 'Les soixante cartes de la bibliothèque sont toutes celles que vous jouez : aucune carte à part.',
+        'fmt.goodT': 'Ce qui fait un bon deck',
+        'fmt.goodP': 'Un plan clair et le mana pour le payer. Un deck cohérent gagne plus qu’un tas de bonnes cartes qui ne se parlent pas.',
+        'fmt.g1t': 'Bon marché',
+        'fmt.g1p': 'Courbe basse',
+        'fmt.g2t': 'Un moteur',
+        'fmt.g2p': 'Pioche, ramp ou jetons',
+        'fmt.g3t': 'Résistant',
+        'fmt.g3p': 'Résiste au removal',
+        'fmt.g4t': 'Avec un plan',
+        'fmt.g4p': 'Le deck l’exploite',
+        'fmt.faqT': 'Questions raisonnables',
+        'fmt.q1': 'Puis-je répéter des terrains de base ?',
+        'fmt.a1': 'Oui, et seulement les bases. Les terrains non-base vont à quatre exemplaires comme le reste.',
+        'fmt.q2': 'Combien de terrains dans un deck ?',
+        'fmt.a2': '36 à 38 dans un deck normal, moins avec une courbe très basse et beaucoup d’accélération. L’analyse dit ce que le vôtre demande.',
+        'fmt.q3': 'Puis-je jouer quatre exemplaires de tout ?',
+        'fmt.a3': 'Jusqu’à quatre de chaque carte non-base. Les terrains de base n’ont pas de limite.',
+        'fmt.q4': 'Y a-t-il un sideboard ?',
+        'fmt.a4': 'L’app ne gère pas de sideboard : la partie se joue avec les 60 cartes de la bibliothèque.',
+        'fmt.cta1': 'Construire mon premier deck',
+        'fmt.cta2': 'Voir un deck analysé',
+        'fmt.brT': 'Terrains et courbe',
+        'fmt.brP': 'Vingt points de vie raccourcissent les parties : gardez la courbe sous contrôle pour que vos premiers sorts arrivent à temps.',
       }
     },
     captain: {
@@ -15415,21 +15690,141 @@ html.fmt-nocmd .row:has(#jCap),html.fmt-nocmd .panel:has(#homeBrackets){display:
         'home.h1a': 'Dos sobres.', 'home.h1b': 'Un capitán.',
         'home.lede': 'Captain Jumpstart se juega con lo que sale de dos sobres de 20 cartas: se mezclan en un mazo singleton de 40, se elige una criatura como capitán y esta manda desde la zona de mando. 20 vidas, el capitán se puede relanzar pagando dos más cada vez y no hace daño de comandante.',
         'game.startLine': 'Capitán: {c}. 20 vidas. Mazo de 40 cartas: 39 en la biblioteca y el capitán en la zona de mando.',
-        'print.footer': '40 cartas · singleton · 20 vidas · sin daño de comandante. Generado con Captain Jumpstart.'
+        'print.footer': '40 cartas · singleton · 20 vidas · sin daño de comandante. Generado con Captain Jumpstart.',
+        'fmt.eyebrow': 'Reglas del formato',
+        'fmt.t1': 'Cuarenta cartas.',
+        'fmt.t2': 'Ninguna repetida.',
+        'fmt.lede': 'Captain Jumpstart toma lo mejor de Jumpstart y de Commander: la sorpresa de abrir sobres y la presencia constante de un líder. Todas las reglas de Magic: The Gathering se aplican salvo las que se indican aquí.',
+        'fmt.r1t': 'Dos sobres · 40 cartas',
+        'fmt.r1p': 'Cada sobre tiene 20 cartas. Se mezclan en un único mazo de exactamente 40.',
+        'fmt.r2t': 'Singleton',
+        'fmt.r2p': 'No se repite ninguna carta, salvo las tierras básicas. Si dos sobres traen la misma, una de las dos se sustituye.',
+        'fmt.r3t': 'Un capitán',
+        'fmt.r3p': 'Eliges una criatura del mazo. Empieza en la zona de mando y no cuenta para la biblioteca: juegas con 39.',
+        'fmt.r4t': 'Impuesto de mando',
+        'fmt.r4p': 'Lanzar al capitán desde la zona de mando cuesta {2} más por cada vez que ya lo hayas lanzado antes en la partida.',
+        'fmt.r5t': '20 vidas',
+        'fmt.r5p': 'Se empieza a 20. Pierde quien llegue a 0 o intente robar con la biblioteca vacía.',
+        'fmt.r6t': 'Primer mulligan gratis',
+        'fmt.r6p': 'La primera tirada de 7 no tiene penalización. A partir de la segunda, cada mulligan devuelve una carta al fondo.',
+        'fmt.zoneT': 'La zona de mando',
+        'fmt.zoneP': 'Tu capitán no está en la biblioteca: empieza aparte, visible para todos, y se lanza como cualquier hechizo pagando su coste. Cuando muere o es exiliado, vuelve a la zona de mando y el siguiente lanzamiento cuesta {2} más. Si tu capitán es tu única criatura, piénsalo dos veces antes de atacar.',
+        'fmt.zoneW': 'El capitán no hace daño de comandante: en este formato es un líder, no una condición de victoria alterna.',
+        'fmt.goodT': 'Qué hace bueno a un capitán',
+        'fmt.goodP': 'No tiene que ser legendario, pero sí barato de repetir y útil cuando ya tienes el tablero montado. Una criatura de 2-3 maná con una habilidad relevante suele rendir más que un dragón de 7 que solo entra una vez.',
+        'fmt.g1t': 'Barato',
+        'fmt.g1p': '2-3 maná',
+        'fmt.g2t': 'Relevante',
+        'fmt.g2p': 'Robar, crecer, remover',
+        'fmt.g3t': 'Resistente',
+        'fmt.g3p': 'Más de 3 de resistencia',
+        'fmt.g4t': 'Coherente',
+        'fmt.g4p': 'Con el plan del mazo',
+        'fmt.faqT': 'Dudas razonables',
+        'fmt.q1': '¿Y si mi capitán muere?',
+        'fmt.a1': 'Vuelve a la zona de mando. Puedes volver a lanzarlo pagando su coste más {2} por cada lanzamiento anterior.',
+        'fmt.q2': '¿Puedo cambiar de capitán entre partidas?',
+        'fmt.a2': 'Sí. El capitán se elige al construir el mazo, no durante la partida. La app te deja cambiarlo y recalcula el análisis.',
+        'fmt.q3': '¿Las tierras básicas rompen el singleton?',
+        'fmt.a3': 'No. Son la única excepción, como en cualquier formato singleton. Todo lo demás debe ser único.',
+        'fmt.q4': '¿Cuántas tierras?',
+        'fmt.a4': 'Cada sobre trae 8, así que lo normal es empezar con 16. El análisis te avisa si tu curva pide 17 o si vas justo de color.',
+        'fmt.cta1': 'Empezar a crear',
+        'fmt.cta2': 'Ver un mazo analizado',
       },
       en: {
         'home.eyebrow': '40-card format · two packs · one captain',
         'home.h1a': 'Two packs.', 'home.h1b': 'One captain.',
         'home.lede': 'Captain Jumpstart is played with whatever comes out of two 20-card packs: they are shuffled into a 40-card singleton deck, one creature is chosen as captain and leads from the command zone. 20 life, the captain can be recast for two more each time and it does not deal commander damage.',
         'game.startLine': 'Captain: {c}. 20 life. 40-card deck: 39 in the library and the captain in the command zone.',
-        'print.footer': '40 cards · singleton · 20 life · no commander damage. Generated with Captain Jumpstart.'
+        'print.footer': '40 cards · singleton · 20 life · no commander damage. Generated with Captain Jumpstart.',
+        'fmt.eyebrow': 'Format rules',
+        'fmt.t1': 'Forty cards.',
+        'fmt.t2': 'No duplicates.',
+        'fmt.lede': 'Captain Jumpstart takes the best of Jumpstart and Commander: the surprise of opening packs and a leader who is always there. All Magic: The Gathering rules apply except the ones listed here.',
+        'fmt.r1t': 'Two packs · 40 cards',
+        'fmt.r1p': 'Each pack has 20 cards. They are shuffled into a single deck of exactly 40.',
+        'fmt.r2t': 'Singleton',
+        'fmt.r2p': 'No card repeats except basic lands. If two packs bring the same card, one of them is replaced.',
+        'fmt.r3t': 'One captain',
+        'fmt.r3p': 'You pick a creature from the deck. It starts in the command zone and does not count towards the library: you play with 39.',
+        'fmt.r4t': 'Command tax',
+        'fmt.r4p': 'Casting the captain from the command zone costs {2} more for each time you have already cast it this game.',
+        'fmt.r5t': '20 life',
+        'fmt.r5p': 'Start at 20. You lose at 0 or when you try to draw from an empty library.',
+        'fmt.r6t': 'First mulligan free',
+        'fmt.r6p': 'The first seven has no penalty. From the second on, each mulligan puts one card on the bottom.',
+        'fmt.zoneT': 'The command zone',
+        'fmt.zoneP': 'Your captain is not in the library: it starts aside, visible to everyone, and is cast like any spell by paying its cost. When it dies or is exiled it returns to the command zone and the next cast costs {2} more. If your captain is your only creature, think twice before attacking.',
+        'fmt.zoneW': 'The captain does not deal commander damage: in this format it is a leader, not an alternate win condition.',
+        'fmt.goodT': 'What makes a good captain',
+        'fmt.goodP': 'It does not need to be legendary, but it should be cheap to recast and useful once your board is set. A 2-3 mana creature with a relevant ability usually beats a 7-mana dragon that only shows up once.',
+        'fmt.g1t': 'Cheap',
+        'fmt.g1p': '2-3 mana',
+        'fmt.g2t': 'Relevant',
+        'fmt.g2p': 'Draw, grow, remove',
+        'fmt.g3t': 'Tough',
+        'fmt.g3p': 'More than 3 toughness',
+        'fmt.g4t': 'Coherent',
+        'fmt.g4p': 'With the deck plan',
+        'fmt.faqT': 'Fair questions',
+        'fmt.q1': 'What if my captain dies?',
+        'fmt.a1': 'It returns to the command zone. You can cast it again for its cost plus {2} per previous cast.',
+        'fmt.q2': 'Can I change captain between games?',
+        'fmt.a2': 'Yes. The captain is chosen when you build the deck, not during the game. The app lets you change it and recalculates the analysis.',
+        'fmt.q3': 'Do basic lands break singleton?',
+        'fmt.a3': 'No. They are the only exception, as in any singleton format. Everything else must be unique.',
+        'fmt.q4': 'How many lands?',
+        'fmt.a4': 'Each pack brings 8, so 16 is the normal start. The analysis warns you if your curve wants 17 or if a colour is thin.',
+        'fmt.cta1': 'Start building',
+        'fmt.cta2': 'See an analysed deck',
       },
       fr: {
         'home.eyebrow': 'Format 40 cartes · deux boosters · un capitaine',
         'home.h1a': 'Deux boosters.', 'home.h1b': 'Un capitaine.',
         'home.lede': 'Captain Jumpstart se joue avec ce qui sort de deux boosters de 20 cartes : on les mélange en un deck singleton de 40, on choisit une créature comme capitaine et elle mène depuis la zone de commandement. 20 points de vie, le capitaine peut être relancé pour deux de plus à chaque fois et il n’inflige pas de dégâts de commandant.',
         'game.startLine': 'Capitaine : {c}. 20 points de vie. Deck de 40 cartes : 39 dans la bibliothèque et le capitaine en zone de commandement.',
-        'print.footer': '40 cartes · singleton · 20 points de vie · sans dégâts de commandant. Généré avec Captain Jumpstart.'
+        'print.footer': '40 cartes · singleton · 20 points de vie · sans dégâts de commandant. Généré avec Captain Jumpstart.',
+        'fmt.eyebrow': 'Règles du format',
+        'fmt.t1': 'Quarante cartes.',
+        'fmt.t2': 'Aucun doublon.',
+        'fmt.lede': 'Captain Jumpstart prend le meilleur de Jumpstart et de Commander : la surprise d’ouvrir des boosters et la présence constante d’un chef. Toutes les règles de Magic : The Gathering s’appliquent, sauf celles indiquées ici.',
+        'fmt.r1t': 'Deux boosters · 40 cartes',
+        'fmt.r1p': 'Chaque booster contient 20 cartes. Elles sont mélangées en un seul deck de exactement 40.',
+        'fmt.r2t': 'Singleton',
+        'fmt.r2p': 'Aucune carte ne se répète, sauf les terrains de base. Si deux boosters amènent la même, l’une des deux est remplacée.',
+        'fmt.r3t': 'Un capitaine',
+        'fmt.r3p': 'Vous choisissez une créature du deck. Elle commence en zone de commandement et ne compte pas dans la bibliothèque : vous jouez avec 39.',
+        'fmt.r4t': 'Taxe de commandement',
+        'fmt.r4p': 'Lancer le capitaine depuis la zone de commandement coûte {2} de plus pour chaque lancement précédent dans la partie.',
+        'fmt.r5t': '20 points de vie',
+        'fmt.r5p': 'On commence à 20. Vous perdez à 0 ou en piochant dans une bibliothèque vide.',
+        'fmt.r6t': 'Premier mulligan gratuit',
+        'fmt.r6p': 'La première main de 7 n’a aucune pénalité. Dès la seconde, chaque mulligan met une carte au fond.',
+        'fmt.zoneT': 'La zone de commandement',
+        'fmt.zoneP': 'Votre capitaine n’est pas dans la bibliothèque : il commence à part, visible de tous, et se lance comme n’importe quel sort en payant son coût. Quand il meurt ou est exilé, il retourne en zone de commandement et le prochain lancement coûte {2} de plus. Si votre capitaine est votre seule créature, réfléchissez avant d’attaquer.',
+        'fmt.zoneW': 'Le capitaine n’inflige pas de dégâts de commandant : dans ce format, c’est un chef, pas une condition de victoire alternative.',
+        'fmt.goodT': 'Ce qui fait un bon capitaine',
+        'fmt.goodP': 'Pas besoin qu’il soit légendaire, mais il doit être peu cher à relancer et utile une fois votre plateau en place. Une créature à 2-3 manas avec une capacité pertinente vaut souvent mieux qu’un dragon à 7 qui n’entre qu’une fois.',
+        'fmt.g1t': 'Peu cher',
+        'fmt.g1p': '2-3 manas',
+        'fmt.g2t': 'Pertinent',
+        'fmt.g2p': 'Pioche, croissance, retrait',
+        'fmt.g3t': 'Résistant',
+        'fmt.g3p': 'Plus de 3 d’endurance',
+        'fmt.g4t': 'Cohérent',
+        'fmt.g4p': 'Avec le plan du deck',
+        'fmt.faqT': 'Questions légitimes',
+        'fmt.q1': 'Et si mon capitaine meurt ?',
+        'fmt.a1': 'Il retourne en zone de commandement. Vous pouvez le relancer pour son coût plus {2} par lancement précédent.',
+        'fmt.q2': 'Puis-je changer de capitaine entre deux parties ?',
+        'fmt.a2': 'Oui. Le capitaine se choisit à la construction, pas pendant la partie. L’appli permet de le changer et recalcule l’analyse.',
+        'fmt.q3': 'Les terrains de base cassent-ils le singleton ?',
+        'fmt.a3': 'Non. C’est la seule exception, comme dans tout format singleton. Tout le reste doit être unique.',
+        'fmt.q4': 'Combien de terrains ?',
+        'fmt.a4': 'Chaque booster en apporte 8, donc 16 est le départ normal. L’analyse vous prévient si votre courbe en veut 17 ou si une couleur est juste.',
+        'fmt.cta1': 'Commencer à créer',
+        'fmt.cta2': 'Voir un deck analysé',
       }
     },
     cube: {
@@ -15543,9 +15938,9 @@ html.fmt-nocmd .row:has(#jCap),html.fmt-nocmd .panel:has(#homeBrackets){display:
   /* claves que el código pide y los bloques de i18n no tenían: salían a pelo */
   try {
     if (typeof I18N !== 'undefined') {
-      Object.assign(I18N.es, { 'game.mullCount': 'La IA hace mulligan ({n}).' });
-      Object.assign(I18N.en, { 'game.mullCount': 'The AI takes a mulligan ({n}).' });
-      Object.assign(I18N.fr, { 'game.mullCount': 'L’IA fait un mulligan ({n}).' });
+      Object.assign(I18N.es, { 'game.mullCount': 'La IA hace mulligan ({n}).', 'gp.preparing': 'Preparando la mesa…', 'game.phaseOut': 'Fuera de fase: {n}.' });
+      Object.assign(I18N.en, { 'game.mullCount': 'The AI takes a mulligan ({n}).', 'gp.preparing': 'Setting up the table…', 'game.phaseOut': 'Phased out: {n}.' });
+      Object.assign(I18N.fr, { 'game.mullCount': 'L’IA fait un mulligan ({n}).', 'gp.preparing': 'Préparation de la table…', 'game.phaseOut': 'Hors phase : {n}.' });
     }
   } catch (e) {}
 
@@ -15563,6 +15958,8 @@ html.fmt-nocmd .row:has(#jCap),html.fmt-nocmd .panel:has(#homeBrackets){display:
      la vida base (25) y `lifeFFA` (30); el modo de la mesa dice cuál toca. */
   if (F.lifeFFA && typeof window.cmdStartLife === 'function') {
     window.cmdStartLife = function () {
+      /* el draft de 3-4 jugadores fuerza la mesa sin tocar el selector */
+      if (window.__forceFFA) return F.lifeFFA;
       var m = 'edh';
       try { m = window.cmdFormat ? window.cmdFormat() : 'edh'; } catch (e) {}
       return (m && m !== 'edh') ? F.lifeFFA : (F.life || 20);

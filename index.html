@@ -31,8 +31,8 @@ body{
 
 .langsw{display:flex;justify-content:center;gap:6px;margin:0 0 12px}
 .langsw button{
-  font:700 11px/1 "Hanken Grotesk",sans-serif;letter-spacing:.12em;
-  padding:7px 11px;border-radius:999px;border:1px solid #ffffff1f;background:#ffffff08;
+  display:inline-flex;align-items:center;justify-content:center;line-height:0;
+  padding:6px 9px;border-radius:999px;border:1px solid #ffffff1f;background:#ffffff08;
   color:#cfdae5;cursor:pointer;transition:background .15s,color .15s,border-color .15s
 }
 .langsw button:hover{background:#ffffff14;color:#fff}
@@ -40,6 +40,7 @@ body{
   background:linear-gradient(180deg,#f6e7bb,#d8b45f);color:#1d1408;border-color:#e8c574
 }
 .langsw button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.langsw button svg.fl{display:block;border-radius:2px;box-shadow:0 0 0 1px #0006}
 
 .eyebrow{
   font:600 11px/1 "Hanken Grotesk",sans-serif;letter-spacing:.34em;text-transform:uppercase;
@@ -186,9 +187,9 @@ footer a:hover{color:var(--gold);border-bottom-color:var(--gold)}
 
   <header>
     <div class="langsw" id="langSw" role="group" aria-label="Language / Idioma / Langue">
-      <button type="button" data-lang="es" aria-pressed="true">ES</button>
-      <button type="button" data-lang="en" aria-pressed="false">EN</button>
-      <button type="button" data-lang="fr" aria-pressed="false">FR</button>
+      <button type="button" data-lang="es" aria-pressed="true" title="Español" aria-label="Español"><svg class="fl" viewBox="0 0 24 16" width="18" height="12" aria-hidden="true"><rect width="24" height="16" fill="#c60b1e"/><rect y="4" width="24" height="8" fill="#ffc400"/></svg></button>
+      <button type="button" data-lang="en" aria-pressed="false" title="English" aria-label="English"><svg class="fl" viewBox="0 0 24 16" width="18" height="12" aria-hidden="true"><rect width="24" height="16" fill="#012169"/><path d="M0 0l24 16M24 0L0 16" stroke="#fff" stroke-width="3.4"/><path d="M0 0l24 16M24 0L0 16" stroke="#c8102e" stroke-width="1.6"/><path d="M12 0v16M0 8h24" stroke="#fff" stroke-width="5"/><path d="M12 0v16M0 8h24" stroke="#c8102e" stroke-width="3"/></svg></button>
+      <button type="button" data-lang="fr" aria-pressed="false" title="Français" aria-label="Français"><svg class="fl" viewBox="0 0 24 16" width="18" height="12" aria-hidden="true"><rect width="8" height="16" fill="#0055a4"/><rect x="8" width="8" height="16" fill="#fff"/><rect x="16" width="8" height="16" fill="#ef4135"/></svg></button>
     </div>
     <p class="eyebrow" data-i18n="eyebrow">Magic TruTools · mesa de juego</p>
     <h1 data-i18n-html="h1">Seis formas de jugar<br>a <em>Magic</em>.</h1>

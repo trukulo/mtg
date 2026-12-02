@@ -41,6 +41,10 @@ p{color:var(--muted);margin-bottom:12px}
 .card-pick.picked{border-color:var(--green);box-shadow:0 0 0 2px #5fd38a55}
 /* identidad del comandante: lo que sí puede jugar */
 .card-pick.in-id{border-color:#e8c574;box-shadow:0 0 0 2px #e8c5743d,0 10px 24px #0007}
+  .card-pick.chosen{border-color:#e8c574;box-shadow:0 0 0 3px #e8c57466}
+  .card-pick .rankn{position:absolute;left:5px;top:5px;width:20px;height:20px;border-radius:50%;
+    background:#000c;color:#fff;font:700 11px/20px system-ui,sans-serif;text-align:center}
+  #cmdRank{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 10px}
 .card-pick.in-id .info{background:#1a1409;color:#f6e7bb}
 .card-pick.in-id:hover{border-color:#ffd77a;transform:translateY(-4px)}
 .card-pick .idmk,.deck-card .idmk{position:absolute;left:6px;top:6px;z-index:2;width:19px;height:19px;border-radius:50%;
@@ -94,6 +98,13 @@ p{color:var(--muted);margin-bottom:12px}
 .cmdPick{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:18px 0}
 .cmdPick .card-pick{width:150px}
 .hint{font:400 12.5px/1.55 system-ui,sans-serif;color:var(--muted)}
+/* lista del cubo cuando el navegador no deja copiar (file:// sin portapapeles) */
+#cubeListBox{position:fixed;inset:0;z-index:90;background:#0b1016f2;display:flex;padding:24px}
+#cubeListBox .boxlist{display:flex;flex-direction:column;gap:10px;width:100%}
+#cubeListBox b{font:700 13px/1.3 system-ui,sans-serif;color:var(--gold)}
+#cubeListBox textarea{flex:1;width:100%;box-sizing:border-box;background:#131b24;color:var(--ink);
+  border:1px solid #1e2a36;border-radius:10px;padding:12px;font:400 12px/1.5 monospace}
+#cubeListBox button{align-self:flex-start}
 </style>
 </head>
 <body>
@@ -108,8 +119,8 @@ p{color:var(--muted);margin-bottom:12px}
     <div class="facts" id="facts"></div>
     <h3>Cómo se draftea</h3>
     <p class="hint">Fase 1 · se barajan los 24 comandantes y se reparten 4 sobres de 6 (los que sobren se
-      apartan). Cada jugador elige 1, pasa el resto a la izquierda y repite hasta tener 6; después se queda
-      con uno. Fase 2 · se baraja el cubo de 246 y se reparten 6 cartas a cada jugador: coges 1, pasas el
+      apartan). Cada jugador elige 1, pasa el resto a la izquierda y repite hasta tener 6. Los seis se
+      guardan: el primero es el favorito y tiñe de dorado las cartas que encajan con sus colores. Fase 2 · se baraja el cubo de 246 y se reparten 6 cartas a cada jugador: coges 1, pasas el
       resto al lado que toca y, cuando solo quedan dos cartas en el sobre, se descartan. Se repiten 10
       sobres (alternando izquierda y derecha) hasta tener 40 cartas, más el comandante: 41.</p>
     <h3>Modo de draft</h3>
@@ -128,6 +139,14 @@ p{color:var(--muted);margin-bottom:12px}
       <button class="btn primary" id="btnStart" disabled>Empezar draft →</button>
     </div>
     <p id="loadMsg" class="hint">Cargando el cubo…</p>
+    <div class="controls">
+      <button class="btn ghost" id="btnProxy" disabled>Imprimir proxies del cubo (PDF)</button>
+      <button class="btn ghost" id="btnCopyList" disabled>Copiar lista del cubo</button>
+      <label class="hint" style="display:inline-flex;align-items:center;gap:6px;text-transform:none;letter-spacing:0">
+        <input type="checkbox" id="optBack" checked> reverso en las pares
+      </label>
+      <span class="hint" id="proxyMsg">270 cartas a tamaño real en A4, 9 por hoja</span>
+    </div>
   </div>
 
   <!-- ============ 2 · draft de comandantes ============ -->
@@ -176,6 +195,8 @@ p{color:var(--muted);margin-bottom:12px}
       <div class="row"><span class="label">Identidad</span><span class="value" id="bIdent">—</span></div>
       <div class="row"><span class="label">Biblioteca</span><span class="value" id="bCount">0/40</span></div>
     </div>
+    <h3>Comandante: del que mejor encaja al que peor</h3>
+    <div id="cmdRank"></div>
     <p class="hint" id="buildHint"></p>
     <div class="controls">
       <button class="btn primary" id="btnAuto">Auto-construir</button>
@@ -200,7 +221,8 @@ p{color:var(--muted);margin-bottom:12px}
 <!-- Los datos del cubo van como <script>: abrir la página con doble clic (file://)
      hace fallar fetch('data/…json'), pero un script se carga igual sin servidor. -->
 <div id="zoomBox" class="zoombox" aria-hidden="true"></div>
-<script src="data/cube_brawl_embed.js"></script>
+<script src="js/proxy_pdf.js?v=20261201d"></script>
+<script src="data/cube_brawl_embed.js?v=20261201b"></script>
 <script>
 /* =========================================================================
    Cube Draft Brawl · cubo de 270 cartas (24 comandantes + 246) en dos fases.
@@ -274,7 +296,7 @@ p{color:var(--muted);margin-bottom:12px}
       pow: c.power != null ? parseInt(c.power, 10) : null,
       tou: c.toughness != null ? parseInt(c.toughness, 10) : null,
       rarity: c.rarity || 'common', kw: (c.keywords || []).map(function (k) { return String(k).toLowerCase(); }),
-      img: im.normal || im.large || '', sm: im.small || im.normal || '',
+      img: im.normal || im.large || '', sm: im.small || im.normal || '', lg: im.large || im.normal || '',
       legendary: /Legendary/i.test(type), land: /Land/i.test(type),
       creature: /Creature/i.test(type), basic: /Basic/i.test(type),
       set: c.set || '', loyalty: c.loyalty != null ? parseInt(c.loyalty, 10) : null, faces: []
@@ -302,6 +324,12 @@ p{color:var(--muted);margin-bottom:12px}
       ].map(function (f) { return '<div class="fact"><b>' + f.n + '</b><span>' + esc(f.l) + '</span></div>'; }).join('');
       $('facts').dataset.base = $('facts').innerHTML;
       modeFacts();
+      var pb = $('btnProxy'), cb = $('btnCopyList');
+      if (cb) cb.disabled = false;
+      if (pb) {
+        pb.disabled = false;
+        updateProxyHint();
+      }
       return resolveAll();
     });
   }
@@ -413,7 +441,9 @@ p{color:var(--muted);margin-bottom:12px}
 
   function cardImg(n) {
     var c = CARD[n];
-    if (c && c.sm) return c.sm;
+    /* `normal` (488×680): con la `small` (146×204) las tarjetas de 118-150 px
+       salían blandas en pantallas de 2x. */
+    if (c && (c.img || c.sm)) return c.img || c.sm;
     return 'data:image/svg+xml;utf8,' + encodeURIComponent(
       '<svg xmlns="http://www.w3.org/2000/svg" width="146" height="204"><rect width="146" height="204" fill="#131b24"/><text x="8" y="102" font-family="sans-serif" font-size="11" fill="#8b98a4">' + esc(n) + '</text></svg>');
   }
@@ -442,14 +472,24 @@ p{color:var(--muted);margin-bottom:12px}
     var b = zoomEl(), c = CARD[n];
     if (!b || !n) return;
     var pt = (c && c.pow != null && c.tou != null) ? c.pow + '/' + c.tou : '';
+    /* el panel mide 330 px (660 reales en pantallas de 2x): la `large` (672×936) es
+       la que se ve nítida. Las cartas de la caché vieja no tienen `lg`, pero la URL
+       de Scryfall es la misma cambiando /normal/ por /large/; si no existe, la
+       imagen cae a la `normal` con el onerror de abajo. */
+    var big = (c && (c.lg || String(c.img || '').replace('/normal/', '/large/'))) || cardImg(n);
     b.innerHTML =
-      '<img src="' + cardImg(n) + '" alt="' + esc(cardLabel(n)) + '">' +
+      '<img src="' + big + '" alt="' + esc(cardLabel(n)) + '">' +
       '<div class="zt">' + esc(cardLabel(n)) +
         '<span class="ty">' + esc(c ? (c.type || '') : '') + '</span></div>' +
       (c && c.oracle ? '<div class="zo">' + esc(c.oracle) + '</div>' : '') +
       '<div class="zp"><span>' + esc(c && c.mana ? c.mana : '') + '</span><span>' + esc(pt) + '</span></div>' +
       '<div class="zm">' + esc(c && c.set ? c.set.toUpperCase() : '') +
         (c && c.rarity ? ' · ' + esc(c.rarity) : '') + '</div>';
+    var zi = b.querySelector('img');
+    if (zi) zi.onerror = function () {
+      this.onerror = null;
+      this.src = (c && (c.img || c.sm)) || cardImg(n);
+    };
     b.classList.add('on');
     b.setAttribute('aria-hidden', 'false');
   }
@@ -637,8 +677,8 @@ p{color:var(--muted);margin-bottom:12px}
     if (S.pick >= perRound) {
       if (phase === 'cmd') {
         /* SuperBrawl: con un solo pick ya tienes comandante */
-        if (MODE === 'superbrawl') { chooseCommander(S.pools[ME][0]); return; }
-        toCommanderChoice(); return;
+        if (MODE === 'superbrawl') { enterMainDraft(S.pools[ME][0]); return; }
+        enterMainDraft(); return;
       }
       discardRest();
       S.round++;
@@ -658,7 +698,75 @@ p{color:var(--muted);margin-bottom:12px}
     S.packs = S.packs.map(function (p) { return []; });
   }
 
-  /* ---------- fase 1b: elegir comandante ---------- */
+  /* ---------- fase 2: el cubo (los comandantes se guardan) ---------- */
+  /* Regla nueva: los seis comandantes no se descartan al acabar su sobre; se guardan
+     en `S.cmdPool` hasta que el draft está completo y el comandante se elige en la
+     construcción (entonces se tiran los otros cinco). El PRIMERO que cogiste es el
+     favorito: su identidad marca el borde dorado de las cartas del cubo. */
+  function enterMainDraft(fav) {
+    if (!S || S.phase === 'main' || S.phase === 'build') return;
+    S.cmdPool = (S.pools || []).map(function (x) { return (x || []).slice(); });
+    S.favourite = fav || (S.cmdPool[ME] || [])[0] || '';
+    S.cmd = S.favourite;
+    /* provisional: cada uno draftea mirando a su primer comandante */
+    S.cmdPicks = [];
+    for (var q = 0; q < S.n; q++) S.cmdPicks[q] = (S.cmdPool[q] || [])[0] || '';
+    for (var i = 0; i < S.n; i++) S.pools[i] = [];
+    S.phase = 'main';
+    S.round = 0; S.cursor = 0;
+    dealMainRound();
+    $('mainLog').innerHTML = '';
+    log('mainLog', 'Favorito para los colores: ' + cardLabel(S.cmd) + ' · ' +
+      ((CARD[S.cmd] && CARD[S.cmd].ci.join('')) || 'incolora') + '. Los ' +
+      (S.cmdPool[ME] || []).length + ' comandantes se eligen al terminar el draft.', 'pass');
+    log('mainLog', '246 cartas barajadas · ' + S.rounds + ' sobres de ' + S.packSize + ' por jugador' +
+      (MODE === 'superbrawl' ? ' · ' : ' y ronda: ') + 'se cogen ' + S.picksPerRound +
+      ' y las dos últimas se descartan (' + (S.n * S.rounds) + ' sobres, ' +
+      (S.n * S.rounds * S.picksPerRound) + ' cartas drafteadas).', 'pass');
+    show('phaseMain');
+    renderMain();
+  }
+
+  /* Encaje de un comandante con lo drafteado: cartas que caben en su identidad menos
+     las que no (estas pesan más). Sirve para ordenar de mejor a peor. */
+  function fitOf(cmdName, pool) {
+    var c = CARD[cmdName] || {}, id = c.ci || [];
+    var hits = 0, miss = 0;
+    (pool || []).forEach(function (n) {
+      var cc = CARD[n]; if (!cc) return;
+      var ci = cc.ci || [];
+      if (!ci.length || sub(ci, id)) hits++; else miss++;
+    });
+    return { hits: hits, miss: miss, score: hits - miss * 1.5 };
+  }
+  function rankCommanders(pool, list) {
+    return (list || []).slice().map(function (n, i) {
+      var f = fitOf(n, pool); f.name = n; f.pick = i; return f;
+    }).sort(function (a, b) { return b.score - a.score || a.pick - b.pick; });
+  }
+
+  /* El comandante se decide con el draft ya completo: los otros cinco se descartan y
+     las cartas que no caben en su identidad salen del mazo. */
+  function chooseFinalCommander(name) {
+    if (!S || !name || S.phase !== 'build') return;
+    S.cmd = name;
+    /* Las cartas que no caben en la identidad nueva salen del mazo, pero no se
+       pierden: quedan en la pool y vuelven solas si el siguiente comandante las
+       admite (así se puede probar otro y deshacer). */
+    var out = S.deck.filter(function (n) { return !legalInDeck(n); });
+    if (out.length) S.cmdOut = (S.cmdOut || []).concat(out);
+    S.deck = S.deck.filter(function (n) { return legalInDeck(n); });
+    var back = 0;
+    S.cmdOut = (S.cmdOut || []).filter(function (n) {
+      if (legalInDeck(n) && S.deck.length < LIB_SIZE) { S.deck.push(n); back++; return false; }
+      return true;
+    });
+    msg('Comandante: ' + cardLabel(name) + ' · ' + back + ' carta(s) vuelven' +
+      (out.length - back > 0 ? ', ' + (out.length - back) + ' no caben' : '') + '.', out.length === back);
+    renderBuild();
+  }
+
+  /* ---------- fase 1b: elegir comandante (ya no se usa) ---------- */
   function toCommanderChoice() {
     S.phase = 'pickcmd';
     show('phasePickCmd');
@@ -715,6 +823,13 @@ p{color:var(--muted);margin-bottom:12px}
   function toBuild() {
     S.phase = 'build';
     S.deck = [];
+    /* la IA decide cuando ya tiene el pool: el comandante que mejor le encaja */
+    if (!Array.isArray(S.cmdPicks)) S.cmdPicks = [];
+    for (var p = 0; p < S.n; p++) {
+      if (p === ME) continue;
+      var rk = rankCommanders(S.pools[p], S.cmdPool[p]);
+      S.cmdPicks[p] = rk.length ? rk[0].name : '';
+    }
     show('phaseBuild');
     renderBuild();
   }
@@ -758,9 +873,26 @@ p{color:var(--muted);margin-bottom:12px}
     var c = CARD[S.cmd] || {};
     var hint = $('buildHint');
     if (hint) {
-      hint.textContent = 'Exactamente 40 cartas drafteadas además del comandante: 41 en total. En dorado (✓), las que entran en su identidad de color (las incoloras valen); las demás se ven apagadas y no caben en el mazo. Una copia de cada nombre; las básicas de la estación son libres.';
+      hint.textContent = 'Elige comandante: los seis se ordenan de mejor a peor encaje con lo que has drafteado y, al elegir otro, se descartan los demás y salen del mazo las cartas que no caben en su identidad. El favorito es el primero que cogiste. Exactamente 40 cartas drafteadas además del comandante: 41 en total. En dorado (✓), las que entran en su identidad (las incoloras valen). Una copia de cada nombre; las básicas de la estación son libres.';
     }
-    $('bCmd').textContent = cardLabel(S.cmd);
+    var rank = rankCommanders(S.pools[ME], S.cmdPool[ME]);
+    var rkEl = $('cmdRank');
+    if (rkEl) {
+      rkEl.innerHTML = rank.map(function (f, i) {
+        var on = f.name === S.cmd, total = f.hits + f.miss;
+        return '<div class="card-pick' + (on ? ' chosen' : '') + '" data-nm="' + esc(f.name) + '" title="' +
+          esc(f.name) + ' · ' + f.hits + ' de ' + total + ' cartas encajan' +
+          (f.name === S.favourite ? ' · favorito' : '') + '">' +
+          '<span class="rankn">' + (i + 1) + '</span>' +
+          '<img src="' + cardImg(f.name) + '" alt="' + esc(f.name) + '">' +
+          '<div class="info">' + pips((CARD[f.name] || {}).ci) + ' ' + f.hits + '/' + total + ' encajan' +
+          (f.name === S.favourite ? ' ★' : '') + '</div></div>';
+      }).join('');
+      rkEl.querySelectorAll('.card-pick').forEach(function (el) {
+        el.onclick = function () { chooseFinalCommander(el.dataset.nm); };
+      });
+    }
+    $('bCmd').textContent = cardLabel(S.cmd) + (S.cmd === S.favourite ? ' (favorito)' : '');
     $('bIdent').innerHTML = pips(identity());
     $('bCount').textContent = S.deck.length + '/' + LIB_SIZE;
     $('poolN').textContent = S.pools[ME].length;
@@ -919,16 +1051,169 @@ p{color:var(--muted);margin-bottom:12px}
     return { count: decks.length, ids: ids };
   }
 
+  /* ---------- proxies del cubo para imprimir ---------- */
+  /* 270 cartas a tamaño real (63×88 mm), 9 por hoja A4: 30 anversos, cada uno con su reverso
+     detrás (60 páginas). El PDF lo compone js/proxy_pdf.js (window.proxyPdf), como las webs de
+     proxies: hoja A4 exacta y cartas en coordenadas milimétricas dentro del propio PDF, así que
+     al imprimir al 100 % miden lo que una carta real sin depender del diálogo del navegador. */
+  function proxyNames() {
+    var out = [];
+    (CUBE.commanders || []).forEach(function (c) { out.push(c.name); });
+    (CUBE.main || []).forEach(function (c) { out.push(c.name); });
+    return out;
+  }
+  function proxyPages() {
+    var list = proxyNames(), pages = [];
+    for (var i = 0; i < list.length; i += 9) pages.push(list.slice(i, i + 9));
+    return pages;
+  }
+  /* reverso: el mismo del tablero, extraído de BACK_IMG a img/dorso.webp (tmp/cube_back_extract.py) */
+  function backSrc() { return new URL('img/dorso.webp', location.href).href; }
+  function updateProxyHint() {
+    if (!CUBE) return;
+    var hp = proxyPages().length, rb = !$('optBack') || $('optBack').checked;
+    $('proxyMsg').textContent = proxyNames().length + ' cartas · ' + hp + ' hojas A4 (9 por hoja) · ' +
+      (rb ? hp + ' anversos + ' + hp + ' reversos, alternos' : 'sin reverso') +
+      ' · PDF a tamaño real: imprime al 100 %, sin «ajustar a página»';
+  }
+  /* pie de cada hoja dentro del PDF (Helvetica 7 pt, esquina inferior izquierda) */
+  function proxyFoot(info) {
+    return 'Cube Draft Brawl · ' + info.kind + ' ' + info.sheet + ' de ' + info.total +
+      ' · ' + info.cards + ' cartas';
+  }
+  function proxyPdfBytes() {
+    /* el reverso va justo detrás de su anverso: a doble cara, la página par es el dorso de la
+       impar. Los 270 dorsos son el mismo dibujo, así que no hay que espejar ni ordenar nada. */
+    var withBack = !$('optBack') || $('optBack').checked;
+    return window.proxyPdf.build({
+      pages: proxyPages().map(function (page) { return page.map(cardImg); }),
+      back: withBack ? backSrc() : null,
+      foot: proxyFoot,
+      onProgress: function (done, n) {
+        $('proxyMsg').textContent = 'Preparando el PDF: ' + done + ' de ' + n + ' imágenes…';
+      }
+    });
+  }
+  window.__cubeProxyPdf = proxyPdfBytes;   /* para medir el PDF desde la consola */
+  function printProxies() {
+    if (!CUBE) return;
+    var btn = $('btnProxy');
+    if (btn && btn.disabled) return;
+    if (btn) btn.disabled = true;
+    var printTab = window.open('', '_blank');
+    if (!printTab) { if (btn) btn.disabled = false; $('proxyMsg').textContent = 'El navegador bloqueó la ventana: permite las ventanas emergentes para imprimir.'; return; }
+    try { printTab.document.write('<!doctype html><meta charset="utf-8"><title>Preparando impresión…</title><body style="font:16px sans-serif;padding:24px">Preparando las cartas para imprimir…</body>'); } catch (e) {}
+    var withBack = !$('optBack') || $('optBack').checked;
+    var pages = proxyPages();
+    var backUrl = withBack ? backSrc() : null;
+    var backCss = backUrl ? '.back{background-image:url(\' + backUrl + \');background-size:cover;background-position:center}' : '';
+    var sheets = pages.map(function (pg) {
+      var front = '<section class="sheet">' + pg.map(function (n) {
+        return '<div class="px"><img src="' + esc(cardImg(n)) + '" alt="' + esc(n) + '"></div>';
+      }).join('') + '</section>';
+      var back = withBack ? '<section class="sheet backsheet">' + pg.map(function () {
+        return '<div class="px back"></div>';
+      }).join('') + '</section>' : '';
+      return front + back;
+    }).join('');
+    var html = '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Cube Draft Brawl - proxies</title><style>' +
+      '@page{size:210mm 297mm;margin:4mm}' +
+      '*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      'body{margin:0;font-family:sans-serif;background:#fff}' +
+      '.sheet{display:grid;width:100%;grid-template-columns:repeat(3,63mm);grid-auto-rows:88mm;gap:0;justify-content:center;align-content:start;page-break-after:always;padding:0;margin:0}' +
+      '.sheet:last-child{page-break-after:auto}' +
+      '.px{width:63mm;height:88mm;overflow:hidden;position:relative;background:#0b1117}' +
+      '.px img{width:100%;height:100%;object-fit:cover;display:block}' +
+      backCss +
+      '</style></head><body>' + sheets + '<script>' +
+      'var done=false;function fire(){if(done)return;done=true;try{window.focus();window.print()}catch(e){}}' +
+      'function whenReady(){var imgs=[];try{imgs=[...document.images]}catch(e){}' +
+      'var waits=imgs.map(function(im){if(im.complete)return Promise.resolve();return new Promise(function(r){im.addEventListener("load",r,{once:true});im.addEventListener("error",r,{once:true});});});' +
+      'Promise.all(waits).then(function(){setTimeout(fire,300);});}' +
+      'if(document.readyState==="complete")whenReady();else window.addEventListener("load",whenReady,{once:true});' +
+      '<\/script></body></html>';
+    printTab.document.open(); printTab.document.write(html); printTab.document.close();
+    if (btn) btn.disabled = false;
+    updateProxyHint();
+    var hp = pages.length, rb = withBack;
+    $('proxyMsg').textContent = 'Ventana de impresión abierta: ' + hp + ' hojas A4 (' +
+      (rb ? hp * 2 + ' páginas, anverso y reverso' : hp + ' páginas') +
+      ') · imprime al 100 %, sin «ajustar a página»';
+  }
+
+  /* ---------- copiar la lista del cubo ---------- */
+  /* Formato de importación de Moxfield/Archidekt/Scryfall: «1 Nombre» por línea, sin
+     cabeceras ni comentarios y sin separar comandantes (los primeros de la lista). */
+  function cubeListText() {
+    return proxyNames().map(function (n) { return '1 ' + n; }).join('\n');
+  }
+  function copyLegacy(txt) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = txt;
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand('copy');
+      ta.remove();
+      return !!ok;
+    } catch (e) { return false; }
+  }
+  /* último recurso (file:// sin portapapeles): la lista en un cuadro para copiarla a mano */
+  function listFallback(txt) {
+    var old = $('cubeListBox');
+    if (old) old.remove();
+    var box = document.createElement('div');
+    box.id = 'cubeListBox';
+    box.innerHTML = '<div class="boxlist"><b>Lista del cubo (' + txt.split('\n').length +
+      ' líneas)</b><textarea readonly></textarea><button class="btn ghost" type="button">' +
+      'Cerrar</button></div>';
+    document.body.appendChild(box);
+    var ta = box.querySelector('textarea');
+    ta.value = txt;
+    box.querySelector('button').onclick = function () { box.remove(); };
+    ta.focus();
+    ta.select();
+  }
+  function copyCubeList() {
+    if (!CUBE) return;
+    var txt = cubeListText(), n = txt.split('\n').length;
+    var done = function () {
+      $('proxyMsg').textContent = 'Lista copiada: ' + n + ' líneas «1 Nombre». Pégala en Moxfield, ' +
+        'Archidekt o Scryfall; los comandantes van primero.';
+    };
+    var fallo = function () {
+      listFallback(txt);
+      $('proxyMsg').textContent = 'El navegador no deja copiar solo: la lista está en el cuadro, ' +
+        'selecciónala y cópiala a mano.';
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(done, function () {
+        copyLegacy(txt) ? done() : fallo();
+      });
+    } else {
+      copyLegacy(txt) ? done() : fallo();
+    }
+  }
+
   function play() {
     if (!deckValid()) return;
     cacheForBoard();
     var saved = saveDecks();
-    msg('Mazos guardados (' + saved.count + '). Abriendo el tablero…', true);
+    msg('Mazos guardados (' + saved.count + ')' +
+      (S.n >= 3 ? ' · mesa de ' + S.n + ' a 30 vidas' : '') + '. Abriendo el tablero…', true);
     /* mine/rival: el tablero abre con tu mazo y el de la IA ya elegidos, no con
        los primeros de la lista (que pueden ser de otro formato). */
     var url = 'game.html?format=' + (MODE === 'superbrawl' ? 'superbrawl' : 'cube') +
       '&mine=' + encodeURIComponent(saved.ids[0] || '') +
       '&rival=' + encodeURIComponent(saved.ids[1] || saved.ids[0] || '');
+    /* a 3-4 jugadores la mesa es FFA: el tablero necesita los otros mazos o
+       repite el de la IA en los asientos que faltan. */
+    if (S.n >= 3) {
+      url += '&players=' + S.n;
+      if (saved.ids[2]) url += '&p3=' + encodeURIComponent(saved.ids[2]);
+      if (saved.ids[3]) url += '&p4=' + encodeURIComponent(saved.ids[3]);
+    }
     setTimeout(function () { location.href = url; }, 250);
   }
 
@@ -967,6 +1252,9 @@ p{color:var(--muted);margin-bottom:12px}
   $('btnAuto').onclick = autoFill;
   $('btnClear').onclick = function () { S.deck = []; renderBuild(); };
   $('btnPlay').onclick = play;
+  $('btnProxy').onclick = printProxies;
+  $('btnCopyList').onclick = copyCubeList;
+  $('optBack').onchange = updateProxyHint;
 
   loadCube().catch(function (e) {
     $('loadMsg').className = 'err';

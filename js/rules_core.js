@@ -696,6 +696,9 @@
       if (afterEx !== oracle) { oracle = afterEx; changed = true; }
       const afterMill = handleMill(P, oracle, srcName || cardNameOf(card));
       if (afterMill !== oracle) { oracle = afterMill; changed = true; }
+      const afterPhase = handlePhase(P, oracle, srcName || cardNameOf(card));
+      if (afterPhase !== oracle) { oracle = afterPhase; changed = true; }
+      if (!oracle.trim()) return true;
       const afterDisc = handleDiscardMore(P, oracle, srcName || cardNameOf(card));
       if (afterDisc !== oracle) { oracle = afterDisc; changed = true; }
       if (!oracle.trim()) return true;
@@ -1231,6 +1234,62 @@
     });
     try { checkDeaths(); renderBoard(); } catch (e) {}
     return stripClause(oracle, /(?:target|each|that) (?:player|opponent)s? mills? (?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|\d+) cards?[^.]*\.?/i);
+  }
+
+  /* phasing · «Phases out» (Forge: Phasing.java). El permanente sale de la mesa hasta el
+     próximo paso de desginar de su controlador: se guarda en `P.phasedOut` y vuelve
+     en `untapAll`, que es el comienzo de su turno. Cartas del pool que lo usan:
+     Teferi, Master of Time (−3), Teferi, Timeless Voyager (−8) y el capítulo I de
+     The City on the Edge of Forever. */
+  function phasedOut(P) { return (P.phasedOut = P.phasedOut || []); }
+
+  function phaseOutPermanent(P, perm) {
+    if (!P || !perm || !Array.isArray(P.bf)) return false;
+    const i = P.bf.indexOf(perm);
+    if (i < 0) return false;
+    P.bf.splice(i, 1);
+    perm.tapped = false;
+    perm.phased = true;
+    phasedOut(P).push(perm);
+    return true;
+  }
+
+  function phaseInAll(P) {
+    const back = phasedOut(P);
+    if (!back.length) return 0;
+    const n = back.length;
+    back.forEach(perm => { perm.phased = false; perm.tapped = false; P.bf.push(perm); });
+    P.phasedOut = [];
+    return n;
+  }
+
+  function handlePhase(P, oracle, srcName) {
+    if (!/\bphase[sd]? out\b/i.test(oracle)) return oracle;
+    const foe = others(P);
+    const isArt = x => /artifact/i.test(String(x && x.card && x.card.type || ''));
+    let done = 0;
+    const sweep = (Q, pred) => (Q && Q.bf || []).slice()
+      .forEach(x => { if (pred(x) && phaseOutPermanent(Q, x)) done++; });
+    const best = (Q, pred) => (Q && Q.bf || []).filter(pred)
+      .sort((a, b) => (valOf(b) || 0) - (valOf(a) || 0))[0];
+    if (/all (?:artifacts? and creatures?|permanents?|creatures?|artifacts?) phase out/i.test(oracle)) {
+      [P, foe].forEach(Q => sweep(Q, x => isCrea(x) || isArt(x)));
+    } else if (/each (?:creature|permanent)[^.]*opponent controls phases out/i.test(oracle)) {
+      sweep(foe, isCrea);
+    } else if (/target (?:creature|permanent)[^.]*you don'?t control phases out/i.test(oracle)) {
+      /* una sola criatura objetivo: se coge la mejor del rival (aquí no hay selector) */
+      const x = best(foe, isCrea);
+      if (x && phaseOutPermanent(foe, x)) done++;
+    } else if (/target (?:creature|permanent)[^.]*you control phases out/i.test(oracle)) {
+      const x = best(P, isCrea);
+      if (x && phaseOutPermanent(P, x)) done++;
+    }
+    if (!done) return oracle;
+    try {
+      if (typeof logLine === 'function' && typeof t === 'function') logLine(t('game.phaseOut', { n: done }), who(P));
+    } catch (e) {}
+    try { checkDeaths(); renderBoard(); } catch (e) {}
+    return stripClause(oracle, /\b(?:all|each|target)?[^.]*phase[sd]? out[^.]*\.?/i);
   }
 
   /* Cuánto vale la X de «mills X cards»: la cláusula «where X is …» dice de qué.
@@ -1885,6 +1944,15 @@
       if (self) SELF_P = self;
       try { return selfSpell.apply(this, arguments); }
       finally { SELF_P = prev; }
+    };
+  }
+
+  /* Phasing: los permanentes que salieron vuelven al empezar el turno de su dueño. */
+  if (typeof untapAll === 'function') {
+    const untapBaseRules = untapAll;
+    untapAll = function (P) {
+      try { phaseInAll(P); } catch (e) {}
+      return untapBaseRules.apply(this, arguments);
     };
   }
 

@@ -18,12 +18,12 @@
    "set": "KHM"
   },
   {
-   "name": "Harbin, Vanguard Aviator",
-   "set": "BRO"
+   "name": "Ephara, God of the Polis",
+   "set": ""
   },
   {
-   "name": "Anowon, the Ruin Thief",
-   "set": "ZNR"
+   "name": "Nymris, Oona's Trickster",
+   "set": ""
   },
   {
    "name": "Krydle of Baldur's Gate",
@@ -35,19 +35,19 @@
   },
   {
    "name": "Juri, Master of the Revue",
-   "set": "CMR"
+   "set": "EOC"
   },
   {
-   "name": "Kardur, Doomscourge",
-   "set": "KHM"
+   "name": "Judith, the Scourge Diva",
+   "set": ""
   },
   {
    "name": "Grumgully, the Generous",
-   "set": "ELD"
+   "set": "CLB"
   },
   {
    "name": "Ruby, Daring Tracker",
-   "set": "WOE"
+   "set": "FDN"
   },
   {
    "name": "Trelasarra, Moon Dancer",
@@ -59,51 +59,51 @@
   },
   {
    "name": "Emiel the Blessed",
-   "set": "JMP"
+   "set": "2X2"
   },
   {
    "name": "Killian, Ink Duelist",
-   "set": "STX"
+   "set": "SOC"
   },
   {
    "name": "Thalisse, Reverent Medium",
-   "set": "CMR"
+   "set": "TDC"
   },
   {
    "name": "Vadrik, Astral Archmage",
    "set": "MID"
   },
   {
-   "name": "Captain Storm, Cosmium Raider",
-   "set": "LCI"
+   "name": "Mizzix of the Izmagnus",
+   "set": ""
   },
   {
    "name": "Kaza, Roil Chaser",
-   "set": "ZNR"
+   "set": "OTC"
   },
   {
    "name": "Dina, Soul Steeper",
-   "set": "STX"
+   "set": "SOC"
   },
   {
    "name": "Lathril, Blade of the Elves",
-   "set": "KHM"
+   "set": "FDN"
   },
   {
    "name": "Reyav, Master Smith",
    "set": "CMR"
   },
   {
-   "name": "Akiri, Fearless Voyager",
-   "set": "ZNR"
+   "name": "Iroas, God of Victory",
+   "set": ""
   },
   {
    "name": "Zimone, Quandrix Prodigy",
-   "set": "STX"
+   "set": "SOC"
   },
   {
    "name": "Tatyova, Benthic Druid",
-   "set": "DOM"
+   "set": "FDN"
   },
   {
    "name": "Imoti, Celebrant of Bounty",
@@ -113,987 +113,987 @@
  "main": [
   {
    "name": "Thraben Inspector",
-   "set": "SOI"
+   "set": ""
   },
   {
    "name": "Usher of the Fallen",
-   "set": "KHM"
+   "set": ""
   },
   {
    "name": "Dauntless Bodyguard",
-   "set": "DOM"
+   "set": ""
   },
   {
    "name": "Skrelv, Defector Mite",
-   "set": "ONE"
+   "set": ""
   },
   {
    "name": "Ephemerate",
-   "set": "MH1"
+   "set": ""
   },
   {
    "name": "Swords to Plowshares",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Path to Exile",
-   "set": "2XM"
-  },
-  {
-   "name": "Valorous Stance",
-   "set": "VOW"
+   "set": ""
   },
   {
    "name": "Kor Cartographer",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Inspiring Overseer",
-   "set": "SNC"
+   "set": ""
   },
   {
    "name": "Spirited Companion",
-   "set": "NEO"
+   "set": ""
   },
   {
    "name": "Wall of Omens",
-   "set": "EMA"
+   "set": ""
   },
   {
    "name": "Flickerwisp",
-   "set": "EMA"
+   "set": ""
   },
   {
    "name": "Sun Titan",
-   "set": "C21"
+   "set": ""
   },
   {
    "name": "Reverent Hoplite",
-   "set": "THB"
+   "set": ""
   },
   {
    "name": "Felidar Retreat",
-   "set": "ZNR"
+   "set": ""
   },
   {
    "name": "Prison Realm",
-   "set": "WAR"
-  },
-  {
-   "name": "Oblivion Ring",
-   "set": "MM2"
+   "set": ""
   },
   {
    "name": "Banishing Light",
-   "set": "THB"
+   "set": ""
   },
   {
    "name": "Generous Gift",
-   "set": "MH1"
+   "set": ""
   },
   {
    "name": "Fateful Absence",
-   "set": "MID"
+   "set": ""
   },
   {
    "name": "Cathars' Crusade",
-   "set": "JMP"
+   "set": ""
   },
   {
    "name": "Intrepid Adversary",
-   "set": "MID"
+   "set": ""
   },
   {
    "name": "Adeline, Resplendent Cathar",
-   "set": "MID"
+   "set": ""
   },
   {
    "name": "Welcoming Vampire",
-   "set": "VOW"
+   "set": ""
   },
   {
    "name": "Mentor of the Meek",
-   "set": "2X2"
+   "set": ""
   },
   {
    "name": "Cloudgoat Ranger",
-   "set": "MMA"
-  },
-  {
-   "name": "Angel of Vitality",
-   "set": "JMP"
+   "set": ""
   },
   {
    "name": "Daxos, Blessed by the Sun",
-   "set": "THB"
+   "set": ""
   },
   {
    "name": "Heliod's Pilgrim",
-   "set": "THB"
-  },
-  {
-   "name": "All That Glitters",
-   "set": "ELD"
+   "set": ""
   },
   {
    "name": "Ethereal Armor",
-   "set": "RTR"
+   "set": ""
   },
   {
    "name": "Danitha Capashen, Paragon",
-   "set": "DOM"
+   "set": ""
   },
   {
    "name": "Sram, Senior Edificer",
-   "set": "AER"
+   "set": ""
   },
   {
    "name": "Armored Skyhunter",
-   "set": "CMR"
-  },
-  {
-   "name": "Make a Stand",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Ponder",
-   "set": "C21"
+   "set": ""
   },
   {
    "name": "Preordain",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Opt",
-   "set": "XLN"
-  },
-  {
-   "name": "Consider",
-   "set": "MID"
+   "set": ""
   },
   {
    "name": "Counterspell",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Negate",
-   "set": "ZNR"
+   "set": ""
   },
   {
    "name": "Arcane Denial",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Essence Scatter",
-   "set": "IKO"
+   "set": ""
   },
   {
    "name": "Reality Shift",
-   "set": "FRF"
+   "set": ""
   },
   {
    "name": "Pongify",
-   "set": "TSR"
-  },
-  {
-   "name": "Rapid Hybridization",
-   "set": "C21"
+   "set": ""
   },
   {
    "name": "Resculpt",
-   "set": "STX"
+   "set": ""
   },
   {
    "name": "Mulldrifter",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Ghostly Flicker",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Essence Flux",
-   "set": "SOI"
+   "set": ""
   },
   {
    "name": "Thassa's Oracle",
-   "set": "THB"
+   "set": ""
   },
   {
    "name": "Augur of Bolas",
-   "set": "WAR"
-  },
-  {
-   "name": "Sea Gate Oracle",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Archaeomancer",
-   "set": "UMA"
+   "set": ""
   },
   {
    "name": "Murmuring Mystic",
-   "set": "C20"
+   "set": ""
   },
   {
    "name": "Talrand, Sky Summoner",
-   "set": "2X2"
-  },
-  {
-   "name": "Winged Words",
-   "set": "JMP"
+   "set": ""
   },
   {
    "name": "Chart a Course",
-   "set": "XLN"
+   "set": ""
   },
   {
    "name": "Fact or Fiction",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Thirst for Discovery",
-   "set": "VOW"
-  },
-  {
-   "name": "Chemister's Insight",
-   "set": "C20"
+   "set": ""
   },
   {
    "name": "Aetherize",
-   "set": "IMA"
+   "set": ""
   },
   {
    "name": "River's Rebuke",
-   "set": "XLN"
+   "set": ""
   },
   {
    "name": "Whelming Wave",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Faerie Seer",
-   "set": "MH1"
-  },
-  {
-   "name": "Siren Stormtamer",
-   "set": "XLN"
+   "set": ""
   },
   {
    "name": "Spectral Sailor",
-   "set": "JMP"
+   "set": ""
   },
   {
    "name": "Malcolm, Keen-Eyed Navigator",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Esior, Wardwing Familiar",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Chasm Skulker",
-   "set": "C20"
-  },
-  {
-   "name": "Watcher for Tomorrow",
-   "set": "MH1"
+   "set": ""
   },
   {
    "name": "Fatal Push",
-   "set": "2XM"
+   "set": ""
   },
   {
    "name": "Go for the Throat",
-   "set": "BRO"
-  },
-  {
-   "name": "Doom Blade",
-   "set": "IMA"
-  },
-  {
-   "name": "Heartless Act",
-   "set": "IKO"
-  },
-  {
-   "name": "Feed the Swarm",
-   "set": "ZNR"
+   "set": ""
   },
   {
    "name": "Tragic Slip",
-   "set": "EMA"
+   "set": ""
   },
   {
    "name": "Village Rites",
-   "set": "KHM"
+   "set": ""
   },
   {
    "name": "Deadly Dispute",
-   "set": "AFR"
+   "set": ""
   },
   {
    "name": "Sign in Blood",
-   "set": "STA"
+   "set": ""
   },
   {
    "name": "Night's Whisper",
-   "set": "5DN"
-  },
-  {
-   "name": "Read the Bones",
-   "set": "THS"
+   "set": ""
   },
   {
    "name": "Ravenous Chupacabra",
-   "set": "A25"
+   "set": ""
   },
   {
    "name": "Shriekmaw",
-   "set": "UMA"
+   "set": ""
   },
   {
    "name": "Plaguecrafter",
-   "set": "C19"
-  },
-  {
-   "name": "Fleshbag Marauder",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Vampire Nighthawk",
-   "set": "E02"
+   "set": ""
   },
   {
    "name": "Gifted Aetherborn",
-   "set": "JMP"
+   "set": ""
   },
   {
    "name": "Zulaport Cutthroat",
-   "set": "BFZ"
+   "set": ""
   },
   {
    "name": "Blood Artist",
-   "set": "EMA"
+   "set": ""
   },
   {
    "name": "Bastion of Remembrance",
-   "set": "IKO"
+   "set": ""
   },
   {
    "name": "Gray Merchant of Asphodel",
-   "set": "THB"
+   "set": ""
   },
   {
    "name": "Massacre Wurm",
-   "set": "2XM"
+   "set": ""
   },
   {
    "name": "Noxious Gearhulk",
-   "set": "KLD"
+   "set": ""
   },
   {
    "name": "Gonti, Lord of Luxury",
-   "set": "KLD"
+   "set": ""
   },
   {
    "name": "Phyrexian Rager",
-   "set": "EMA"
+   "set": ""
   },
   {
    "name": "Dusk Legion Zealot",
-   "set": "RIX"
+   "set": ""
   },
   {
    "name": "Carrion Feeder",
-   "set": "MH1"
+   "set": ""
   },
   {
    "name": "Mire Triton",
-   "set": "THB"
+   "set": ""
   },
   {
    "name": "Reanimate",
-   "set": "UMA"
+   "set": ""
   },
   {
    "name": "Animate Dead",
-   "set": "EMA"
+   "set": ""
   },
   {
    "name": "Victimize",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Dread Return",
-   "set": "TSR"
+   "set": ""
   },
   {
    "name": "Unburial Rites",
-   "set": "UMA"
+   "set": ""
   },
   {
    "name": "Oubliette",
-   "set": "2XM"
+   "set": ""
   },
   {
    "name": "Dogged Pursuit",
-   "set": "KHM"
+   "set": ""
   },
   {
    "name": "Ayara, First of Locthwain",
-   "set": "ELD"
+   "set": ""
   },
   {
    "name": "Lightning Bolt",
-   "set": "2X2"
+   "set": ""
   },
   {
    "name": "Abrade",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Lightning Strike",
-   "set": "XLN"
+   "set": ""
   },
   {
    "name": "Play with Fire",
-   "set": "MID"
+   "set": ""
   },
   {
    "name": "Flame Slash",
-   "set": "CN2"
+   "set": ""
   },
   {
    "name": "Fiery Impulse",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Chain Reaction",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Blasphemous Act",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Pyroclasm",
-   "set": "A25"
+   "set": ""
   },
   {
    "name": "Monastery Swiftspear",
-   "set": "BRO"
+   "set": ""
   },
   {
    "name": "Goblin Guide",
-   "set": "2XM"
+   "set": ""
   },
   {
    "name": "Dragon's Rage Channeler",
-   "set": "MH2"
+   "set": ""
   },
   {
    "name": "Young Pyromancer",
-   "set": "2X2"
+   "set": ""
   },
   {
    "name": "Guttersnipe",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Thermo-Alchemist",
-   "set": "MID"
+   "set": ""
   },
   {
    "name": "Firebrand Archer",
-   "set": "HOU"
-  },
-  {
-   "name": "Impulsive Pilferer",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Captain Lannery Storm",
-   "set": "XLN"
+   "set": ""
   },
   {
    "name": "Professional Face-Breaker",
-   "set": "SNC"
-  },
-  {
-   "name": "Big Score",
-   "set": "SNC"
-  },
-  {
-   "name": "Unexpected Windfall",
-   "set": "AFR"
-  },
-  {
-   "name": "Thrill of Possibility",
-   "set": "ELD"
+   "set": ""
   },
   {
    "name": "Faithless Looting",
-   "set": "EMA"
-  },
-  {
-   "name": "Act on Impulse",
-   "set": "2X2"
-  },
-  {
-   "name": "Reckless Impulse",
-   "set": "VOW"
+   "set": ""
   },
   {
    "name": "Wrenn's Resolve",
-   "set": "MOM"
+   "set": ""
   },
   {
    "name": "Etali, Primal Storm",
-   "set": "RIX"
+   "set": ""
   },
   {
    "name": "Inferno Titan",
-   "set": "C20"
+   "set": ""
   },
   {
    "name": "Zealous Conscripts",
-   "set": "MM3"
+   "set": ""
   },
   {
    "name": "Combat Celebrant",
-   "set": "AKH"
+   "set": ""
   },
   {
    "name": "Breeches, Brazen Plunderer",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Kediss, Emberclaw Familiar",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Torbran, Thane of Red Fell",
-   "set": "ELD"
+   "set": ""
   },
   {
    "name": "Feldon of the Third Path",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Goblin Bombardment",
-   "set": "MH2"
+   "set": ""
   },
   {
    "name": "Impact Tremors",
-   "set": "DTK"
+   "set": ""
   },
   {
    "name": "Llanowar Elves",
-   "set": "DOM"
+   "set": ""
   },
   {
    "name": "Elvish Mystic",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Fyndhorn Elves",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Birds of Paradise",
-   "set": "CN2"
+   "set": ""
   },
   {
    "name": "Arbor Elf",
-   "set": "A25"
+   "set": ""
   },
   {
    "name": "Sakura-Tribe Elder",
-   "set": "C20"
+   "set": ""
   },
   {
    "name": "Rampant Growth",
-   "set": "2X2"
+   "set": ""
   },
   {
    "name": "Farseek",
-   "set": "C19"
+   "set": ""
   },
   {
    "name": "Cultivate",
-   "set": "CMR"
-  },
-  {
-   "name": "Kodama's Reach",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Three Visits",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Nature's Lore",
-   "set": "CLB"
+   "set": ""
   },
   {
    "name": "Beast Within",
-   "set": "BBD"
+   "set": ""
   },
   {
    "name": "Return to Nature",
-   "set": "THB"
+   "set": ""
   },
   {
    "name": "Reclamation Sage",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Acidic Slime",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Eternal Witness",
-   "set": "UMA"
+   "set": ""
   },
   {
    "name": "Timeless Witness",
-   "set": "MH2"
+   "set": ""
   },
   {
    "name": "Evolution Sage",
-   "set": "WAR"
+   "set": ""
   },
   {
    "name": "Rishkar, Peema Renegade",
-   "set": "JMP"
+   "set": ""
   },
   {
    "name": "Armorcraft Judge",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Inspiring Call",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Hardened Scales",
-   "set": "2X2"
+   "set": ""
   },
   {
    "name": "Rancor",
-   "set": "A25"
+   "set": ""
   },
   {
    "name": "Harmonize",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Shamanic Revelation",
-   "set": "C20"
+   "set": ""
   },
   {
    "name": "Garruk's Uprising",
-   "set": "WOT"
+   "set": ""
   },
   {
    "name": "Elemental Bond",
-   "set": "C19"
-  },
-  {
-   "name": "Rampaging Baloths",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Avenger of Zendikar",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Terastodon",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Wood Elves",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Farhaven Elf",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Springbloom Druid",
-   "set": "MH1"
-  },
-  {
-   "name": "Ooze Flux",
-   "set": "GTC"
+   "set": ""
   },
   {
    "name": "Tireless Provisioner",
-   "set": "MH2"
+   "set": ""
   },
   {
    "name": "Soulherder",
-   "set": "MH1"
+   "set": ""
   },
   {
    "name": "Dovin's Veto",
-   "set": "WAR"
+   "set": ""
   },
   {
    "name": "Cloudblazer",
-   "set": "KLD"
+   "set": ""
   },
   {
    "name": "Baleful Strix",
-   "set": "2XM"
+   "set": ""
   },
   {
    "name": "Drown in the Loch",
-   "set": "ELD"
+   "set": ""
   },
   {
    "name": "Shadowmage Infiltrator",
-   "set": "A25"
+   "set": ""
   },
   {
    "name": "Terminate",
-   "set": "2X2"
+   "set": ""
   },
   {
    "name": "Rakdos Charm",
-   "set": "C20"
+   "set": ""
   },
   {
    "name": "Mayhem Devil",
-   "set": "WAR"
-  },
-  {
-   "name": "Gruul Charm",
-   "set": "GTC"
+   "set": ""
   },
   {
    "name": "Bloodbraid Elf",
-   "set": "2X2"
+   "set": ""
   },
   {
    "name": "Hull Breach",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Qasali Pridemage",
-   "set": "2X2"
+   "set": ""
   },
   {
    "name": "Mirari's Wake",
-   "set": "MH2"
+   "set": ""
   },
   {
    "name": "Kitchen Finks",
-   "set": "UMA"
+   "set": ""
   },
   {
    "name": "Vindicate",
-   "set": "MH2"
+   "set": ""
   },
   {
    "name": "Anguished Unmaking",
-   "set": "SOI"
+   "set": ""
   },
   {
    "name": "Lingering Souls",
-   "set": "MM3"
+   "set": ""
   },
   {
    "name": "Expressive Iteration",
-   "set": "STX"
+   "set": ""
   },
   {
    "name": "Izzet Charm",
-   "set": "2X2"
+   "set": ""
   },
   {
    "name": "Prismari Command",
-   "set": "STX"
+   "set": ""
   },
   {
    "name": "Abrupt Decay",
-   "set": "2X2"
+   "set": ""
   },
   {
    "name": "Putrefy",
-   "set": "KHM"
+   "set": ""
   },
   {
    "name": "Grisly Salvage",
-   "set": "C20"
+   "set": ""
   },
   {
    "name": "Boros Charm",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Wear // Tear",
-   "set": "DGM"
+   "set": ""
   },
   {
    "name": "Lightning Helix",
-   "set": "STA"
+   "set": ""
   },
   {
    "name": "Coiling Oracle",
-   "set": "2X2"
+   "set": ""
   },
   {
    "name": "Urban Evolution",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Trygon Predator",
-   "set": "EMA"
+   "set": ""
   },
   {
    "name": "Arcane Signet",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Mind Stone",
-   "set": "WTH"
+   "set": ""
   },
   {
    "name": "Fellwar Stone",
-   "set": "C19"
-  },
-  {
-   "name": "Commander's Sphere",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Thought Vessel",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Wayfarer's Bauble",
-   "set": "MM2"
+   "set": ""
   },
   {
    "name": "Coldsteel Heart",
-   "set": "2X2"
-  },
-  {
-   "name": "Star Compass",
-   "set": "IMA"
+   "set": ""
   },
   {
    "name": "Swiftfoot Boots",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Lightning Greaves",
-   "set": "2XM"
+   "set": ""
   },
   {
    "name": "Loxodon Warhammer",
-   "set": "C21"
+   "set": ""
   },
   {
    "name": "Skullclamp",
-   "set": "C20"
+   "set": ""
   },
   {
    "name": "Solemn Simulacrum",
-   "set": "C21"
-  },
-  {
-   "name": "Burnished Hart",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Meteor Golem",
-   "set": "CMR"
-  },
-  {
-   "name": "Command Tower",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Exotic Orchard",
-   "set": "CN2"
-  },
-  {
-   "name": "Path of Ancestry",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Evolving Wilds",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Terramorphic Expanse",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Ash Barrens",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Myriad Landscape",
-   "set": "CMR"
-  },
-  {
-   "name": "Opal Palace",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Shire Terrace",
-   "set": "LTR"
+   "set": ""
   },
   {
    "name": "Promising Vein",
-   "set": "LCI"
+   "set": ""
   },
   {
    "name": "Tranquil Cove",
-   "set": "NEO"
+   "set": ""
   },
   {
    "name": "Dismal Backwater",
-   "set": "NEO"
+   "set": ""
   },
   {
    "name": "Bloodfell Caves",
-   "set": "NEO"
+   "set": ""
   },
   {
    "name": "Rugged Highlands",
-   "set": "NEO"
+   "set": ""
   },
   {
    "name": "Blossoming Sands",
-   "set": "NEO"
+   "set": ""
   },
   {
    "name": "Tocasia's Welcome",
-   "set": "BRO"
+   "set": ""
   },
   {
    "name": "Frantic Search",
-   "set": "CMR"
+   "set": ""
   },
   {
    "name": "Morbid Opportunist",
-   "set": "MID"
+   "set": ""
   },
   {
    "name": "Chaos Warp",
-   "set": "CMR"
+   "set": ""
   },
   {
-   "name": "Harrow",
-   "set": "CMR"
+   "name": "Scoured Barrens",
+   "set": ""
   },
   {
-   "name": "Everflowing Chalice",
-   "set": "2XM"
+   "name": "Swiftwater Cliffs",
+   "set": ""
+  },
+  {
+   "name": "Jungle Hollow",
+   "set": ""
+  },
+  {
+   "name": "Wind-Scarred Crag",
+   "set": ""
+  },
+  {
+   "name": "Thornwood Falls",
+   "set": ""
+  },
+  {
+   "name": "Temple of Enlightenment",
+   "set": ""
+  },
+  {
+   "name": "Temple of Deceit",
+   "set": ""
+  },
+  {
+   "name": "Temple of Malice",
+   "set": ""
+  },
+  {
+   "name": "Temple of Abandon",
+   "set": ""
+  },
+  {
+   "name": "Temple of Plenty",
+   "set": ""
+  },
+  {
+   "name": "Temple of Silence",
+   "set": ""
+  },
+  {
+   "name": "Temple of Epiphany",
+   "set": ""
+  },
+  {
+   "name": "Temple of Malady",
+   "set": ""
+  },
+  {
+   "name": "Temple of Triumph",
+   "set": ""
+  },
+  {
+   "name": "Temple of Mystery",
+   "set": ""
+  },
+  {
+   "name": "Knight of the White Orchid",
+   "set": ""
+  },
+  {
+   "name": "Skyclave Apparition",
+   "set": ""
+  },
+  {
+   "name": "Venser, Shaper Savant",
+   "set": ""
+  },
+  {
+   "name": "Aether Channeler",
+   "set": ""
+  },
+  {
+   "name": "Midnight Reaper",
+   "set": ""
+  },
+  {
+   "name": "Pitiless Plunderer",
+   "set": ""
+  },
+  {
+   "name": "Grim Haruspex",
+   "set": ""
+  },
+  {
+   "name": "Krenko, Tin Street Kingpin",
+   "set": ""
+  },
+  {
+   "name": "Kogla, the Titan Ape",
+   "set": ""
+  },
+  {
+   "name": "Beast Whisperer",
+   "set": ""
+  },
+  {
+   "name": "Conclave Mentor",
+   "set": ""
+  },
+  {
+   "name": "Cruel Celebrant",
+   "set": ""
+  },
+  {
+   "name": "Sprite Dragon",
+   "set": ""
+  },
+  {
+   "name": "Risen Reef",
+   "set": ""
+  },
+  {
+   "name": "Ravenform",
+   "set": ""
+  },
+  {
+   "name": "Imprisoned in the Moon",
+   "set": ""
+  },
+  {
+   "name": "Curse of the Swine",
+   "set": ""
+  },
+  {
+   "name": "Kenrith's Transformation",
+   "set": ""
+  },
+  {
+   "name": "Ram Through",
+   "set": ""
+  },
+  {
+   "name": "Prey Upon",
+   "set": ""
   }
  ],
  "basics": [

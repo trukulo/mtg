@@ -30,6 +30,7 @@ nav button.on{color:var(--tx);background:var(--pn);box-shadow:inset 0 -2px var(-
 .langsw{display:flex;gap:2px;border:1px solid var(--ln);border-radius:9px;padding:2px;background:#0b1118}
 .langsw button{background:none;border:0;color:var(--mu);font:700 11.5px 'Hanken Grotesk',system-ui,-apple-system,sans-serif;letter-spacing:.06em;padding:5px 8px;border-radius:6px;cursor:pointer}
 .langsw button.on{background:var(--au);color:#1a1305}
+.langsw button svg.fl{display:block;border-radius:2px;box-shadow:0 0 0 1px #0006;pointer-events:none}
 .langsel{display:flex;align-items:center;border:1px solid var(--ln);border-radius:9px;padding:2px 4px;background:#0b1118}
 .langsel select{background:none;border:0;color:var(--mu);font:700 11.5px 'Hanken Grotesk',system-ui,-apple-system,sans-serif;letter-spacing:.04em;padding:5px 4px;cursor:pointer;outline:none}
 .langsel select:hover{color:var(--tx)}
